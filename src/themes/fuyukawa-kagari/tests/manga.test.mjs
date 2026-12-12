@@ -380,7 +380,7 @@ test("Home title uses baked outlines and a nearly complete pen-mask reveal", asy
   const refresh = await read("styles/refresh.css");
   const mobile = await read("styles/manga.css");
   const svg = await fs.readFile(path.join(assets, "hero-title.svg"), "utf8");
-  assert.match(home, /<h1><img src="\/themes\/fuyukawa-kagari\/assets\/hero-title\.svg" alt="Yuimi Lab" \/><\/h1>/);
+  assert.match(home, /<h1><img src="\/themes\/fuyukawa-kagari\/assets\/hero-title\.svg" alt="Lyrain Lab" \/><\/h1>/);
   assert.match(refresh, /\.hero-copy \{[^}]*translateY\(calc\(-20px \+ \(1 - var\(--copy-opacity\)\) \* -30px\)\)/);
   assert.match(refresh, /\.hero h1 \{[^}]*aspect-ratio: 451\.824 \/ 94/);
   assert.match(await read("tools/prepare-title-lettering.py"), /segoeprb\.ttf/);

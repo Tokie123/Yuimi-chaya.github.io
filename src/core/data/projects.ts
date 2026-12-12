@@ -9,7 +9,7 @@ export const projectTechLines = [
 export const projectEntries = [
   {
     id: "yuimi-blog",
-    title: "Yuimi Lab 多主题博客",
+    title: "Lyrain Lab 多主题博客",
     type: "Astro / Blog",
     line: "blog",
     status: "持续维护",

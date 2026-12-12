@@ -18,7 +18,7 @@ interface Props {
   article?: BlogPost["data"];
 }
 
-const { title = "Yuimi Lab | Blank", description = site.description, isArticlePage = false, article } = Astro.props;
+const { title = "Lyrain Lab | Blank", description = site.description, isArticlePage = false, article } = Astro.props;
 const canonicalPath = getCanonicalPath(Astro.url.pathname);
 const canonical = new URL(canonicalPath, Astro.site ?? Astro.url);
 const navItems = site.nav.map((item, index) => ({
@@ -47,7 +47,7 @@ const navItems = site.nav.map((item, index) => ({
     <a class="blank-skip-link" href="#blank-main">跳到正文</a>
     <header class="blank-header">
       <div class="blank-header-inner">
-        <a class="blank-wordmark" href={getThemePath("blank", "/")} aria-label="Yuimi Lab 首页">
+        <a class="blank-wordmark" href={getThemePath("blank", "/")} aria-label="Lyrain Lab 首页">
           <strong>yuimi<span aria-hidden="true">.</span></strong>
           <span class="blank-edition">BLANK / 02</span>
         </a>
@@ -73,7 +73,7 @@ const navItems = site.nav.map((item, index) => ({
 
     <footer class="blank-footer">
       <div class="blank-footer-top">
-        <a class="blank-footer-brand" href={getThemePath("blank", "/")}>Yuimi Lab<span aria-hidden="true">.</span></a>
+        <a class="blank-footer-brand" href={getThemePath("blank", "/")}>Lyrain Lab<span aria-hidden="true">.</span></a>
         <div class="blank-footer-links">
           <a href={profileIdentity.github} target="_blank" rel="noopener noreferrer">GitHub <Icon name="tabler:external-link" size={14} /></a>
           <a href={profileIdentity.bilibili} target="_blank" rel="noopener noreferrer">Bilibili <Icon name="tabler:external-link" size={14} /></a>

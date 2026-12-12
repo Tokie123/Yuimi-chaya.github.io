@@ -1,7 +1,7 @@
 export const profileIdentity = {
   displayName: "Lyrain",
   handle: "Yuimi-chaya",
-  siteName: "Yuimi Lab",
+  siteName: "Lyrain Lab",
   bio: "二次元技术宅 / 兴趣驱动型折腾人，喜欢研究有意思的小东西，也喜欢把开发记录做得清透一点。",
   github: "https://github.com/Yuimi-chaya",
   bilibili: "https://space.bilibili.com/494350222"

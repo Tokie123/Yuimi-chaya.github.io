@@ -115,6 +115,7 @@ body[data-fuyukawa] .hero-overlay { background: #ffffff08; }
 body[data-fuyukawa] .hero-copy {
   color: var(--ink); text-shadow: 0 2px 16px #ffffffef;
   padding: 0; max-width: 900px;
+  justify-items: start; text-align: left;
   transform: translateY(calc(-20px + (1 - var(--copy-opacity)) * -30px));
 }
 body[data-fuyukawa] .eyebrow {

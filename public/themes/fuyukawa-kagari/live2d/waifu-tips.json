@@ -5,7 +5,7 @@
       "paths": [
         "/themes/fuyukawa-kagari/live2d/chieri/qianhuili.model3.json"
       ],
-      "message": "雪村千绘莉来到 Yuimi Lab 了。"
+      "message": "雪村千绘莉来到 Lyrain Lab 了。"
     }
   ],
   "mouseover": [],
@@ -15,7 +15,7 @@
   "message": {
     "default": [
       "今天也一起慢慢整理灵感吧。",
-      "欢迎回来，Yuimi Lab 一直亮着灯。",
+      "欢迎回来，Lyrain Lab 一直亮着灯。",
       "有新的想法了吗？我会安静陪着你。"
     ],
     "console": "被你发现啦，这里是千绘莉的小秘密。",
