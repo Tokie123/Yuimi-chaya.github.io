@@ -134,7 +134,7 @@ const themedNotFoundRedirectScript = `(() => {
         <section class="toy-widget music-widget" aria-label="音乐播放器">
           <div class="toy-widget-title">
             <span>♫</span>
-            <strong>Yuimi Radio</strong>
+            <strong>Lyrain Radio</strong>
           </div>
           <div class="music-player-shell">
             <div class="music-cover-area">
@@ -149,7 +149,7 @@ const themedNotFoundRedirectScript = `(() => {
               <span class="music-cover-caption" data-music-status>待播放</span>
             </div>
             <div class="music-info-area">
-              <span class="music-meta">Yuimi playlist</span>
+              <span class="music-meta">Lyrain playlist</span>
               <p class="music-track">lofi sakura loop</p>
               <p class="music-note" data-music-note>正在读取歌单...</p>
             </div>
@@ -842,7 +842,7 @@ const themedNotFoundRedirectScript = `(() => {
           queryElements();
           const { toggle, volume, seek, track, current, duration, note, status, volumeLabel } = player.elements;
           const currentTrack = player.tracks[player.index];
-          if (track) track.textContent = currentTrack?.title ?? "Yuimi Radio";
+          if (track) track.textContent = currentTrack?.title ?? "Lyrain Radio";
           if (current) current.textContent = formatAudioTime(audio.currentTime);
           if (duration) duration.textContent = formatAudioTime(audio.duration);
           if (seek && !player.seeking) {
