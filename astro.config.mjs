@@ -146,7 +146,12 @@ export default defineConfig({
           "hand-finger",
           "hand-grab",
           "tools-kitchen-2",
-          "trash"
+          "trash",
+          "magnet",
+          "send",
+          "upload",
+          "file-zip",
+          "bookmark"
         ],
         "simple-icons": [
           "unity",
