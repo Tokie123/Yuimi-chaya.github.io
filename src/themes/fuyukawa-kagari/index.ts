@@ -9,3 +9,4 @@ export { default as AboutPage } from "./pages/AboutPage.astro";
 export { default as ProjectsPage } from "./pages/ProjectsPage.astro";
 export { default as GamesPage } from "./pages/GamesPage.astro";
 export { default as NotFoundPage } from "./pages/NotFoundPage.astro";
+export { default as ResourcesPage } from "./pages/ResourcesPage.astro";

@@ -9,6 +9,7 @@ export const site = {
     { href: "/blog/", label: "BLOG", icon: "tabler:book-2", hint: "notes" },
     { href: "/games/", label: "GAME", icon: "tabler:device-gamepad-2", hint: "playroom" },
     { href: "/projects/", label: "WORKS", icon: "tabler:code", hint: "projects" },
+    { href: "/resources/", label: "DRIVE", icon: "tabler:cloud-download", hint: "resources" },
     { href: "/about/", label: "ME", icon: "tabler:user-heart", hint: "profile" }
   ]
 };

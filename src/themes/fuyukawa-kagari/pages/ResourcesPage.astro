@@ -1,0 +1,63 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import resourcesStylesheet from "../styles/resources.css?url";
+import { Icon } from "astro-icon/components";
+import { fetchResourceBuckets, PAN_URL } from "@/core/data/resources";
+
+const buckets = await fetchResourceBuckets();
+const reachable = buckets.some((bucket) => typeof bucket.count === "number");
+const totalCount = buckets.reduce((sum, bucket) => sum + (bucket.count ?? 0), 0);
+---
+
+<BaseLayout
+  title="Resources | Lyrain Lab"
+  description="资源中心：与 Lyrain Drive 联动的公开资源归档，收录安装包、素材与存档。"
+  stylesheets={[resourcesStylesheet]}
+>
+  <div class="resource-hub">
+    <section class="page-title resource-hero-card">
+      <div class="resource-title-copy">
+        <p class="section-kicker">03 / The drive</p>
+        <h1>资源中心<span class="page-title-en">Drive</span></h1>
+        <p>安装包、素材与存档，<br />都整理在 Lyrain Drive 里。</p>
+        <span class="manga-handwritten">Take what you need.</span>
+      </div>
+      <div class="resource-hero-aside">
+        <a class="resource-open" href={PAN_URL} target="_blank" rel="noopener noreferrer">
+          <Icon name="tabler:cloud-download" aria-hidden="true" />
+          <span>打开 Lyrain Drive</span>
+        </a>
+        <p class="resource-stat">
+          {
+            reachable
+              ? `${buckets.length} 个分类 · ${totalCount} 个条目`
+              : "仅分类索引，网盘当前未响应"
+          }
+        </p>
+      </div>
+    </section>
+
+    <section class="resource-grid" aria-label="资源分类">
+      {
+        buckets.map((bucket) => (
+          <a class="resource-card" href={bucket.url} target="_blank" rel="noopener noreferrer">
+            <span class="resource-card-icon" aria-hidden="true">
+              <Icon name={bucket.icon} />
+            </span>
+            <span class="resource-card-body">
+              <span class="resource-card-label">{bucket.label}</span>
+              <span class="resource-card-note">{bucket.note}</span>
+            </span>
+            <span class="resource-card-count">
+              {bucket.count === null ? "—" : `${bucket.count} 项`}
+            </span>
+          </a>
+        ))
+      }
+    </section>
+
+    <p class="resource-footnote">
+      分类与条目数由 <a href={PAN_URL} target="_blank" rel="noopener noreferrer">OpenList</a> 在构建时读取，内容随网盘更新。
+    </p>
+  </div>
+</BaseLayout>
