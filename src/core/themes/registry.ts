@@ -9,12 +9,6 @@ export const themes = [
     routePrefix: "/themes/fuyukawa-kagari"
   },
   {
-    id: "blank",
-    label: "Blank",
-    description: "独立、轻量的空白主题骨架",
-    routePrefix: "/themes/blank"
-  },
-  {
     id: "kisara",
     label: "Kisara",
     description: "以木更为角色核心的视觉交互实验主题",

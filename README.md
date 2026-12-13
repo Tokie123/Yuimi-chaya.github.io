@@ -38,7 +38,6 @@ Yuimi Lab 不是简单换一层颜色的主题站点。每套主题都有自己�
 | --- | --- | --- |
 | **Kisara** | 以木更为中心的高密度视觉交互与叙事实验。当前默认主题，承载根路由。 | [`/`](https://yuimi-chaya.github.io) |
 | **Fuyukawa Kagari** | 轻盈的二次元手账与个人日记空间，保留完整的独立浏览体验。 | [`/themes/fuyukawa-kagari/`](https://yuimi-chaya.github.io/themes/fuyukawa-kagari/) |
-| **Blank** | 用于保持内容与页面能力可拆分的极简主题基线。 | [`/themes/blank/`](https://yuimi-chaya.github.io/themes/blank/) |
 
 主题间跳转采用完整页面导航，避免客户端路由、全局监听或主题样式互相残留。Kisara 的历史前缀路由仍被保留为兼容入口，而正式内容地址始终保持稳定。
 
@@ -128,8 +127,7 @@ Fuyukawa Kagari 的动效多数不依赖某一张角色图片才能成立。Hero
 ```text
 共享文章内容
     ├─ Kisara：根路由 /、/blog/、/games/、/projects/、/about/
-    ├─ Fuyukawa Kagari：/themes/fuyukawa-kagari/...
-    └─ Blank：/themes/blank/...
+    └─ Fuyukawa Kagari：/themes/fuyukawa-kagari/...
 ```
 
 构建过程包含资源生成、Astro 静态构建与 Pagefind 索引。Markdown 支持 GFM、标题锚点、代码高亮和中文内容检索。
@@ -204,8 +202,7 @@ src/
 ├─ core/                         主题注册、路由与共享内容能力
 ├─ themes/
 │  ├─ kisara/                    Kisara 的页面、样式与运行时
-│  ├─ fuyukawa-kagari/           Fuyukawa Kagari 的独立实现
-│  └─ blank/                     极简主题
+│  └─ fuyukawa-kagari/           Fuyukawa Kagari 的独立实现
 ├─ lib/site.ts                   站点名称、导航与通用配置
 └─ content.config.ts             文章数据 schema
 

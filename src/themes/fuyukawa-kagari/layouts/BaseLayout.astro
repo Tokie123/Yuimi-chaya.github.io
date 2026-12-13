@@ -46,7 +46,7 @@ const navItems = site.nav.map((item) => ({
 }));
 const isAlternateThemeRoute = Astro.url.pathname.startsWith("/themes/");
 const themedNotFoundRedirectScript = `(() => {
-  const themeMatch = window.location.pathname.match(/^\\/themes\\/(blank|kisara|fuyukawa-kagari)(?:\\/|$)/);
+  const themeMatch = window.location.pathname.match(/^\\/themes\\/(kisara|fuyukawa-kagari)(?:\\/|$)/);
   if (!themeMatch) return;
   const themeId = themeMatch[1];
   const notFoundPath = "/themes/" + themeId + "/404/";
@@ -181,10 +181,6 @@ const themedNotFoundRedirectScript = `(() => {
         <button type="button" data-theme-select="fuyukawa-kagari" aria-pressed="true">
           <span class="context-theme-mark" aria-hidden="true">●</span>
           Fuyukawa Kagari
-        </button>
-        <button type="button" data-theme-select="blank" aria-pressed="false">
-          <span class="context-theme-mark" aria-hidden="true">○</span>
-          Blank
         </button>
         <button type="button" data-theme-select="kisara" aria-pressed="false">
           <span class="context-theme-mark" aria-hidden="true">○</span>

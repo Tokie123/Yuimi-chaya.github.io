@@ -93,8 +93,8 @@
 - Deployment: Astro static output to GitHub Pages through `.github/workflows/deploy.yml`.
 - Local state: the Kisara image transition, seal-chain title progression, post-gloss procedural warning, segmented foreground pink-black-hole release, original-scene `6 -> 7 -> 8` transformation bridge, continuous full-frame WebGL2 lensing, independent title refraction/dissolve/reconstruction, full-screen block reconstruction, lingering particle rain, post-reconstruction highlights/parallax, and site-wide deep-indigo UI are implemented and browser-validated. Blog, Works, Game, and Me now use four distinct page structures rather than variants of one card layout. The title keeps its clear red core and soft tide, while the blade gloss remains the Beijing-time July 19 morning slanted text layer clipped inside the glyphs. The rejected `ba82ee4` 2D overlay remains a rollback reference only; `1725af6` remains the segmented-flight rollback point. Untracked user source materials remain separate and untouched (`102000325_p0.jpg`, `122472458_p0.png`, `gate-background.jpg`, `XP/`, `kisara/`, `showcase-output/`).
 - Default theme ID: `kisara`.
-- Available theme IDs: `fuyukawa-kagari`, `blank`, `kisara`.
-- Route decision: `kisara` owns the canonical root URLs. `fuyukawa-kagari` uses `/themes/fuyukawa-kagari/...`; `blank` uses `/themes/blank/...`; the historical `/themes/kisara/...` pages remain as noindex compatibility aliases. Every prefixed route canonicalizes to its matching root URL.
+- Available theme IDs: `fuyukawa-kagari`, `kisara`.
+- Route decision: `kisara` owns the canonical root URLs. `fuyukawa-kagari` uses `/themes/fuyukawa-kagari/...`; the historical `/themes/kisara/...` pages remain as noindex compatibility aliases. Every prefixed route canonicalizes to its matching root URL.
 - Preference key: `yuimi-theme-id-v2` with an allowlist and `kisara` fallback. The key was intentionally versioned instead of inheriting `v1`, because the old gate automatically stored the former Fuyukawa default for ordinary visitors and would otherwise redirect most returning users away from the new default.
 - Implementation state: three independent frontends are locally available, with Kisara now serving the canonical Home/Blog/Game/Works/Me/article routes. Fuyukawa remains complete under its explicit prefix, including theme-local navigation, article search results, Home actions, canonical metadata, and `noindex,follow`. Commit `2b6a39b` adds the cross-theme mobile long-press menu, homepage boot lock, and final-stage mobile orientation input. The current homepage runtime recovery patch keeps the large gate script as a cacheable external module, retries a failed module request from a small inline guard, and prevents `astro:page-load` from cleaning up an already-bound gate. The subject-aware lensing checkpoint is `1164fb4`, the latest warning rollback point is `d112f11`, the opening-transition rollback point is `cb1fa6e`, and the compressed-release checkpoint is `91356a2`.
 - Current uncommitted stability pass (`2026-07-28`): the persistent Kisara audio control now draws its play/pause glyphs with local CSS geometry instead of Astro icon `<use>` references, preventing an intermittently clickable-but-empty control after document swaps. Me episode-memory scenes no longer combine full-viewport `filter` animation with `clip-path` and transform on the same scene layer; the visual background was moved out of negative stacking and given backface protection to reduce intermittent white compositor flashes. `npm test` passed 3/3 and `npm run build` generated 42 pages with a 43-page Pagefind index. Fine runtime visual confirmation remains pending user testing.
@@ -148,11 +148,10 @@
 
 - Shared layer: content collections, article queries, site metadata, category labels, SEO inputs, and theme registry/path helpers.
 - Fuyukawa Kagari layer: existing pages, layouts, theme CSS at `src/themes/fuyukawa-kagari/styles/theme.css`, navigation presentation, footer copy, Sakura, pig scrollbar, tool dock, music player, Live2D, notice, weather/IP signal, Canvas tag rain, and related assets.
-- Blank layer: independent document layout, navigation, pages, article presentation, CSS, context menu, and visible theme return control. It does not load Kagari CSS, assets, remote Live2D, music, weather, or notice runtime.
 - Kisara layer: independent dark visual-interaction frontend with a reversible blue-to-red diagonal title tide controlled by captured vertical input. It owns its layout, pages, CSS, mobile navigation, context menu, runtime, and theme-owned background slots under `public/themes/kisara/assets/`.
 - Switching: map the current canonical pathname into the target theme, preserve query/hash, persist the target ID, then perform a full-document navigation. Explicit user switches use history-preserving `assign`; automatic preference restoration uses `replace`; browser history traversal adopts the restored page's theme.
 - SEO: alternate theme routes use `noindex,follow`; sitemap excludes `/themes/` routes.
-- 404: the single GitHub Pages root Kisara 404 performs an early client redirect for unknown Blank, Fuyukawa, or legacy Kisara prefixed paths to that theme's `/404/` route, carrying the original URL in `from`.
+- 404: the single GitHub Pages root Kisara 404 performs an early client redirect for unknown Fuyukawa, or legacy Kisara prefixed paths to that theme's `/404/` route, carrying the original URL in `from`.
 
 ## Asset Inventory
 
@@ -204,13 +203,6 @@
 - Status: implemented and browser-validated; the original frontend now lives at `/themes/fuyukawa-kagari/...` after the explicit default-route migration.
 - Explicitly deferred: splitting the large Kagari layout script, homepage runtime, and theme CSS into smaller modules.
 
-### Blank Theme
-
-- Goal: provide a minimal independent theme for all existing major pages and article reading.
-- Status: implemented and browser-validated.
-- Coverage: home, blog list, article detail, About, Projects, Games, and themed 404 on desktop and 390px mobile.
-- Boundary: no import from `src/themes/fuyukawa-kagari/` and no `/themes/fuyukawa-kagari/` asset reference.
-
 ### Kisara Theme
 
 - Goal: establish a visual-interaction-first character theme before selecting final artwork.
@@ -252,7 +244,6 @@
 - Live2D and IP/weather services are network-dependent and remain Kagari-only.
 - `npm test` currently covers registry allowlisting and path mapping only. Browser behaviors are manually verified; no browser test runner is configured.
 - No `astro check` script or `@astrojs/check` dependency exists. It was not installed because this task does not authorize new tooling installation without confirmation.
-- Unknown Blank paths rely on JavaScript to move from the single GitHub Pages 404 to the Blank 404. Normal Blank pages remain readable without JavaScript.
 - Kisara's scroll gate intentionally uses global wheel/touch/keyboard listeners on its homepage. Future interaction work must keep browser zoom shortcuts, focused controls, restored scroll positions, reduced motion, and a visible mobile navigation path working.
 - Kisara homepage scheduling must check the current gate's `data-bound` / `data-binding` state before calling the previous runtime cleanup. Reversing that order can let the initial zero-delay task finish immediately before `astro:page-load`, after which the second schedule destroys the live runtime and returns on the stale bound flag.
 

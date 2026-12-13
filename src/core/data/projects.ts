@@ -19,10 +19,10 @@ export const projectEntries = [
     demo: "https://yuimi-chaya.636.ltd",
     language: "Astro",
     stars: 36,
-    summary: "把同一个人的三种气质拆成三套主题：木更的夜色实验、Fuyukawa 的手帐日常，以及一套安静的极简骨架。",
+    summary: "同一个人的两种气质：木更的夜色实验与 Fuyukawa 的手帐日常。",
     role: "设计、前端实现、内容与部署都由自己完成。",
     details: ["Astro 多主题路由", "WebGL / Canvas 动效", "静态站点与搜索"],
-    note: "同一套内容，在三套主题里保留不同的阅读节奏：角色与故事、手帐与日常，以及更安静的文字记录。"
+    note: "同一套内容，在两套主题里保留不同的阅读节奏：角色与故事、手帐与日常。"
   },
   {
     id: "turnflow",

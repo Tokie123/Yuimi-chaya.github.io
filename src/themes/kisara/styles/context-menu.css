@@ -51,12 +51,11 @@
 .kisara-context-page-actions svg { color: var(--menu-muted); width: 17px; height: 17px; }
 .kisara-context-theme-switch { display: grid; grid-template-columns: 32px minmax(0,1fr); gap: 8px; align-items: center; border-top: 1px solid #e6e6eb; padding-top: 10px; }
 .kisara-context-theme-switch > span { color: var(--menu-muted); font-size: 11px; }
-.kisara-context-theme-switch > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); background: #f0f0f3; border-radius: 5px; padding: 2px; gap: 2px; }
+.kisara-context-theme-switch > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); background: #f0f0f3; border-radius: 5px; padding: 2px; gap: 2px; }
 .kisara-context-theme-switch button { display: flex; justify-content: center; align-items: center; gap: 5px; min-height: 32px; padding: 4px; min-width: 0; font-size: 9px; font-weight: 700; }
 .kisara-context-theme-switch button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px #18192016; color: var(--menu-accent); }
 .kisara-context-theme-switch i { width: 5px; height: 5px; border-radius: 50%; background: #bb365c; flex-shrink: 0; }
 .kisara-context-theme-switch [data-theme-select="fuyukawa-kagari"] i { background: #488c7c; }
-.kisara-context-theme-switch [data-theme-select="blank"] i { background: #55565d; }
 .kisara-context-live { display: block; min-height: 20px; padding: 6px 4px 0; color: #267460; font-size: 10px; line-height: 14px; }
 .kisara-context-live[data-tone="error"] { color: #b12b4d; }
 @keyframes kisara-menu-enter {

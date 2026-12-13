@@ -11,7 +11,6 @@ const readSource = (relativePath: string) => readFileSync(
 const profileSource = readSource("src/core/PerformanceProfile.astro");
 const kisaraThemeSource = readSource("src/themes/kisara/styles/theme.css");
 const fuyukawaThemeSource = readSource("src/themes/fuyukawa-kagari/styles/theme.css");
-const blankThemeSource = readSource("src/themes/blank/styles/theme.css");
 const homeSource = readSource("src/themes/kisara/styles/home.css");
 const gamesSource = readSource("src/themes/kisara/styles/games.css");
 const packageSource = readSource("package.json");
@@ -23,7 +22,7 @@ test("shared performance profile publishes document visibility", () => {
 });
 
 test("all themes pause CSS animation work while the document is hidden", () => {
-  for (const source of [kisaraThemeSource, fuyukawaThemeSource, blankThemeSource]) {
+  for (const source of [kisaraThemeSource, fuyukawaThemeSource]) {
     assert.match(source, /html\[data-yuimi-visibility="hidden"\][^]*animation-play-state: paused !important/);
   }
 });

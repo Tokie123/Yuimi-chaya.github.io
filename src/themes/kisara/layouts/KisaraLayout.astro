@@ -73,7 +73,6 @@ const themeOptions = themes.map((theme) => ({
 }));
 const contextThemeLabels: Record<string, string> = {
   "fuyukawa-kagari": "KAGARI",
-  blank: "BLANK",
   kisara: "KISARA"
 };
 const audioConfig = {
@@ -85,7 +84,15 @@ const audioConfig = {
   volume: KISARA_AUDIO_VOLUME
 };
 const themedNotFoundRedirectScript = `(() => {
-  const themeMatch = window.location.pathname.match(/^\\/themes\\/(blank|kisara|fuyukawa-kagari)(?:\\/|$)/);
+  const path = window.location.pathname;
+  if (path === "/themes/blank" || path.startsWith("/themes/blank/")) {
+    const suffix = path.slice("/themes/blank".length);
+    const target = new URL(window.location.href);
+    target.pathname = suffix || "/";
+    window.location.replace(target.href);
+    return;
+  }
+  const themeMatch = window.location.pathname.match(/^\\/themes\\/(kisara|fuyukawa-kagari)(?:\\/|$)/);
   if (!themeMatch) return;
   const themeId = themeMatch[1];
   const notFoundPath = "/themes/" + themeId + "/404/";
