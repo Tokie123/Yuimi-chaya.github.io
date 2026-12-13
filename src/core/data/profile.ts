@@ -1,10 +1,13 @@
 export const profileIdentity = {
   displayName: "Lyrain",
-  handle: "Yuimi-chaya",
+  handle: "Tokie123",
   siteName: "Lyrain Lab",
   bio: "二次元技术宅 / 兴趣驱动型折腾人，喜欢研究有意思的小东西，也喜欢把开发记录做得清透一点。",
-  github: "https://github.com/Yuimi-chaya",
-  bilibili: "https://space.bilibili.com/494350222"
+  tagline: "记录生活 · 分享技术 · 探索世界",
+  location: "Zhejiang",
+  github: "https://github.com/Tokie123",
+  bilibili: "https://space.bilibili.com/494350222",
+  email: "718036177@qq.com"
 } as const;
 
 export const profileStatus = [

@@ -16,30 +16,21 @@ const chapters = [
   },
   {
     id: "02",
-    key: "astrbot",
-    label: "机器人便签",
-    english: "BOT NOTES",
-    lines: ["astrbot"],
-    cover: "/themes/fuyukawa-kagari/assets/works-index/work-02.webp",
-    note: "消息合并、回合管理与回复节奏，让机器人更像在和你聊天。"
+    key: "tooling",
+    label: "工具夹层",
+    english: "TOOLING",
+    lines: ["tooling"],
+    cover: "/themes/fuyukawa-kagari/assets/works-index/work-03.webp",
+    note: "自部署服务与日常小工具：配置一次，之后省事。"
   },
   {
     id: "03",
-    key: "codex",
-    label: "工具夹层",
-    english: "TOOLING",
-    lines: ["codex"],
-    cover: "/themes/fuyukawa-kagari/assets/works-index/work-03.webp",
-    note: "开发流程、桌面补丁和可以安全撤回的安装方式。"
-  },
-  {
-    id: "04",
-    key: "notes",
-    label: "经验页",
-    english: "FIELD NOTES",
-    lines: ["guide", "web"],
+    key: "frontend",
+    label: "页面实验",
+    english: "FRONTEND",
+    lines: ["frontend"],
     cover: "/themes/fuyukawa-kagari/assets/works-index/work-04.webp",
-    note: "踩过的坑、整理过的方法，以及从电脑走到手机的那一步。"
+    note: "没有框架的静态页面，用来验证最朴素的做法能走到哪一步。"
   }
 ] as const;
 
@@ -69,7 +60,7 @@ const groups = [
 
 <BaseLayout
   title="Works | Lyrain Lab"
-  description="Lyrain Lab 的项目手帐：博客、AstrBot 插件、Codex 工具与经验记录。"
+  description="Lyrain Lab 的项目手帐：多主题博客、自部署工具与静态页面实验。"
   stylesheets={[worksStylesheet]}
 >
   <section class="yuimi-works" data-yuimi-works aria-labelledby="works-title">
@@ -77,9 +68,9 @@ const groups = [
       <p class="yuimi-works-kicker">02 / THE NOTEBOOK <span>·</span> PROJECTS</p>
       <h1 id="works-title">作品手帐<span>Works &amp; little systems</span></h1>
       <p class="yuimi-works-lede">
-        喜欢让机器人聊得自然，也喜欢把日常的不顺手改成工具。这里记着站点、插件、桌面小改动，以及一路写下来的经验。
+        这里放着本站的折腾记录、自部署的服务入口，以及一些没有框架的页面实验。能用、改得动、看得懂，就算合格。
       </p>
-      <a class="yuimi-works-github" href="https://github.com/Yuimi-chaya" target="_blank" rel="noopener noreferrer">
+      <a class="yuimi-works-github" href="https://github.com/Tokie123" target="_blank" rel="noopener noreferrer">
         <Icon name="simple-icons:github" aria-hidden="true" />
         在 GitHub 看全部仓库
         <Icon name="tabler:external-link" aria-hidden="true" />
@@ -170,7 +161,7 @@ const groups = [
                   <p class="yuimi-works-entry-note">{project.note}</p>
                   <footer>
                     <span>{project.language}</span>
-                    <span>{project.stars} stars</span>
+                    {project.stars > 0 && <span>{project.stars} stars</span>}
                     <a href={project.href} target="_blank" rel="noopener noreferrer">
                       <Icon name="simple-icons:github" aria-hidden="true" />
                       <span>{project.repo}</span>
@@ -196,7 +187,7 @@ const groups = [
 
     <footer class="yuimi-works-foot">
       <p>手帐还没有写完。<span>下一批想做的，会把“记录”和“工具”再缝得紧一点。</span></p>
-      <a href="https://github.com/Yuimi-chaya?tab=repositories" target="_blank" rel="noopener noreferrer">
+      <a href="https://github.com/Tokie123?tab=repositories" target="_blank" rel="noopener noreferrer">
         <Icon name="tabler:book-2" aria-hidden="true" />
         All repositories
       </a>

@@ -151,7 +151,8 @@ export default defineConfig({
           "send",
           "upload",
           "file-zip",
-          "bookmark"
+          "bookmark",
+          "mail"
         ],
         "simple-icons": [
           "unity",

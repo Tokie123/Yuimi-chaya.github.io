@@ -2,8 +2,8 @@ export const site = {
   name: "Lyrain Lab",
   title: "Lyrain Lab | Anime x Code",
   description: "一个混合二次元审美与技术开发记录的个人博客。",
-  author: "Lyrain / Yuimi-chaya",
-  keywords: ["Lyrain", "Yuimi-chaya", "Lyrain Lab", "个人博客", "二次元", "技术开发", "Astro"],
+  author: "Lyrain",
+  keywords: ["Lyrain", "Lyrain Lab", "Tokie123", "个人博客", "二次元", "技术开发", "Astro"],
   nav: [
     { href: "/", label: "HOME", icon: "tabler:home-heart", hint: "front page" },
     { href: "/blog/", label: "BLOG", icon: "tabler:book-2", hint: "notes" },

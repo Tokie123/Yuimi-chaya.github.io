@@ -36,18 +36,18 @@ const bookmarks = [
 ];
 ---
 
-<BaseLayout title="About | Lyrain Lab" description="关于Lyrain / Yuimi-chaya 的技术线、二次元兴趣与个人资料。" stylesheets={[aboutHref]}>
+<BaseLayout title="About | Lyrain Lab" description="关于 Lyrain（@Tokie123）的技术线、二次元兴趣与个人资料。" stylesheets={[aboutHref]}>
   <div class="me-page">
     <header class="me-opening" aria-labelledby="about-title">
       <div class="me-opening-copy">
-        <p class="me-eyebrow"><span>04 / Dear reader</span><span>Yuimi's notebook</span></p>
+        <p class="me-eyebrow"><span>04 / Dear reader</span><span>Lyrain's notebook</span></p>
         <div class="me-identity">
           <div class="me-portrait">
-            <img src={kagariAssets.profile} alt="Lyrain / Yuimi-chaya 的头像" width="640" height="640" decoding="async" fetchpriority="high" />
+            <img src={kagariAssets.profile} alt="Lyrain Lab 的头像" width="640" height="640" decoding="async" fetchpriority="high" />
           </div>
           <div>
             <h1 id="about-title">{profileIdentity.displayName}</h1>
-            <p class="me-handle">{profileIdentity.handle}<span aria-hidden="true"> / </span>{profileIdentity.siteName}</p>
+            <p class="me-handle">@{profileIdentity.handle}<span aria-hidden="true"> / </span>{profileIdentity.siteName}</p>
           </div>
         </div>
         <p class="me-bio">{profileIdentity.bio}</p>
@@ -59,6 +59,9 @@ const bookmarks = [
           </a>
           <a href={profileIdentity.bilibili} target="_blank" rel="noreferrer">
             <Icon name="simple-icons:bilibili" aria-hidden="true" /><span>Bilibili</span><Icon name="tabler:external-link" aria-hidden="true" />
+          </a>
+          <a href={`mailto:${profileIdentity.email}`}>
+            <Icon name="tabler:mail" aria-hidden="true" /><span>邮箱</span><Icon name="tabler:external-link" aria-hidden="true" />
           </a>
           <a href="https://pan.lyrain.cn/" target="_blank" rel="noopener noreferrer">
             <Icon name="tabler:cloud" aria-hidden="true" /><span>网盘</span><Icon name="tabler:external-link" aria-hidden="true" />
