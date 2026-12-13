@@ -62,12 +62,23 @@ const themedNotFoundRedirectScript = `(() => {
     <meta name="theme-color" content="#f6fbfa" />
     {
       preloadHero && (
-        <link
-          rel="preload"
-          as="image"
-          href={kagariAsset("manga/hero-character.webp")}
-          fetchpriority="high"
-        />
+        <>
+          <link
+            rel="preload"
+            as="image"
+            href={kagariAsset("manga/hero-character.webp")}
+            fetchpriority="high"
+            media="(min-width: 761px)"
+          />
+          <link
+            rel="preload"
+            as="image"
+            type="image/avif"
+            href={kagariAsset("manga/hero-character.avif")}
+            fetchpriority="high"
+            media="(max-width: 760px)"
+          />
+        </>
       )
     }
     {isAlternateThemeRoute && <meta name="robots" content="noindex,follow" />}
