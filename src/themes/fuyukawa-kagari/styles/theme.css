@@ -3570,43 +3570,6 @@ html[data-yuimi-visibility="hidden"] *::after {
   font-weight: 600;
 }
 
-.identity-quicklinks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.identity-quicklinks a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  padding: 3px 8px;
-  color: #e7f3ff;
-  font-size: 0.72rem;
-  font-weight: 760;
-  text-decoration: none;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(159, 200, 235, 0.3);
-  border-radius: 7px;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    transform 160ms ease;
-}
-
-.identity-quicklinks a:hover {
-  background: rgba(159, 217, 255, 0.16);
-  border-color: rgba(247, 183, 200, 0.44);
-  transform: translateY(-1px);
-}
-
-.identity-quicklinks svg {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-}
-
 .identity-status {
   display: flex;
   align-items: center;
@@ -3617,6 +3580,13 @@ html[data-yuimi-visibility="hidden"] *::after {
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+.identity-status-loc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .identity-status-dot {
@@ -3632,13 +3602,6 @@ html[data-yuimi-visibility="hidden"] *::after {
 @keyframes identity-status-pulse {
   50% {
     box-shadow: 0 0 0 5px rgba(134, 210, 154, 0.06);
-  }
-}
-
-@media (max-width: 760px) {
-  .identity-quicklinks a {
-    padding: 3px 6px;
-    font-size: 0.68rem;
   }
 }
 

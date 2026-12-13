@@ -264,6 +264,43 @@ export function mountHomeHero(transitions = null) {
     runTypingLoop(typingTarget, terminalLines);
     runTypingLoop(nameTarget, nameLines, 96, 46, 1500);
 
+    const ipLocTarget = document.querySelector("[data-ip-loc]");
+    if (ipLocTarget && typeof window.fetch === "function") {
+      const ipAbort = new AbortController();
+      const ipTimer = window.setTimeout(() => ipAbort.abort(), 4000);
+      const ipFallback = ipLocTarget.textContent;
+      const domesticCodes = ["CN", "HK", "MO", "TW"];
+
+      window.fetch("https://ipwho.is/?lang=zh-CN", {
+        signal: ipAbort.signal,
+        referrerPolicy: "no-referrer"
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          window.clearTimeout(ipTimer);
+          if (!data || data.success === false) return;
+
+          const { ip, country, country_code: countryCode, region, city } = data;
+          const sub2 = [region, city].find((value) => value && value !== country) || "";
+          const label = domesticCodes.includes(countryCode)
+            ? sub2 || country
+            : [country, sub2].filter(Boolean).join(" \u00b7 ");
+
+          if (!label) return;
+          ipLocTarget.textContent = label;
+          ipLocTarget.title = [ip, country, sub2].filter(Boolean).join(" \u00b7 ");
+        })
+        .catch(() => {
+          window.clearTimeout(ipTimer);
+          ipLocTarget.textContent = ipFallback;
+        });
+
+      heroCleanupTasks.push(() => {
+        window.clearTimeout(ipTimer);
+        ipAbort.abort();
+      });
+    }
+
     const pokeAvatar = document.querySelector("[data-poke-avatar]");
     const avatarFlower = document.querySelector("[data-avatar-flower]");
     const pokeBubble = document.querySelector("[data-poke-bubble]");

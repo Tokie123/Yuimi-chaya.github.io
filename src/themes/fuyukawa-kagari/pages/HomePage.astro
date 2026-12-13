@@ -114,17 +114,11 @@ const fallingTags = [
               <Icon name="tabler:mail" aria-hidden="true" />邮箱
             </a>
           </div>
-          <div class="identity-quicklinks" aria-label="快速入口">
-            <a href="/blog/"><Icon name="tabler:book-2" aria-hidden="true" />我的博客</a>
-            <a href="https://pan.lyrain.cn/" target="_blank" rel="noopener noreferrer"><Icon name="tabler:cloud" aria-hidden="true" />我的网盘</a>
-            <a href="/games/"><Icon name="tabler:device-gamepad-2" aria-hidden="true" />游戏空间</a>
-            <a href="/projects/"><Icon name="tabler:sparkles" aria-hidden="true" />我的项目</a>
-          </div>
           <p class="identity-status">
             <span class="identity-status-dot" aria-hidden="true"></span>
             <span>Online</span>
             <span aria-hidden="true">&middot;</span>
-            <span>{profileIdentity.location}</span>
+            <span class="identity-status-loc" data-ip-loc title={profileIdentity.location}>{profileIdentity.location}</span>
           </p>
         </div>
       </div>
