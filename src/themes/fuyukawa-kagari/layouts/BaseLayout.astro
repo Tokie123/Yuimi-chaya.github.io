@@ -12,7 +12,7 @@ import ConsoleEasterEgg from "@/core/ConsoleEasterEgg.astro";
 import PerformanceProfile from "@/core/PerformanceProfile.astro";
 import SeoMeta from "@/core/SeoMeta.astro";
 import { getCanonicalPath, getThemePath } from "@/core/themes/registry";
-import { kagariAssets } from "../assets";
+import { kagariAsset, kagariAssets } from "../assets";
 import MangaRuntime from "../components/MangaRuntime.astro";
 import SakuraRain from "../components/SakuraRain.astro";
 
@@ -23,6 +23,7 @@ interface Props {
   isArticlePage?: boolean;
   article?: BlogPost["data"];
   stylesheets?: string[];
+  preloadHero?: boolean;
 }
 
 const {
@@ -31,7 +32,8 @@ const {
   redirectThemedNotFound = false,
   isArticlePage = false,
   article,
-  stylesheets = []
+  stylesheets = [],
+  preloadHero = false
 } = Astro.props;
 const canonicalPath = getCanonicalPath(Astro.url.pathname);
 const canonical = new URL(canonicalPath, Astro.site ?? Astro.url);
@@ -58,6 +60,16 @@ const themedNotFoundRedirectScript = `(() => {
     <PerformanceProfile />
     <SeoMeta title={title} description={description} canonical={canonical} isArticlePage={isArticlePage} article={article} />
     <meta name="theme-color" content="#f6fbfa" />
+    {
+      preloadHero && (
+        <link
+          rel="preload"
+          as="image"
+          href={kagariAsset("manga/hero-character.webp")}
+          fetchpriority="high"
+        />
+      )
+    }
     {isAlternateThemeRoute && <meta name="robots" content="noindex,follow" />}
     {
       redirectThemedNotFound && (
