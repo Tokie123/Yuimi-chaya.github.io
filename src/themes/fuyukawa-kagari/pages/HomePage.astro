@@ -97,12 +97,7 @@ const fallingTags = [
             <span data-name-typing></span>
             <span class="terminal-cursor" aria-hidden="true"></span>
           </p>
-          <p class="identity-badge"><span aria-hidden="true">&#10022;</span>Lyrain Lab<span aria-hidden="true">&#10022;</span></p>
-          <div class="identity-name-row">
-            <strong class="identity-name">{profileIdentity.displayName}</strong>
-            <span class="identity-handle">@{profileIdentity.handle}</span>
-          </div>
-          <p class="identity-tagline">{profileIdentity.tagline}</p>
+          <p class="identity-caption">{profileIdentity.displayName} / {profileIdentity.handle}</p>
           <div class="social-links" aria-label="Social links">
             <a href={profileIdentity.github} target="_blank" rel="noreferrer" aria-label="GitHub profile">
               <Icon name="simple-icons:github" aria-hidden="true" />GitHub
@@ -114,12 +109,6 @@ const fallingTags = [
               <Icon name="tabler:mail" aria-hidden="true" />邮箱
             </a>
           </div>
-          <p class="identity-status">
-            <span class="identity-status-dot" aria-hidden="true"></span>
-            <span>Online</span>
-            <span aria-hidden="true">&middot;</span>
-            <span class="identity-status-loc" data-ip-loc title={profileIdentity.location}>{profileIdentity.location}</span>
-          </p>
         </div>
       </div>
 
