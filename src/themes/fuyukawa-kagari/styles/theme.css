@@ -3511,3 +3511,50 @@ html[data-yuimi-visibility="hidden"] *::before,
 html[data-yuimi-visibility="hidden"] *::after {
   animation-play-state: paused !important;
 }
+
+/* === email reveal bubble === */
+.email-link {
+  position: relative;
+}
+
+.email-reveal {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: -2px;
+  padding: 5px 10px;
+  color: #22303f;
+  font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: #f6fbff;
+  border-radius: 8px;
+  box-shadow: 0 10px 26px rgba(10, 22, 38, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.email-reveal::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 18px;
+  border: 5px solid transparent;
+  border-top-color: #f6fbff;
+}
+
+.email-link.is-revealed .email-reveal {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .email-reveal {
+    transition: opacity 1ms linear;
+    transform: none;
+  }
+}

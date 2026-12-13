@@ -105,8 +105,12 @@ const fallingTags = [
             <a href={profileIdentity.bilibili} target="_blank" rel="noreferrer" aria-label="Bilibili profile">
               <Icon name="simple-icons:bilibili" aria-hidden="true" />Bilibili
             </a>
-            <a href={`mailto:${profileIdentity.email}`} aria-label="Email">
+            <a class="email-link" href="#email" data-mail-reveal aria-label="邮箱：点击显示地址">
               <Icon name="tabler:mail" aria-hidden="true" />邮箱
+              <span class="email-reveal" data-mail-bubble aria-live="polite"></span>
+            </a>
+            <a class="drive-link" href="https://pan.lyrain.cn/" target="_blank" rel="noopener noreferrer" aria-label="网盘（新窗口打开）">
+              <Icon name="tabler:cloud" aria-hidden="true" />网盘
             </a>
           </div>
         </div>

@@ -264,6 +264,38 @@ export function mountHomeHero(transitions = null) {
     runTypingLoop(typingTarget, terminalLines);
     runTypingLoop(nameTarget, nameLines, 96, 46, 1500);
 
+    const mailLink = document.querySelector("[data-mail-reveal]");
+    const mailBubble = mailLink?.querySelector("[data-mail-bubble]");
+    if (mailLink && mailBubble) {
+      const mailAddress = ["718036177", "qq.com"].join("@");
+      let mailTimer = 0;
+
+      const handleMailClick = (event) => {
+        event.preventDefault();
+        window.clearTimeout(mailTimer);
+
+        if (mailLink.classList.contains("is-revealed")) {
+          mailLink.classList.remove("is-revealed");
+          return;
+        }
+
+        mailBubble.textContent = mailAddress;
+        mailLink.classList.add("is-revealed");
+        mailTimer = window.setTimeout(() => mailLink.classList.remove("is-revealed"), 3600);
+        try {
+          navigator.clipboard?.writeText?.(mailAddress)?.catch?.(() => {});
+        } catch {
+          /* clipboard unavailable */
+        }
+      };
+
+      mailLink.addEventListener("click", handleMailClick);
+      heroCleanupTasks.push(() => {
+        window.clearTimeout(mailTimer);
+        mailLink.removeEventListener("click", handleMailClick);
+      });
+    }
+
     const pokeAvatar = document.querySelector("[data-poke-avatar]");
     const avatarFlower = document.querySelector("[data-avatar-flower]");
     const pokeBubble = document.querySelector("[data-poke-bubble]");
