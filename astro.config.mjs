@@ -85,7 +85,7 @@ const pagefindIntegration = () => ({
 });
 
 export default defineConfig({
-  site: "https://yuimi-chaya.github.io",
+  site: "https://lyrain.cn",
   output: "static",
   prefetch: {
     prefetchAll: false,
@@ -99,6 +99,7 @@ export default defineConfig({
     icon({
       include: {
         tabler: [
+          "cloud",
           "home-heart",
           "book-2",
           "device-gamepad-2",

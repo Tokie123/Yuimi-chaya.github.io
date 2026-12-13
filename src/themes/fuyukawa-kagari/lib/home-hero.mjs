@@ -168,7 +168,12 @@ export function mountHomeHero(transitions = null) {
       releaseTimer = window.setTimeout(releaseScroll, releaseDelay);
     };
 
+    const wheelProfile = window.matchMedia?.("(min-width: 761px) and (pointer: fine) and (hover: hover)");
+    const releaseOnTouch = () => { if (wheelProfile?.matches === false) unlockHeroScroll(); };
+    wheelProfile?.addEventListener?.("change", releaseOnTouch);
+    heroCleanupTasks.push(() => wheelProfile?.removeEventListener?.("change", releaseOnTouch));
     const handleHeroWheel = (event) => {
+      if (wheelProfile?.matches === false) return;
       if (!stage || !hero) return;
       if (document.documentElement.classList.contains("is-notice-open")) return;
       if (event.defaultPrevented || transitions?.isRunning()) return;

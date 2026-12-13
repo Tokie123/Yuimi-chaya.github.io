@@ -1,5 +1,4 @@
-export const THEME_STORAGE_KEY = "yuimi-theme-id-v2";
-export const DEFAULT_THEME_ID = "kisara";
+export const DEFAULT_THEME_ID = "fuyukawa-kagari";
 
 export const themes = [
   {
@@ -7,12 +6,6 @@ export const themes = [
     label: "Fuyukawa Kagari",
     description: "现有的 Fuyukawa Kagari 二次元手账主题",
     routePrefix: "/themes/fuyukawa-kagari"
-  },
-  {
-    id: "kisara",
-    label: "Kisara",
-    description: "以木更为角色核心的视觉交互实验主题",
-    routePrefix: "/themes/kisara"
   }
 ] as const;
 

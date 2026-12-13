@@ -110,6 +110,9 @@ const fallingTags = [
               </svg>
               Bilibili
             </a>
+            <a class="drive-link" href="https://pan.lyrain.cn/" target="_blank" rel="noopener noreferrer" aria-label="网盘（新窗口打开）">
+              <Icon name="tabler:cloud" aria-hidden="true" />网盘
+            </a>
           </div>
         </div>
       </div>
@@ -422,7 +425,7 @@ const fallingTags = [
         hiddenToday = false;
       }
 
-      if (!hiddenToday) {
+      if (!hiddenToday && !window.matchMedia("(max-width: 760px), (pointer: coarse), (hover: none)").matches) {
         const autoOpenTimer = window.setTimeout(openNoticeAutomatically, 520);
         noticeCleanupTasks.push(() => window.clearTimeout(autoOpenTimer));
       }

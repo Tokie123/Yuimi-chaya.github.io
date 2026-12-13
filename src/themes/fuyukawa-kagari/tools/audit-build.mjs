@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { parse } from "parse5";
 
 const dist = path.resolve("dist");
-const root = path.join(dist, "themes/fuyukawa-kagari");
+const root = dist;
 const files = (await fs.readdir(root, { recursive: true })).filter((file) => file.endsWith(".html"));
 const errors = [];
 const totals = { pages: 0, images: 0, inlineScripts: 0, localLinks: 0, stylesheets: 0 };
@@ -38,7 +38,7 @@ for (const file of files) {
       styles.push(attributes.href);
       if (attributes.href?.startsWith("/")) checks.push([attributes.href, exists(attributes.href)]);
     }
-    if (node.tagName === "a" && attributes.href?.startsWith("/themes/fuyukawa-kagari/")) {
+    if (node.tagName === "a" && attributes.href?.startsWith("/")) {
       totals.localLinks++;
       checks.push([attributes.href, exists(attributes.href)]);
     }

@@ -128,3 +128,35 @@ body[data-fuyukawa] .workshop-scene .manga-handwritten { position: absolute; bot
   body[data-fuyukawa] .chapter-sticker { transition: none; transform: none !important; }
   body[data-fuyukawa] .chapter-track { scroll-behavior: auto; }
 }
+
+body[data-fuyukawa] .social-links a.drive-link { background: #276e67; color: white; border-color: #276e67; }
+body[data-fuyukawa] .social-links a.drive-link:hover { background: #19594f; }
+body[data-fuyukawa] .social-links a:focus-visible { outline: 3px solid #286b90; outline-offset: 3px; }
+
+/* Touch screens have no wheel step to reveal the profile. */
+@media (max-width: 760px), (pointer: coarse), (hover: none) {
+  body[data-fuyukawa] .hero-stage { height: auto; min-height: 0; }
+  body[data-fuyukawa] .hero-stage .hero {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    height: auto; min-height: max(680px, 100svh); justify-content: space-between;
+    gap: 110px; padding: 118px 12px 90px;
+  }
+  body[data-fuyukawa] .hero-stage .hero-copy {
+    position: relative; inset: auto; width: 100%; max-width: none;
+    text-align: center; justify-items: center; transform: none; opacity: 1;
+  }
+  body[data-fuyukawa] .hero-stage .hero-profile {
+    position: relative; inset: auto; flex-direction: column; width: min(100%, 370px);
+    opacity: 1; transform: none; pointer-events: auto; transition: none;
+  }
+  body[data-fuyukawa] .hero-stage .hero .identity-avatar { transform: none; margin-bottom: -26px; }
+  body[data-fuyukawa] .hero-stage .identity-avatar img { width: 82px; height: 82px; }
+  body[data-fuyukawa] .hero-stage .hero .identity-terminal {
+    width: 100%; max-width: none; margin: 0; padding: 32px 14px 14px;
+    border: 1px solid var(--line); border-radius: 16px; grid-template-columns: minmax(0,1fr);
+    opacity: 1; pointer-events: auto; transform: none; transition: none;
+  }
+  body[data-fuyukawa] .hero-stage .social-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  body[data-fuyukawa] .hero-stage .social-links a { min-height: 44px; padding: 4px 0; gap: 4px; font-size: 13px; justify-content: center; }
+  body[data-fuyukawa] .hero-stage .identity-command { white-space: normal; overflow-wrap: anywhere; }
+}

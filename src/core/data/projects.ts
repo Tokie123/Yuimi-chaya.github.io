@@ -16,13 +16,13 @@ export const projectEntries = [
     year: "2026",
     repo: "Yuimi-chaya.github.io",
     href: "https://github.com/Yuimi-chaya/Yuimi-chaya.github.io",
-    demo: "https://yuimi-chaya.636.ltd",
+    demo: "https://lyrain.cn/",
     language: "Astro",
     stars: 36,
-    summary: "同一个人的两种气质：木更的夜色实验与 Fuyukawa 的手帐日常。",
+    summary: "以冬川篝为灵感，把技术笔记与日常收进一本在线手帐。",
     role: "设计、前端实现、内容与部署都由自己完成。",
-    details: ["Astro 多主题路由", "WebGL / Canvas 动效", "静态站点与搜索"],
-    note: "同一套内容，在两套主题里保留不同的阅读节奏：角色与故事、手帐与日常。"
+    details: ["Astro 静态路由", "WebGL / Canvas 动效", "静态站点与搜索"],
+    note: "桌面端滚动展开名片，手机端可直接查看联系方式与网盘。"
   },
   {
     id: "turnflow",

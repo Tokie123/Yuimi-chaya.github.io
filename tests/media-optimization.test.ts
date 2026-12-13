@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, readFile, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -68,15 +68,11 @@ test("publish exclusions only affect reviewed originals and cannot target public
   await assert.rejects(() => prunePublishedMedia(new URL("../public/", import.meta.url)), /Refusing to prune/);
   assert.equal(new Set(excludedPublicMedia).size, excludedPublicMedia.length);
   assert.ok(excludedPublicMedia.every(name => !/\.\.|^\//.test(name)));
-  assert.ok(excludedPublicMedia.includes("themes/kisara/assets/fridge-opening-002.mp4"));
-  assert.ok(excludedPublicMedia.every(name =>
-    name === "themes/kisara/assets/fridge-opening-002.mp4"
-      || !/solo-v1|blade-v2|\.mp4$|\.mp3$|readme\//.test(name)
-  ));
+  assert.ok(excludedPublicMedia.every(name => name.startsWith("blog-covers/")));
 });
 
 test("the entire exclusion plan is checked for path traversal and references before any file removal", async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "media-publish-test-"));
+  const directory = await realpath(await mkdtemp(path.join(os.tmpdir(), "media-publish-test-")));
   try {
     await writeFile(path.join(directory, "old.png"), "original");
     const plan = await planMediaExclusions(directory, [], ["old.png", "absent.png"]);
@@ -94,10 +90,8 @@ test("the entire exclusion plan is checked for path traversal and references bef
   }
 });
 
-test("both illustrated themes use cover candidates without eager CSS background requests", async () => {
+test("Fuyukawa uses cover candidates without eager CSS background requests", async () => {
   const paths = [
-    "src/themes/kisara/pages/BlogIndexPage.astro",
-    "src/themes/kisara/components/KisaraLatestNotes.astro",
     "src/themes/fuyukawa-kagari/pages/BlogIndexPage.astro",
     "src/themes/fuyukawa-kagari/pages/HomePage.astro"
   ];
@@ -106,8 +100,4 @@ test("both illustrated themes use cover candidates without eager CSS background 
     assert.match(content, /getCoverSources/);
     assert.match(content, /loading="lazy"/);
   }
-  const archive = await readFile(new URL(`../${paths[0]}`, import.meta.url), "utf8");
-  assert.doesNotMatch(archive, /--archive-cover:/);
-  assert.match(archive, /hasTransparentCover\(post.data.cover\)/);
-  assert.match(archive, /class="kisara-blog-cover-ambient"[^]*loading="lazy"/);
 });

@@ -1,5 +1,15 @@
 ---
-import { FriendsPage } from "@/themes/kisara";
+import BaseLayout from "@/themes/fuyukawa-kagari/layouts/BaseLayout.astro";
 ---
-
-<FriendsPage />
+<BaseLayout title="友链 | Lyrain Lab" description="留给正在互相发现的小站。">
+  <section class="friends">
+    <p class="section-kicker">FRIENDS</p>
+    <h1>友链</h1>
+    <p>有些链接不是目录里的地址，而是某一次认真看完之后，仍然愿意互相留下的坐标。</p>
+    <p>这里预留给未来的友链。</p>
+    <a class="back-link" href="/">← 回到首页</a>
+  </section>
+</BaseLayout>
+<style>
+  .friends { max-width: 640px; margin: 15vh auto; padding: 32px; line-height: 1.9; background: var(--paper-soft); border-radius: 18px; }
+</style>

@@ -7,20 +7,12 @@ import { projectEntries } from "../src/core/data/projects.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const detailsRuntime = read("src/core/interactions/worksDetails.js").replace("export function", "function");
-const boardRuntime = read("src/themes/kisara/lib/worksBoard.js").replace("export function", "function");
-const kisaraProjects = [
-  projectEntries[0],
-  { id: "codexplusplus", title: "CodexPlusPlus", note: "供应商状态与任务恢复", line: "codex" },
-  ...projectEntries.slice(1)
-];
 const withoutImports = (source: string) => source.replace(/^\s*import .*;\r?\n/gm, "");
 
-test("Both Works pages and route labels only use icons included by Astro", () => {
+test("Works pages and route labels only use icons included by Astro", () => {
   const config = read("astro.config.mjs");
   const source = [
-    "src/themes/kisara/pages/ProjectsPage.astro",
     "src/themes/fuyukawa-kagari/pages/ProjectsPage.astro",
-    "src/themes/kisara/data/openingRoutes.ts"
   ].map(read).join("\n");
   for (const [, namespace, name] of source.matchAll(/(?:name|icon)\s*(?:=|:)\s*"(tabler|simple-icons):([^"]+)"/g)) {
     const list = config.match(new RegExp(`(?:"${namespace}"|${namespace}): \\[([^\\]]+)\\]`))![1];
@@ -116,164 +108,6 @@ function addPager(root: Node) {
   return { pager, range, previous, next };
 }
 
-function kisaraFixture(search = "", mobile = false, animated = false) {
-  const root = new Node();
-  const document = new Node();
-  const compact = new Node();
-  const motion = new Node();
-  const animations: FakeAnimation[] = [];
-  compact.matches = mobile;
-  const pager = addPager(root);
-  const buttons = root.map("[data-works-filter]", [
-    new Node({ worksFilter: "all" }),
-    ...["blog", "astrbot", "codex", "web", "guide"].map((worksFilter) => new Node({ worksFilter }))
-  ]);
-  const cards = root.map("[data-project-line]", kisaraProjects.map((project) => {
-    const card = new Node({
-      projectLine: project.line, projectId: project.id,
-      projectNote: project.note, projectTitle: project.title
-    });
-    card.map("details", [new Node()]);
-    card.map("a, summary", [new Node()]);
-    if (animated) recordMotion(card, animations);
-    return card;
-  }));
-  const [count] = root.map("[data-works-count]", [new Node()]);
-  const [empty] = root.map("[data-works-empty]", [new Node()]);
-  const [margin] = root.map("[data-works-margin]", [new Node()]);
-  const [quote] = root.map("[data-works-margin-quote]", [new Node()]);
-  const [title] = root.map("[data-works-margin-title]", [new Node()]);
-  if (animated) recordMotion(margin, animations);
-  const bind = vm.runInNewContext(
-    boardRuntime + "\n" + withoutImports(read("src/themes/kisara/lib/worksIndex.js")).replace("export function", "function") + "\nbindWorksIndex",
-    { document, HTMLElement: Node, Element: Node, URLSearchParams, window: {
-      location: { search },
-      matchMedia: (query: string) => query.includes("reduced-motion") ? motion : compact
-    } }
-  );
-  const cleanup = bind(root);
-  return { root, document, buttons, cards, count, empty, cleanup, compact, motion, animations, margin, quote, title, ...pager };
-}
-
-test("Kisara runtime keeps the eight-project archive, pages and line counts in sync", () => {
-  const fixture = kisaraFixture();
-  const { root, buttons, cards, count, empty } = fixture;
-  assert.equal(count.textContent, "08");
-  assert.equal(cards.filter((card) => !card.hidden).length, 4);
-  for (const line of ["blog", "astrbot", "codex", "web", "guide"]) {
-    const button = buttons.find((item) => item.dataset.worksFilter === line)!;
-    root.dispatch("click", button);
-    const visible = cards.filter((card) => !card.hidden);
-    assert.equal(visible.length, kisaraProjects.filter((project) => project.line === line).length);
-    assert.ok(visible.every((card) => card.dataset.projectLine === line));
-    assert.equal(count.textContent, String(visible.length).padStart(2, "0"));
-    assert.equal(button.attributes.get("aria-pressed"), "true");
-    assert.equal(buttons.filter((item) => item.attributes.get("aria-pressed") === "true").length, 1);
-    assert.equal(root.dataset.selectedProject, visible[0].dataset.projectId);
-    assert.equal(empty.hidden, true);
-  }
-  root.dispatch("click", buttons[0]);
-  assert.equal(count.textContent, "08");
-});
-
-test("Kisara accepts valid deep links, ignores unknown lines and preserves native links", () => {
-  const valid = kisaraFixture("?line=blog");
-  assert.equal(valid.count.textContent, "01");
-  assert.equal(valid.cards.find((card) => !card.hidden)?.dataset.projectId, "yuimi-blog");
-  const invalid = kisaraFixture("?line=missing");
-  assert.equal(invalid.count.textContent, "08");
-  const link = new Node();
-  link.parent = invalid.cards[1];
-  invalid.root.dispatch("focusin", link);
-  assert.equal(invalid.root.dataset.selectedProject, invalid.cards[1].dataset.projectId);
-  invalid.root.dispatch("click", link);
-  assert.equal(invalid.count.textContent, "08");
-  invalid.document.dispatch("astro:before-swap");
-  assert.ok([...invalid.root.listeners.values()].every((listeners) => listeners.size === 0));
-  assert.equal(invalid.document.listeners.get("astro:before-swap")?.size, 0);
-  assert.doesNotThrow(() => invalid.cleanup());
-});
-
-test("Kisara marginal notes follow visible project selection rather than arbitrary hover descendants", () => {
-  const f = kisaraFixture("", false, true);
-  assert.equal(f.quote.textContent, projectEntries[0].note);
-  assert.equal(f.title.textContent, projectEntries[0].title);
-  assert.equal(f.animations.length, 0, "Initial content is visible without an intro dependency");
-  f.root.dispatch("pointerenter", f.cards[1]);
-  assert.equal(f.quote.textContent, kisaraProjects[1].note);
-  assert.equal(f.title.textContent, kisaraProjects[1].title);
-  assert.equal(f.animations.length, 1);
-  f.root.dispatch("pointerenter", f.cards[1].querySelector("a, summary")!);
-  assert.equal(f.animations.length, 1);
-  f.root.dispatch("pointerenter", f.cards[6]);
-  assert.equal(f.quote.textContent, kisaraProjects[1].note, "Hidden projects cannot steal the margin");
-  f.root.dispatch("focusin", f.cards[2]);
-  assert.equal(f.quote.textContent, kisaraProjects[2].note);
-  assert.equal(f.animations[0].cancels, 1);
-  assert.equal(f.animations.length, 1, "Keyboard selection is immediate");
-  f.cleanup();
-});
-
-test("Kisara page and filter entrances cancel before rapid updates and stay under 300ms", async () => {
-  const f = kisaraFixture("", false, true);
-  f.root.dispatch("click", f.next);
-  assert.equal(f.quote.textContent, kisaraProjects[4].note);
-  assert.equal(f.animations.length, 4);
-  assert.deepEqual(f.animations.map((animation) => animation.options.delay), [0, 30, 60, 90]);
-  for (const animation of f.animations) {
-    assert.ok(Number(animation.options.duration) + Number(animation.options.delay) <= 300);
-    assert.equal(animation.options.fill, "backwards", "Delay holds the entrance frame without retaining its ending transform");
-  }
-  const old = [...f.animations];
-  f.root.dispatch("click", f.buttons[1]);
-  assert.ok(old.every((animation) => animation.cancels === 1));
-  assert.equal(f.quote.textContent, projectEntries[0].note);
-  const current = f.animations.at(-1)!;
-  old.forEach((animation) => animation.finish());
-  await Promise.resolve();
-  await Promise.resolve();
-  f.cleanup();
-  assert.equal(current.cancels, 1, "Old completion cannot release the newer animation");
-});
-
-test("The opening only staggers visible Kisara cards after the curtain has left", () => {
-  const f = kisaraFixture("", false, true);
-  assert.equal(f.animations.length, 0);
-  f.root.dispatch("yuimi:works-film-finished");
-  assert.deepEqual(f.animations.map(animation => animation.options.delay), [0, 65, 130, 195]);
-  f.cleanup();
-});
-
-test("Kisara keyboard, reduced motion, background tabs and departure do not leave moving content", () => {
-  const f = kisaraFixture("", false, true);
-  f.root.dispatch("click", f.next, 0);
-  assert.equal(f.animations.length, 0);
-  f.root.dispatch("click", f.previous);
-  const first = [...f.animations];
-  f.motion.matches = true;
-  f.motion.dispatch("change");
-  assert.ok(first.every((animation) => animation.cancels === 1));
-  f.root.dispatch("click", f.next);
-  assert.equal(f.animations.length, first.length);
-  f.motion.matches = false;
-  f.document.hidden = true;
-  f.root.dispatch("click", f.previous);
-  assert.equal(f.animations.length, first.length);
-  f.document.hidden = false;
-  f.root.dispatch("click", f.next);
-  const last = f.animations.slice(first.length);
-  f.document.hidden = true;
-  f.document.dispatch("visibilitychange");
-  assert.ok(last.every((animation) => animation.cancels === 1));
-  f.cleanup();
-  f.cleanup();
-  assert.equal(f.motion.listeners.get("change")?.size, 0);
-  assert.equal(f.document.listeners.get("visibilitychange")?.size, 0);
-  assert.equal(f.compact.listeners.get("change")?.size, 0);
-  f.root.dispatch("click", f.previous);
-  assert.equal(f.animations.length, first.length + last.length);
-});
-
 function fuyukawaFixture(search = "", mobile = false) {
   const root = new Node();
   const document = new Node();
@@ -358,86 +192,77 @@ test("Fuyukawa direct links, repeated page loads and leaving the page remain bou
   assert.equal(invalid.root.dataset.chapter, "all");
 });
 
-test("both Works pagers cover every retained project without duplicates, overrun or wheel interception", () => {
-  for (const theme of ["kisara", "fuyukawa"]) {
-    const fixture = theme === "kisara" ? kisaraFixture() : fuyukawaFixture();
-    const items = "cards" in fixture ? fixture.cards : fixture.entries;
-    const total = items.length;
-    const seen = new Set<Node>();
-    assert.equal(fixture.previous.disabled, true);
-    assert.equal(fixture.range.textContent, `1–4 / ${total}`);
-    assert.equal(fixture.pager.hidden, false);
-    items.filter((item) => !item.hidden).forEach((item) => seen.add(item));
-    const [first] = items;
-    first.querySelector("details")!.setAttribute("open", "");
-    fixture.root.dispatch("click", fixture.next);
-    assert.equal(fixture.range.textContent, `5–${total} / ${total}`);
-    assert.equal(fixture.next.disabled, true);
-    assert.equal(first.querySelector("details")!.attributes.has("open"), false);
-    items.filter((item) => !item.hidden).forEach((item) => seen.add(item));
-    assert.equal(seen.size, total);
-    fixture.root.dispatch("click", fixture.next);
-    assert.equal(fixture.range.textContent, `5–${total} / ${total}`);
-    fixture.root.dispatch("click", fixture.previous);
-    assert.equal(fixture.range.textContent, `1–4 / ${total}`);
-    assert.equal(fixture.root.listeners.has("wheel"), false);
-    assert.equal(fixture.root.listeners.has("scroll"), false);
-  }
+test("Works pages cover every retained project without duplicates, overrun or wheel interception", () => {
+  const fixture = fuyukawaFixture();
+  const items = fixture.entries;
+  const total = items.length;
+  const seen = new Set<Node>();
+  assert.equal(fixture.previous.disabled, true);
+  assert.equal(fixture.range.textContent, `1–4 / ${total}`);
+  assert.equal(fixture.pager.hidden, false);
+  items.filter((item) => !item.hidden).forEach((item) => seen.add(item));
+  const [first] = items;
+  first.querySelector("details")!.setAttribute("open", "");
+  fixture.root.dispatch("click", fixture.next);
+  assert.equal(fixture.range.textContent, `5–${total} / ${total}`);
+  assert.equal(fixture.next.disabled, true);
+  assert.equal(first.querySelector("details")!.attributes.has("open"), false);
+  items.filter((item) => !item.hidden).forEach((item) => seen.add(item));
+  assert.equal(seen.size, total);
+  fixture.root.dispatch("click", fixture.next);
+  assert.equal(fixture.range.textContent, `5–${total} / ${total}`);
+  fixture.root.dispatch("click", fixture.previous);
+  assert.equal(fixture.range.textContent, `1–4 / ${total}`);
+  assert.equal(fixture.root.listeners.has("wheel"), false);
+  assert.equal(fixture.root.listeners.has("scroll"), false);
 });
 
-test("both pagers reset on filtering and preserve the first item across responsive resize", () => {
-  for (const theme of ["kisara", "fuyukawa"]) {
-    const fixture = theme === "kisara" ? kisaraFixture("", true) : fuyukawaFixture("", true);
-    const items = "cards" in fixture ? fixture.cards : fixture.entries;
-    const total = items.length;
-    assert.equal(items.filter((item) => !item.hidden).length, 2);
-    assert.equal(fixture.range.textContent, `1–2 / ${total}`);
-    fixture.root.dispatch("click", fixture.next);
-    fixture.root.dispatch("click", fixture.next);
-    assert.equal(fixture.range.textContent, `5–6 / ${total}`);
-    fixture.compact.matches = false;
-    fixture.compact.dispatch("change");
-    assert.equal(fixture.range.textContent, `5–${total} / ${total}`);
-    fixture.root.dispatch("click", fixture.buttons[1]);
-    assert.equal(fixture.range.textContent, "1–1 / 1");
-    assert.equal(fixture.pager.hidden, true);
-    fixture.root.dispatch("click", fixture.buttons[0]);
-    assert.equal(fixture.range.textContent, `1–4 / ${total}`);
-    fixture.document.dispatch("astro:before-swap");
-    assert.equal(fixture.compact.listeners.get("change")?.size, 0);
-    if (theme === "fuyukawa") {
-      fixture.document.dispatch("astro:page-load");
-      assert.equal(fixture.compact.listeners.get("change")?.size, 1);
-    }
-  }
+test("pages reset on filtering and preserve the first item across responsive resize", () => {
+  const fixture = fuyukawaFixture("", true);
+  const items = fixture.entries;
+  const total = items.length;
+  assert.equal(items.filter((item) => !item.hidden).length, 2);
+  assert.equal(fixture.range.textContent, `1–2 / ${total}`);
+  fixture.root.dispatch("click", fixture.next);
+  fixture.root.dispatch("click", fixture.next);
+  assert.equal(fixture.range.textContent, `5–6 / ${total}`);
+  fixture.compact.matches = false;
+  fixture.compact.dispatch("change");
+  assert.equal(fixture.range.textContent, `5–${total} / ${total}`);
+  fixture.root.dispatch("click", fixture.buttons[1]);
+  assert.equal(fixture.range.textContent, "1–1 / 1");
+  assert.equal(fixture.pager.hidden, true);
+  fixture.root.dispatch("click", fixture.buttons[0]);
+  assert.equal(fixture.range.textContent, `1–4 / ${total}`);
+  fixture.document.dispatch("astro:before-swap");
+  assert.equal(fixture.compact.listeners.get("change")?.size, 0);
+  fixture.document.dispatch("astro:page-load");
+  assert.equal(fixture.compact.listeners.get("change")?.size, 1);
 });
 
 test("keyboard pagination enters the new page and resizing never strands focus on a hidden project", () => {
-  for (const theme of ["kisara", "fuyukawa"]) {
-    const fixture = theme === "kisara" ? kisaraFixture() : fuyukawaFixture();
-    const items = "cards" in fixture ? fixture.cards : fixture.entries;
-    const selector = theme === "kisara" ? "a, summary" : "summary";
-    fixture.root.dispatch("click", fixture.next, 0);
-    assert.equal(items[4].querySelector(selector)!.focusCalls, 1);
-    fixture.root.dispatch("click", fixture.previous, 1);
-    assert.equal(items[0].querySelector(selector)!.focusCalls, 0, "pointer pagination must not move focus");
-    const focused = items[3].querySelector(selector)!;
-    (fixture.document as Node & { activeElement: Node }).activeElement = focused;
-    fixture.compact.matches = true;
-    fixture.compact.dispatch("change");
-    assert.equal(items[3].hidden, true);
-    assert.equal(items[0].querySelector(selector)!.focusCalls, 1);
-  }
+  const fixture = fuyukawaFixture();
+  const items = fixture.entries;
+  const selector = "summary";
+  fixture.root.dispatch("click", fixture.next, 0);
+  assert.equal(items[4].querySelector(selector)!.focusCalls, 1);
+  fixture.root.dispatch("click", fixture.previous, 1);
+  assert.equal(items[0].querySelector(selector)!.focusCalls, 0, "pointer pagination must not move focus");
+  const focused = items[3].querySelector(selector)!;
+  (fixture.document as Node & { activeElement: Node }).activeElement = focused;
+  fixture.compact.matches = true;
+  fixture.compact.dispatch("change");
+  assert.equal(items[3].hidden, true);
+  assert.equal(items[0].querySelector(selector)!.focusCalls, 1);
 });
 
 test("Works layouts stay compact, keep all content without JS and support reduced-motion and keyboard input", () => {
-  const kisara = read("src/themes/kisara/pages/ProjectsPage.astro");
   const fuyukawa = read("src/themes/fuyukawa-kagari/pages/ProjectsPage.astro");
-  for (const page of [kisara, fuyukawa]) {
+  for (const page of [fuyukawa]) {
     assert.match(page, /data-works-pagination[^>]*hidden/);
     assert.doesNotMatch(page, /hidden=\{.*(?:page|index|project)/);
     assert.doesNotMatch(page, /addEventListener\("wheel"|preventDefault\(|scrollTo\(/);
-    assert.match(page, /name="(?:kisara|fuyukawa)-project-notes"/);
+    assert.match(page, /name="fuyukawa-project-notes"/);
   }
   const css = read("src/themes/fuyukawa-kagari/styles/works.css");
   assert.match(css, /\.yuimi-works-list \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);

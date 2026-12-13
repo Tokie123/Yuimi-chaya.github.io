@@ -8,8 +8,6 @@ import { site } from "@/lib/site";
 import type { BlogPost } from "@/core/content/blog";
 import { Icon } from "astro-icon/components";
 import { ClientRouter } from "astro:transitions";
-import ThemePreferenceGate from "@/core/themes/ThemePreferenceGate.astro";
-import ThemeLongPressMenu from "@/core/themes/ThemeLongPressMenu.astro";
 import ConsoleEasterEgg from "@/core/ConsoleEasterEgg.astro";
 import PerformanceProfile from "@/core/PerformanceProfile.astro";
 import SeoMeta from "@/core/SeoMeta.astro";
@@ -21,7 +19,6 @@ import SakuraRain from "../components/SakuraRain.astro";
 interface Props {
   title?: string;
   description?: string;
-  honorThemePreference?: boolean;
   redirectThemedNotFound?: boolean;
   isArticlePage?: boolean;
   article?: BlogPost["data"];
@@ -31,7 +28,6 @@ interface Props {
 const {
   title = site.title,
   description = site.description,
-  honorThemePreference = true,
   redirectThemedNotFound = false,
   isArticlePage = false,
   article,
@@ -46,13 +42,11 @@ const navItems = site.nav.map((item) => ({
 }));
 const isAlternateThemeRoute = Astro.url.pathname.startsWith("/themes/");
 const themedNotFoundRedirectScript = `(() => {
-  const themeMatch = window.location.pathname.match(/^\\/themes\\/(kisara|fuyukawa-kagari)(?:\\/|$)/);
-  if (!themeMatch) return;
-  const themeId = themeMatch[1];
-  const notFoundPath = "/themes/" + themeId + "/404/";
-  if (window.location.pathname === notFoundPath) return;
-  const original = window.location.pathname + window.location.search + window.location.hash;
-  window.location.replace(notFoundPath + "?from=" + encodeURIComponent(original));
+  const url = new URL(location.href);
+  const parts = url.pathname.split("/");
+  if (parts[1] !== "themes" || !["blank", "kisara", "fuyukawa-kagari"].includes(parts[2])) return;
+  url.pathname = "/" + parts.slice(3).join("/");
+  location.replace(url.href);
 })();`;
 ---
 
@@ -71,7 +65,6 @@ const themedNotFoundRedirectScript = `(() => {
       )
     }
     <link rel="canonical" href={canonical} />
-    <ThemePreferenceGate currentTheme="fuyukawa-kagari" honorPreference={honorThemePreference} />
     <link rel="icon" type="image/png" href={kagariAssets.favicon} />
     <link rel="apple-touch-icon" href={kagariAssets.appleTouchIcon} />
     <title>{title}</title>
@@ -176,27 +169,7 @@ const themedNotFoundRedirectScript = `(() => {
       <button type="button" data-context-action="title">T &#x590D;&#x5236;&#x6807;&#x9898;</button>
       <button type="button" data-context-action="sakura" aria-pressed="true">&#x273F; 樱花雨：开</button>
       <button type="button" data-context-action="music-autoplay" aria-pressed="false">♫ 进站续播：关</button>
-      <div class="context-theme-group" aria-label="选择前端主题">
-        <span class="context-theme-label">THEME</span>
-        <button type="button" data-theme-select="fuyukawa-kagari" aria-pressed="true">
-          <span class="context-theme-mark" aria-hidden="true">●</span>
-          Fuyukawa Kagari
-        </button>
-        <button type="button" data-theme-select="kisara" aria-pressed="false">
-          <span class="context-theme-mark" aria-hidden="true">○</span>
-          Kisara
-        </button>
-      </div>
     </nav>
-    <button
-      class="theme-quick-switch"
-      type="button"
-      data-theme-select="kisara"
-      aria-label="切换到 Kisara 主题"
-      title="切换到 Kisara 主题"
-    >
-      <Icon name="tabler:palette" aria-hidden="true" />
-    </button>
     <div class="site-shell">
       <header class="site-header" aria-label="Primary">
         <a class="brand" href={themeHomePath} aria-label={`${site.name} home`}>
@@ -231,7 +204,6 @@ const themedNotFoundRedirectScript = `(() => {
         </div>
       </footer>
     </div>
-    <ThemeLongPressMenu />
     <MangaRuntime />
 
     <script>
@@ -423,7 +395,7 @@ const themedNotFoundRedirectScript = `(() => {
 
       const isHomeRoute = () => {
         const path = window.location.pathname.replace(/\/index\.html$/, "/");
-        return path === "/themes/fuyukawa-kagari/" || path === "/themes/fuyukawa-kagari";
+        return path === "/";
       };
 
       const setLive2dControlsLocked = (locked) => {
@@ -1081,7 +1053,6 @@ const themedNotFoundRedirectScript = `(() => {
         const contextMenu = getContextMenu();
         const sakuraButton = contextMenu?.querySelector('[data-context-action="sakura"]');
         const musicAutoplayButton = contextMenu?.querySelector('[data-context-action="music-autoplay"]');
-        const currentTheme = window.__yuimiTheme?.current ?? "fuyukawa-kagari";
         const sakuraEnabled = isSakuraEnabled();
         const musicAutoplayEnabled = window.__yuimiRadio?.isAutoplayEnabled?.() ?? false;
         if (sakuraButton) {
@@ -1092,12 +1063,7 @@ const themedNotFoundRedirectScript = `(() => {
           musicAutoplayButton.textContent = musicAutoplayEnabled ? "♫ 进站续播：开" : "♫ 进站续播：关";
           musicAutoplayButton.setAttribute("aria-pressed", String(musicAutoplayEnabled));
         }
-        contextMenu?.querySelectorAll("[data-theme-select]").forEach((button) => {
-          const isCurrent = button.dataset.themeSelect === currentTheme;
-          button.setAttribute("aria-pressed", String(isCurrent));
-          const mark = button.querySelector(".context-theme-mark");
-          if (mark) mark.textContent = isCurrent ? "●" : "○";
-        });
+
       };
 
       setSakuraEnabled(isSakuraEnabled());
@@ -1111,7 +1077,7 @@ const themedNotFoundRedirectScript = `(() => {
           const activeElement = document.activeElement;
           contextMenuReturnFocus = activeElement instanceof HTMLElement && activeElement !== document.body
             ? activeElement
-            : document.querySelector(".theme-quick-switch");
+            : document.querySelector(".site-header .brand");
         }
         updateContextToggleLabels();
         const menuWidth = contextMenu.offsetWidth;
@@ -1151,13 +1117,6 @@ const themedNotFoundRedirectScript = `(() => {
       window.addEventListener("click", async (event) => {
         const contextMenu = getContextMenu();
         const target = event.target instanceof Element ? event.target : null;
-        const themeButton = target?.closest("[data-theme-select]");
-        if (themeButton) {
-          event.stopPropagation();
-          hideContextMenu();
-          window.__yuimiTheme?.select(themeButton.dataset.themeSelect);
-          return;
-        }
 
         const button = target?.closest("[data-context-action]");
         if (!button || !contextMenu?.contains(button)) {
@@ -1169,7 +1128,7 @@ const themedNotFoundRedirectScript = `(() => {
         const action = button.dataset.contextAction;
         if (action === "top") window.scrollTo({ top: 0, behavior: "smooth" });
         if (action === "refresh") window.location.reload();
-        if (action === "home") window.location.href = "/themes/fuyukawa-kagari/";
+        if (action === "home") window.location.href = "/";
         if (action === "back") history.back();
         if (action === "forward") history.forward();
         if (action === "copy") {

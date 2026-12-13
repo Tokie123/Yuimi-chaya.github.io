@@ -451,8 +451,6 @@ body[data-fuyukawa] .waifu-local-bubble {
 body[data-fuyukawa] .waifu-local-character { margin-left: 0; }
 body[data-fuyukawa] .custom-context-menu { background: #fffffffa; border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; }
 body[data-fuyukawa] .custom-context-menu button:hover { background: #eaf5ef; box-shadow: none; transform: none; }
-body[data-fuyukawa] .context-theme-group button[aria-pressed="true"] { color: var(--accent); background: #eaf5ef; }
-body[data-fuyukawa] .theme-quick-switch { background: white; border: 1px solid var(--line); color: var(--accent); box-shadow: var(--paper-shadow); border-radius: 8px; width: 44px; height: 44px; }
 body[data-fuyukawa] .home-notice-backdrop { background: #243e434d; backdrop-filter: blur(7px); }
 body[data-fuyukawa] .home-notice-modal { background: #ffffff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 24px 72px #243e4329; }
 body[data-fuyukawa] .home-notice-close { z-index: 1; width: 38px; height: 38px; font-size: 1.35rem; background: var(--pink-soft); border: 1px solid #efd7e0; border-radius: 6px; box-shadow: none; color: var(--rose); }
