@@ -161,11 +161,20 @@ function start() {
     profile(shown);
   });
   window.addEventListener("keydown", (e) => {
-    if ($("dialog").open || $("#home").hidden || e.target.matches("input"))
+    if (
+      e.defaultPrevented ||
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey ||
+      active ||
+      $("dialog").open ||
+      $("#home").hidden ||
+      e.target.closest("input,textarea,select,[contenteditable=true]")
+    )
       return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft")
       select((index + (e.key === "ArrowRight" ? 1 : 4)) % 5);
-    if (e.key === "Escape") showCard(false);
+    if (e.key === "Escape" && shown) showCard(false);
   });
   const saved = Number(get("wall", 0));
   select(Number.isInteger(saved) && data[saved] ? saved : 0);
@@ -251,6 +260,13 @@ function mountProfile() {
   tabs("#moments button", "#moments figure");
 }
 function mountReader() {
+  const focus = $("#focus-read");
+  focus.onclick = () => {
+    const on = body.classList.toggle("focus-read");
+    focus.setAttribute("aria-pressed", on);
+    focus.textContent = on ? "退出专注" : "专注阅读";
+    if (on) dismiss();
+  };
   const key = savedKey(location.pathname),
     save = $("#save-post"),
     resume = $("#resume-post");
@@ -463,7 +479,7 @@ $("#utilities").insertAdjacentHTML(
   `<div id="rain" aria-hidden="true"></div>
 <aside id="dock" class="glass" aria-label="乐土工具箱">${tools.map(([k, n]) => `<button title="${n}" aria-label="${n}" data-panel="${k}" onclick="panel('${k}')">${sym(k)}</button>`).join("")}</aside>
 <button class="pocket glass" onclick="panel('settings')" aria-label="打开工具箱">${icon("flower")}</button>
-<aside id="drawer" class="glass" hidden><header><div class="meta">${icon("flower")}　LYRAIN LAB</div><button aria-label="收起" onclick="dismiss()">${icon("close")}</button></header><div id="tabstrip">${tools.map(([k, n]) => `<button data-panel="${k}" onclick="panel('${k}',true)">${n}</button>`).join("")}</div>
+<aside id="drawer" class="glass" aria-label="花庭手帐" hidden><header><div class="meta">${icon("flower")}　LYRAIN LAB</div><button aria-label="收起" onclick="dismiss()">${icon("close")}</button></header><div id="tabstrip">${tools.map(([k, n]) => `<button data-panel="${k}" onclick="panel('${k}',true)">${n}</button>`).join("")}</div>
 <div class="panel" id="music" hidden><div class="album"><div class="disc"><i></i></div><div><div class="meta">Elysia Radio</div><h3 id="song"></h3><small id="tracknum"></small></div></div>
 <input type="range" aria-label="播放进度" min="0" max="1000" step="1" value="0" id="seek"><div class="dur"><span id="elapsed"></span><span id="duration"></span></div>
 <div class="transport"><button aria-label="上一首" onclick="stepSong(-1)">${sym("prev")}</button><button id="play" aria-label="播放或暂停">${sym("play")}</button><button aria-label="下一首" onclick="stepSong(1)">${sym("next")}</button></div>
@@ -485,27 +501,43 @@ function toast(s) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (x.hidden = true), 2900);
 }
-function dismiss() {
+let panelTrigger;
+function dismiss(restore = true) {
+  const returnFocus =
+    restore && active && $("#drawer").contains(document.activeElement);
+
   $("#context").hidden = true;
   active = "";
   delete body.dataset.panel;
   $("#drawer").hidden = true;
-  $$("[data-panel]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  $$("button[data-panel]").forEach((b) =>
+    b.setAttribute("aria-pressed", "false"),
+  );
+  if (returnFocus) {
+    const target = panelTrigger?.getClientRects().length
+      ? panelTrigger
+      : $("#unfold");
+    target?.focus({ preventScroll: true });
+  }
 }
 function panel(k, force = false) {
   if (k === active && !force) {
     dismiss();
     return;
   }
-  dismiss();
+  const opening = !active;
+  if (opening) panelTrigger = document.activeElement;
+  dismiss(false);
   active = k;
   $("#drawer").scrollTop = 0;
   body.dataset.panel = k;
   $("#drawer").hidden = false;
   $$(".panel").forEach((el) => (el.hidden = el.id !== k));
-  $$("[data-panel]").forEach((b) =>
+  $$("button[data-panel]").forEach((b) =>
     b.setAttribute("aria-pressed", b.dataset.panel === k),
   );
+  if (opening && panelTrigger?.matches("button"))
+    $("#drawer header button").focus({ preventScroll: true });
   if (k === "settings") settings();
   if (k === "mail") letter();
   if (k === "clock") {
@@ -523,7 +555,31 @@ document.addEventListener("pointerdown", (e) => {
     dismiss();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") dismiss();
+  if (e.defaultPrevented || e.isComposing || $("dialog").open) return;
+  if (e.key === "Escape") {
+    if (active) dismiss();
+    else if (body.classList.contains("focus-read")) $("#focus-read")?.click();
+    else if (phoneOpen()) fold(true);
+    return;
+  }
+  if (
+    e.key !== "/" ||
+    e.metaKey ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.target.closest("input,select,textarea,[contenteditable=true]")
+  )
+    return;
+  const box = $(".find input") || (!home.hidden && $(".journal-search input"));
+  if (!box) return;
+  e.preventDefault();
+  dismiss();
+  box.focus({ preventScroll: true });
+  box.select();
+  box.scrollIntoView({
+    block: "center",
+    behavior: quiet() ? "instant" : "smooth",
+  });
 });
 
 const audio = $("#player");
@@ -532,6 +588,7 @@ let track = Math.min(tracks.length - 1, Number(get("track", "0")) || 0),
 function setplay() {
   updateMini();
   body.classList.toggle("playing", !audio.paused);
+  $("#play").setAttribute("aria-label", audio.paused ? "播放" : "暂停");
   $("#play").innerHTML = sym(audio.paused ? "play" : "pause");
   $("#tracknum").textContent =
     pad(track + 1) +
@@ -577,6 +634,10 @@ function updateMini() {
   $("#miniPlay").innerHTML = sym(audio.paused ? "play" : "pause");
   $("#miniPlay").setAttribute("aria-label", audio.paused ? "播放" : "暂停");
   $("#miniDisc").classList.toggle("running", !audio.paused);
+  const quick = $("#quick-play");
+  quick.innerHTML = sym(audio.paused ? "play" : "pause");
+  quick.title = (audio.paused ? "播放" : "暂停") + " · " + t.title;
+  quick.setAttribute("aria-label", quick.title);
 }
 function failed() {
   if (previewFailed || !audio.paused) return;
@@ -1264,6 +1325,14 @@ $(".signal .nowblock").insertAdjacentHTML(
   '<div class="signalcap">' + sym("clock") + "　时间表</div>",
 );
 $(".signalcap").onclick = () => panel("clock");
+$(".signalcap").setAttribute("role", "button");
+$(".signalcap").tabIndex = 0;
+$(".signalcap").onkeydown = (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    panel("clock");
+  }
+};
 $(".terminal").title = "Lyrain Lab";
 $(".pocket").title = "公告 · 音乐 · 时间表";
 const touched = () => window.innerWidth < 760;
@@ -1297,7 +1366,7 @@ $$(".note,.signal-inner .nowblock,.railwrap .cap,.footclock").forEach((x) =>
 const dock3 = $("#dock");
 dock3.innerHTML = `<div id="grip"><span>⠿</span><strong>花庭电台</strong><em>ELYSIA</em><button id="fold" title="收起浮窗" aria-label="收起浮窗">−</button></div>
 <div class="miniplayer"><button id="miniDisc" title="打开音乐盒" onclick="panel('music')">${icon("flower")}</button><button class="infoMini" onclick="panel('music')"><strong id="miniTrack"></strong><small id="miniArtist"></small></button><button id="miniPlay" onclick="togglePlay()"></button><button class="skip" aria-label="下一首" onclick="stepSong(1)">${sym("next")}</button></div>
-<div class="tinyrow">${tools.map(([k, n]) => `<button data-panel="${k}" onclick="panel('${k}')" title="${n}">${sym(k)}<small>${n}</small></button>`).join("")}</div><button id="unfold" title="展开工具浮窗" aria-label="展开工具浮窗">${sym("music")}<span>花庭电台</span>${icon("down")}</button>`;
+<div class="tinyrow">${tools.map(([k, n]) => `<button data-panel="${k}" onclick="panel('${k}')" title="${n}">${sym(k)}<small>${n}</small></button>`).join("")}</div><button id="quick-play" onclick="togglePlay()" aria-label="播放"></button><button id="unfold" title="展开工具浮窗" aria-label="展开工具浮窗">${sym("music")}<span>花庭电台</span>${icon("down")}</button>`;
 $("#drawer header .meta").innerHTML = icon("flower") + "　花庭手帐　/　LYRAIN";
 const pocket3 = $(".pocket");
 pocket3.title = "花庭电台与工具";
@@ -1384,6 +1453,9 @@ function locate(node, key) {
   } catch {}
 }
 function fold(flag) {
+  pocket3.setAttribute("aria-expanded", String(!flag));
+  pocket3.setAttribute("aria-label", flag ? "展开工具浮窗" : "收起工具浮窗");
+  pocket3.setAttribute("aria-controls", "dock");
   dock3.classList.toggle("folded", !!flag);
   set("folded-" + Number(smallUI.matches), flag ? "1" : "0");
   requestAnimationFrame(() => fitBox(dock3));
@@ -1392,8 +1464,7 @@ $("#fold").onclick = () => fold(true);
 $("#unfold").onclick = () => fold(false);
 pocket3.onclick = () => {
   dismiss();
-  resetBox(dock3);
-  fold(false);
+  fold(dock3.classList.contains("folded"));
 };
 function resetTools() {
   for (let k of ["float", "sprite"]) {

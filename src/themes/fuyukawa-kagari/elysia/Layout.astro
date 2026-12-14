@@ -41,7 +41,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
   </head>
   <body
     data-fuyukawa
-    data-elysia="5"
+    data-elysia="6"
     data-v="A"
     class:list={{ inner: !isHome, reading: !!article }}
   >
@@ -262,17 +262,40 @@ const recent = (await getPublishedPosts()).slice(0, 3);
         </section>
         <section class="wrap" id="journal">
           <div class="cap">
-            <div><p>Latest notes</p><h2>最近写下的事</h2></div><a href="/blog/"
-              >全部笔记 ↗</a
+            <div><p>Latest notes</p><h2>最近更新的笔记</h2></div><a
+              href="/blog/">全部笔记 ↗</a
             >
           </div>
+          <form
+            role="search"
+            class="journal-search glass"
+            action="/blog/"
+            method="get"
+          >
+            <svg aria-hidden="true"><use href="#flower"></use></svg>
+            <input
+              type="search"
+              name="q"
+              placeholder="搜索标题、标签或正文"
+              aria-label="搜索全部笔记"
+              aria-keyshortcuts="/"
+            />
+            <button type="submit">搜索</button>
+            <a href="/blog/?saved=1">☆ 我的收藏</a>
+          </form>
           <div class="journal">
             {
               recent.map((p) => (
                 <a class="note" href={"/blog/" + p.id + "/"}>
                   <>
-                    <time datetime={p.data.pubDate.toISOString()}>
-                      {p.data.pubDate.toLocaleDateString("zh-CN")}
+                    <time
+                      datetime={(
+                        p.data.updatedDate ?? p.data.pubDate
+                      ).toISOString()}
+                    >
+                      {(
+                        p.data.updatedDate ?? p.data.pubDate
+                      ).toLocaleDateString("zh-CN")}
                     </time>
                     <span>{p.data.title}</span>
                     <svg>
@@ -305,7 +328,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
     </main>
     <footer transition:persist="elysia-credits" data-pagefind-ignore>
       <div class="meta" style="justify-content:center">
-        Lyrain Lab　✧　Elysia
+        Lyrain Lab　✧　Elysia V6
       </div>
       <p id="credits"></p>
       <p id="sources">
