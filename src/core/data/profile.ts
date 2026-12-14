@@ -6,7 +6,7 @@ export const profileIdentity = {
   tagline: "记录生活 · 分享技术 · 探索世界",
   location: "Zhejiang",
   github: "https://github.com/Tokie123",
-  bilibili: "https://space.bilibili.com/494350222",
+  bilibili: "https://space.bilibili.com/22639918",
   email: "718036177@qq.com"
 } as const;
 
