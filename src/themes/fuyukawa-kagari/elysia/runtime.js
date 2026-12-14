@@ -882,6 +882,36 @@ $$('a[href="#chapters"]').forEach(
     }),
 );
 $("#top").onclick = () => scrollToY(0);
+
+// Leave the real URL available to link menus and browsers without JavaScript.
+// A failed connection cannot redirect itself, so check a tiny site asset first.
+const memorial = $(".kobe-link");
+memorial.addEventListener("click", (event) => {
+  if (
+    event.defaultPrevented || event.button !== 0 ||
+    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+  ) return;
+  event.preventDefault();
+  if (memorial.hasAttribute("aria-busy")) return;
+  memorial.setAttribute("aria-busy", "true");
+  const initialPage = location.href;
+  const label = memorial.querySelector("small");
+  const caption = label.textContent;
+  label.textContent = "正在打开…";
+  const icon = new Image();
+  const finish = (url) => {
+    clearTimeout(timer);
+    icon.onload = icon.onerror = null;
+    memorial.removeAttribute("aria-busy");
+    label.textContent = caption;
+    if (location.href === initialPage && !home.hidden) location.assign(url);
+  };
+  const timer = setTimeout(() => finish("/kobe/"), 4000);
+  icon.onload = () => finish(memorial.href);
+  icon.onerror = () => finish("/kobe/");
+  icon.referrerPolicy = "no-referrer";
+  icon.src = new URL("mark.svg", memorial.href).href;
+});
 let pending = false;
 function sync() {
   pending = false;
