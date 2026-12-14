@@ -498,6 +498,68 @@ h1 svg {
   background: #a84070;
   color: white;
 }
+.profile .kobe-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 15px;
+  margin-top: 9px;
+  min-height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(106deg, #251437, #512978);
+  color: #fff8e7;
+  font: 600 13px/1.4 "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.035em;
+}
+.profile .kobe-link:hover,
+.profile .kobe-link:focus-visible {
+  color: #ffcf6b;
+  box-shadow: 0 4px 15px #3c165b38;
+}
+.kobe-link span {
+  display: flex;
+  align-items: center;
+  transform: skew(-10deg);
+  color: #ffca56;
+  font: 900 18px/1 Arial, sans-serif;
+  letter-spacing: -0.05em;
+}
+.kobe-link i {
+  width: 4px;
+  height: 0.8em;
+  margin: 0 6px;
+  transform: skew(-15deg);
+  border-inline: 1px solid #fff8e7;
+}
+.kobe-link small {
+  margin-left: auto;
+  font: 700 9px/1 Arial, sans-serif;
+  letter-spacing: 0.09em;
+  color: #e9daff;
+}
+.kobe-link svg {
+  width: 15px;
+  height: 15px;
+  color: #ffca56;
+}
+@media (max-width: 390px) {
+  .profile .kobe-link {
+    gap: 9px;
+    padding-inline: 11px;
+  }
+  .kobe-link small {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 345px) {
+  .kobe-link small {
+    display: none;
+  }
+  .kobe-link svg {
+    margin-left: auto;
+  }
+}
 .cue {
   position: absolute;
   left: 50%;
@@ -2967,12 +3029,18 @@ footer .meta {
     display: none;
   }
 }
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 760px) {
+  .hero {
+    min-height: 410px;
+  }
+  .profile .kobe-link {
+    min-height: 36px;
+    margin-top: 6px;
+  }
+}
 @media (max-height: 500px) and (min-width: 600px) {
   .profile .shortcuts {
     display: none;
-  }
-  .profile .identity-terminal-bar {
-    display: flex;
   }
   .profile .idrow {
     margin: 9px 0;
