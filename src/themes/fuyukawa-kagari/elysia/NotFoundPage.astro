@@ -1,0 +1,18 @@
+---
+import Layout from "./Layout.astro";
+---
+
+<Layout title="404 | Lyrain Lab">
+  <script is:inline>
+    const url = new URL(location.href);
+    if (/^\/themes\/(blank|kisara|fuyukawa-kagari)\//.test(url.pathname)) {
+      url.pathname = "/" + url.pathname.split("/").slice(3).join("/");
+      location.replace(url.href);
+    }
+  </script>
+  <div class="lost">
+    <svg><use href="#flower"></use></svg><h1>404</h1><h2>这一页飘走了。</h2><a
+      href="/"
+      class="primary cta">返回首页</a>
+  </div></Layout
+>

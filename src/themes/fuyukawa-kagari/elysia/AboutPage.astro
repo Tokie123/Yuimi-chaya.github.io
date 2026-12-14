@@ -1,0 +1,128 @@
+---
+import Layout from "./Layout.astro";
+import Heading from "./Heading.astro";
+import Social from "./Social.astro";
+import { wallpapers } from "./theme";
+import {
+  profileIdentity as p,
+  profileTech,
+  currentSignals,
+  animeFavorites,
+  xpFavorites,
+  favoriteGames,
+} from "@/core/data/profile";
+import { kagariAsset, kagariAssets } from "../assets";
+const memories = [
+  ["B", "Summer night", "把夏夜夹进书里"],
+  ["E", "An ordinary afternoon", "一个不用赶路的午后"],
+  ["A", "A little closer", "喜欢，就是想再靠近一点"],
+];
+---
+
+<Layout title="关于我 | Lyrain Lab" description={p.bio}>
+  <Heading kind="about" />
+  <div class="who glass">
+    <img class="avatar" src={kagariAssets.profile} alt={p.displayName} /><div>
+      <h3>{p.displayName} <small>@{p.handle}</small></h3><p>{p.bio}</p>
+    </div><Social />
+  </div>
+  <div class="split">
+    <div>
+      <div class="cap"><div><p>Work in progress</p><h2>技术线</h2></div></div>
+      {
+        profileTech.map((n) => (
+          <div class="skill">
+            <>
+              <svg>
+                <use href="#spark" />
+              </svg>
+              <strong>{n.name}</strong>
+              <span>{n.note}</span>
+            </>
+          </div>
+        ))
+      }
+    </div>
+    <div class="postcard">
+      <div class="cap">
+        <div><p>Letters from Lyrain</p><h2>最近的电波</h2></div>
+      </div>
+      {
+        currentSignals.map((n) => (
+          <p>
+            <b>{n.label}</b>　{n.text}
+          </p>
+        ))
+      }<i>Lyrain ♡</i>
+    </div>
+  </div>
+  <div id="shelves">
+    <div class="filterbar">
+      <div class="tabs">
+        {
+          ["喜欢的故事", "角色偏好", "常玩游戏"].map((n, i) => (
+            <button aria-pressed={i === 0 ? "true" : "false"}>{n}</button>
+          ))
+        }
+      </div>
+    </div>
+    {
+      [animeFavorites, xpFavorites, favoriteGames].map((s, i) => (
+        <div class="shelf" hidden={i !== 0}>
+          {s.map((n) => (
+            <div>
+              <img
+                loading="lazy"
+                src={kagariAsset(
+                  "about/" + (i === 1 ? "xp-" : "") + n.key + ".webp",
+                )}
+                alt=""
+              />
+              <h3>{n.title}</h3>
+              <p>{n.subtitle}</p>
+            </div>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+  <div id="moments">
+    <div class="filterbar">
+      <div class="cap">
+        <div><p>Between the pages</p><h2>夹在书里的片刻</h2></div>
+      </div>
+      <div class="tabs">
+        {
+          memories.map((_, i) => (
+            <button aria-pressed={i === 0 ? "true" : "false"}>0{i + 1}</button>
+          ))
+        }
+      </div>
+    </div>
+    {
+      memories.map(([key, en, cn], i) => {
+        const info = wallpapers.find((w) => w[0] === key)!;
+        return (
+          <figure hidden={i !== 0}>
+            <>
+              <img
+                loading="lazy"
+                src={"/elysia/" + key + "-card.webp"}
+                alt={cn}
+              />
+              <figcaption>
+                <>
+                  <i>{en}</i>
+                  <h3>{cn}</h3>
+                  <a href={info[6]} target="_blank" rel="noreferrer">
+                    {info[4]} ↗
+                  </a>
+                </>
+              </figcaption>
+            </>
+          </figure>
+        );
+      })
+    }
+  </div>
+</Layout>

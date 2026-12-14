@@ -1,0 +1,94 @@
+---
+import Layout from "./Layout.astro";
+import Heading from "./Heading.astro";
+import { getPublishedPosts } from "@/core/content/blog";
+import { getCoverSources } from "@/core/content/coverSources";
+import { categoryLabel } from "@/lib/site";
+const posts = (await getPublishedPosts()).map((p) => {
+  const raw = p.body.replace(/```[\s\S]*?```/g, "").replace(/<[^>]+>/g, "");
+  return {
+    id: p.id,
+    ...p.data,
+    date: (p.data.updatedDate ?? p.data.pubDate).toLocaleDateString("zh-CN", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }),
+    count: (raw.match(/[\u4e00-\u9fff]|[a-zA-Z0-9]+/g) ?? []).length,
+  };
+});
+---
+
+<Layout
+  title="笔记存档 | Lyrain Lab"
+  description="技术笔记、二次元随笔与个人记录。"
+>
+  <Heading kind="blog" />
+  <div class="filterbar">
+    <div id="cats">
+      <div class="tabs">
+        <button data-cat="" aria-pressed="true">全部</button>{
+          Object.entries(categoryLabel).map(([k, n]) => (
+            <button data-cat={k} aria-pressed="false">
+              {n}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <label class="find glass"
+      ><svg viewBox="0 0 24 24"
+        ><circle cx="10" cy="10" r="7"></circle><path d="M15 15L22 22"
+        ></path></svg
+      ><input
+        type="search"
+        placeholder="搜索标题、标签或正文"
+        aria-label="搜索笔记"
+      /></label>
+  </div>
+  <div class="listline">
+    <span id="amount" aria-live="polite">{posts.length} 篇笔记</span><i
+    ></i>NEWEST FIRST
+  </div>
+  <div id="entries">
+    {
+      posts.map((n) => (
+        <a class="entry" href={"/blog/" + n.id + "/"} data-cat={n.category}>
+          <div class="date">
+            <b>{n.date.slice(-2)}</b>
+            {n.date.slice(0, 7)}
+          </div>
+          <img
+            loading="lazy"
+            alt=""
+            src={n.cover ?? "/elysia/A-card.webp"}
+            {...getCoverSources(n.cover, "110px")}
+          />
+          <>
+            <div class="desc">
+              <>
+                <div class="tin">
+                  {categoryLabel[n.category]}　·　{n.count.toLocaleString()} 字
+                  <span>　·　{n.date}</span>
+                </div>
+                <h3>{n.title}</h3>
+                <p>{n.description}</p>
+                <div class="tags">
+                  {n.tags.slice(0, 4).map((t) => (
+                    <span>#{t}</span>
+                  ))}
+                </div>
+              </>
+            </div>
+            <svg>
+              <use href="#go" />
+            </svg>
+          </>
+        </a>
+      ))
+    }
+  </div>
+  <div class="empty" hidden>
+    这一页还没有相符的笔记。<button>清空筛选</button>
+  </div>
+</Layout>

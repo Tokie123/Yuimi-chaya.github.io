@@ -1,0 +1,61 @@
+---
+import Layout from "./Layout.astro";
+import { getPublishedPosts } from "@/core/content/blog";
+import { categoryLabel } from "@/lib/site";
+const { frontmatter: p, headings = [] } = Astro.props;
+const posts = await getPublishedPosts();
+const next =
+  posts[
+    (posts.findIndex((n) => "/blog/" + n.id + "/" === Astro.url.pathname) + 1) %
+      posts.length
+  ];
+const toc = headings.filter((h) => [2, 3].includes(h.depth));
+---
+
+<Layout
+  title={p.title + " | Lyrain Lab"}
+  description={p.description}
+  article={p}
+>
+  <section class="read" data-pagefind-body>
+    <div class="article-top" data-pagefind-ignore>
+      <a href="/blog/">←　笔记存档</a><span
+        >{categoryLabel[p.category]}　 /　 {
+          p.pubDate.toLocaleDateString("zh-CN")
+        }</span>
+    </div>
+    <h1>{p.title}</h1><div class="tags">
+      {p.tags.map((t) => <span>#{t}</span>)}
+    </div>
+    <div class="article-columns">
+      <article class="prose">
+        <slot /><div class="endMark"><svg><use href="#flower"></use></svg></div>
+        {
+          next && (
+            <a
+              data-pagefind-ignore
+              href={"/blog/" + next.id + "/"}
+              class="next"
+            >
+              下一篇　·　{next.data.title} →
+            </a>
+          )
+        }
+      </article>
+      <aside class="toc" data-pagefind-ignore>
+        <div class="kicker">这篇笔记的目录</div><div id="outline">
+          {
+            toc.map((h) => (
+              <a href={"#" + h.slug}>{h.text.replace(/#$/, "")}</a>
+            ))
+          }
+        </div>
+        <div class="textsize">
+          <button onclick="fontsize(-1)">A −</button><button
+            onclick="fontsize(1)">A ＋</button
+          ><button onclick="scrollToY(0)">↑ 顶部</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,82 @@
+---
+import Layout from "./Layout.astro";
+import Heading from "./Heading.astro";
+import { projectEntries } from "@/core/data/projects";
+import { profileIdentity } from "@/core/data/profile";
+---
+
+<Layout title="作品手帐 | Lyrain Lab" description="站点手记、工具和页面实验">
+  <Heading kind="projects" />
+  <div id="works">
+    <div class="filterbar">
+      <div class="tabs">
+        {
+          Object.entries({
+            all: "全部条目",
+            blog: "站点手记",
+            tooling: "工具夹层",
+            frontend: "页面实验",
+          }).map(([k, n]) => (
+            <button data-line={k} aria-pressed={k === "all" ? "true" : "false"}>
+              {n}
+            </button>
+          ))
+        }
+      </div><a target="_blank" rel="noreferrer" href={profileIdentity.github}
+        >全部仓库 ↗</a>
+    </div>
+    {
+      projectEntries.map((p, i) => (
+        <details class="work" name="works" data-kind={p.line}>
+          <>
+            <summary>
+              <>
+                <em>{String(i + 1).padStart(2, "0")}</em>
+                <div>
+                  <>
+                    <span class="tin">{p.type}</span>
+                    <h3>{p.title}</h3>
+                    <p>{p.summary}</p>
+                  </>
+                </div>
+                <span class="badge">{p.status}</span>
+                <b />
+              </>
+            </summary>
+            <div class="more">
+              <>
+                <p>{p.note || p.role}</p>
+                <div class="tags">
+                  {p.details.map((t) => (
+                    <span>{t}</span>
+                  ))}
+                </div>
+                <a href={p.href} target="_blank" rel="noreferrer">
+                  查看仓库 ↗
+                </a>
+              </>
+            </div>
+          </>
+        </details>
+      ))
+    }
+  </div>
+</Layout>
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const tabs =
+      document.querySelectorAll<HTMLButtonElement>("#works [data-line]");
+    const entries =
+      document.querySelectorAll<HTMLDetailsElement>("#works details");
+    for (const tab of tabs)
+      tab.onclick = () => {
+        tabs.forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
+        for (const item of entries) {
+          item.hidden =
+            tab.dataset.line !== "all" &&
+            tab.dataset.line !== item.dataset.kind;
+          if (item.hidden) item.open = false;
+        }
+      };
+  });
+</script>

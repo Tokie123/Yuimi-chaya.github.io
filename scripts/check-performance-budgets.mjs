@@ -63,12 +63,17 @@ try {
 try {
   const html = await readFile(new URL("projects/index.html", distDir), "utf8");
   const scripts = [...html.matchAll(/src="\/_astro\/(ProjectsPage\.astro_astro_type_script_index_[^"]+\.js)"/g)];
-  if (scripts.length !== 1) throw new Error("expected one Works page entry");
-  const entry = await stat(new URL(scripts[0][1], astroDir));
+  // Astro inlines small module entries, including the Elysia project filter.
+  const inline = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
+    .filter(([, code]) => code.includes("#works [data-line]"));
+  if (scripts.length + inline.length !== 1) throw new Error("expected one Works page entry");
+  const entryBytes = scripts.length
+    ? (await stat(new URL(scripts[0][1], astroDir))).size
+    : Buffer.byteLength(inline[0][1]);
   // The details controller now has one consumer and is normally inlined into this entry.
   const shared = astroFiles.find(name => name.startsWith("worksDetails.") && name.endsWith(".js"));
   const details = shared ? (await stat(new URL(shared, astroDir))).size : 0;
-  recordBudget("Fuyukawa Works page and details runtime", entry.size + details, 12_000);
+  recordBudget("Fuyukawa Works page and details runtime", entryBytes + details, 12_000);
 } catch (error) {
   failures.push(`Fuyukawa Works runtime could not be measured: ${error.message}`);
 }

@@ -1,0 +1,329 @@
+---
+import { ClientRouter } from "astro:transitions";
+import SeoMeta from "@/core/SeoMeta.astro";
+import { site } from "@/lib/site";
+import { kagariAssets } from "../assets";
+import { getPublishedPosts } from "@/core/content/blog";
+import Social from "./Social.astro";
+import { wallpapers, chapters } from "./theme";
+import "./theme.css";
+const {
+  title = site.title,
+  description = site.description,
+  article,
+} = Astro.props;
+const path = Astro.url.pathname;
+const canonical = new URL(path, Astro.site ?? Astro.url);
+const isHome = path === "/";
+const recent = (await getPublishedPosts()).slice(0, 3);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" /><meta
+      name="viewport"
+      content="width=device-width,initial-scale=1"
+    />
+    <meta name="theme-color" content="#fff7fb" /><title>{title}</title>
+    <link rel="canonical" href={canonical} /><link
+      rel="icon"
+      href={kagariAssets.favicon}
+    /><link rel="apple-touch-icon" href={kagariAssets.appleTouchIcon} />
+    <SeoMeta
+      title={title}
+      description={description}
+      canonical={canonical}
+      isArticlePage={!!article}
+      article={article}
+    />
+    <ClientRouter />
+  </head>
+  <body
+    data-fuyukawa
+    data-elysia="3"
+    data-v="A"
+    class:list={{ inner: !isHome, reading: !!article }}
+  >
+    <a class="skip-link" href="#page-content">跳至正文</a>
+    <div id="scene" transition:persist="elysia" data-pagefind-ignore>
+      <svg
+        aria-hidden="true"
+        style="position:absolute;width:0;height:0;overflow:hidden"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <symbol id="spark" viewBox="0 0 32 32"
+            ><path
+              d="M16 0Q17 15 30 16Q17 17 16 32Q15 17 2 16Q15 15 16 0"
+              fill="currentColor"
+              stroke="none"></path></symbol
+          >
+          <symbol id="shine" viewBox="0 0 32 32"
+            ><use href="#spark" width="23" height="28" y="4"></use><use
+              href="#spark"
+              x="19"
+              width="12"
+              height="14"></use></symbol
+          >
+          <symbol id="flower" viewBox="0 0 48 48"
+            ><path
+              d="M24 2Q14 16 24 34Q34 16 24 2Z"
+              fill="currentColor"
+              fill-opacity=".23"></path><path
+              id="wing"
+              d="M24 35Q16 32 11 21L7 7Q21 13 24 35Q18 19 1 19Q8 33 24 35Q12 33 7 38Q19 41 24 35"
+              fill="currentColor"
+              fill-opacity=".12"></path><use
+              href="#wing"
+              transform="translate(48 0) scale(-1 1)"></use><path
+              d="M24 31L28 37L24 46L20 37Z"
+              fill="currentColor"></path><path
+              d="M24 13L26 19L24 26L22 19Z"
+              fill="currentColor"></path></symbol
+          >
+          <symbol id="HOME" viewBox="0 0 24 24"
+            ><path d="M3 10L12 3L21 10V20H15V14H9V20H3Z"></path></symbol
+          >
+          <symbol id="BLOG" viewBox="0 0 24 24"
+            ><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"
+            ></path></symbol
+          >
+          <symbol id="GAME" viewBox="0 0 24 24"
+            ><path
+              d="M7 6H17Q20 6 21 12Q24 23 17 17L15 15H9L7 17Q0 23 3 12Q4 6 7 6M6 11H10M8 9V13M15 12H15.5M17 10H17.5"
+            ></path></symbol
+          >
+          <symbol id="WORKS" viewBox="0 0 24 24"
+            ><path d="M12 2L22 8L12 14L2 8ZM2 12L12 18L22 12M2 16L12 22L22 16"
+            ></path></symbol
+          >
+          <symbol id="DRIVE" viewBox="0 0 24 24"
+            ><path d="M7 19C0 19 0 10 5 9A7 7 0 0 1 19 10C24 11 23 19 18 19Z"
+            ></path></symbol
+          >
+          <symbol id="ME" viewBox="0 0 24 24"
+            ><circle cx="12" cy="7" r="4"></circle><path
+              d="M4 21Q4 14 12 14Q20 14 20 21"></path></symbol
+          >
+          <symbol id="moon" viewBox="0 0 24 24"
+            ><path d="M20 15A9 9 0 0 1 9 3A9 9 0 1 0 20 15Z"></path><path
+              d="M17 3V9M14 6H20"></path></symbol
+          >
+          <symbol id="sun" viewBox="0 0 24 24"
+            ><circle cx="12" cy="12" r="5"></circle><path
+              d="M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4"
+            ></path></symbol
+          >
+          <symbol id="envelope" viewBox="0 0 24 24"
+            ><rect x="2" y="5" width="20" height="14" rx="3"></rect><path
+              d="M3 6L12 13L21 6"></path></symbol
+          >
+          <symbol id="down" viewBox="0 0 24 24"
+            ><path d="M4 7L12 14L20 7M8 15L12 19L16 15"></path></symbol
+          >
+          <symbol id="go" viewBox="0 0 24 24"
+            ><path d="M5 19L19 5H6M19 5V18"></path></symbol
+          >
+          <symbol id="close" viewBox="0 0 24 24"
+            ><path d="M6 6L18 18M6 18L18 6"></path></symbol
+          >
+        </defs></svg
+      >
+
+      <div class="progress"></div>
+      <header class="site-header">
+        <a class="brand" href="/"
+          ><svg class="crest"><use href="#flower"></use></svg><span
+            >Lyrain Lab</span
+          ></a
+        ><nav class="nav-links glass" aria-label="主导航">
+          {
+            site.nav.map((n) => (
+              <a
+                href={n.href}
+                class:list={{
+                  active: n.href === "/" ? isHome : path.startsWith(n.href),
+                }}
+              >
+                <svg aria-hidden="true">
+                  <use href={"#" + n.label} />
+                </svg>
+                {n.label}
+              </a>
+            ))
+          }
+        </nav>
+        <div class="tools">
+          <button class="glass notice"
+            ><svg><use href="#envelope"></use></svg><span>今日公告</span
+            ></button
+          ><button class="glass mode" aria-label="切换星夜与白昼"></button>
+        </div>
+      </header>
+      <div id="home" hidden={!isHome}>
+        <div class="hero-stage">
+          <section class="hero">
+            <div class="wall"></div><div class="wash"></div><div class="stars">
+            </div>
+            <svg class="waves" viewBox="0 0 1440 140" preserveAspectRatio="none"
+              ><path
+                d="M-20 24 Q375 170 777 105 T1460 34V150H-20Z"
+                fill="currentColor"
+                fill-opacity=".29"
+                stroke="none"></path><path
+                d="M-20 24 Q375 170 777 105 T1460 34M-20 13 Q450 199 820 95 T1460 59"
+                stroke="#fff"
+                opacity=".65"></path><path
+                d="M-20 68 Q500 170 870 105 T1460 22"
+                opacity=".45"
+                stroke="#dc9cb7"></path></svg
+            >
+
+            <div class="hero-copy">
+              <div class="kicker">
+                <svg><use href="#flower"></use></svg>Elysian Realm &nbsp;·&nbsp;
+                永世乐土
+              </div>
+              <h1>Lyrain <em>Lab</em><svg><use href="#shine"></use></svg></h1>
+              <p class="hero-diary-line">把喜欢的事，写进每一个平凡日子。</p>
+              <p class="terminal"><span>❯</span> 嗨，想我了吗？ ♪</p>
+              <div class="actions">
+                <a class="primary cta" href="#chapters"
+                  ><svg><use href="#BLOG"></use></svg>翻开手记</a
+                >
+                <button class="cta glass" onclick="showCard(true)"
+                  ><svg><use href="#ME"></use></svg>个人名片</button>
+              </div>
+            </div>
+            <div class="profile glass" hidden>
+              <button
+                aria-label="关闭名片"
+                class="close"
+                onclick="showCard(false)"
+                ><svg><use href="#close"></use></svg></button
+              >
+              <div class="identity-terminal-bar">
+                <i class="dots"></i> lyrain-profile.exe
+              </div>
+              <div class="idrow">
+                <img
+                  class="avatar"
+                  src={kagariAssets.profile}
+                  alt="Lyrain"
+                /><div>
+                  <div class="idname">
+                    Lyrain <svg><use href="#shine"></use></svg>
+                  </div><div class="handle">@Tokie123</div>
+                </div>
+              </div>
+              <div class="command"><span>lyrain@tokie:~$</span> Lyrain ▏</div>
+              <Social />
+            </div>
+            <div class="picker" aria-label="切换壁纸"></div>
+            <a href="#chapters" class="cue"
+              >翻开下一页<svg><use href="#down"></use></svg></a
+            >
+            <button class="art-title" onclick="sourceInfo()"></button>
+          </section>
+        </div>
+
+        <section class="wrap" id="chapters">
+          <div class="cap">
+            <div>
+              <p>A little table of contents</p><h2>故事，从哪一页开始？</h2>
+            </div><div class="meta">01 / 04</div>
+          </div>
+          <div class="chapters">
+            {
+              chapters.map(([path, label, title, note, art]) => (
+                <a class="leaf glass" href={path}>
+                  <>
+                    <div class="image">
+                      <img
+                        loading="lazy"
+                        src={"/elysia/" + art + "-card.webp"}
+                        alt=""
+                      />
+                    </div>
+                    <div class="label">
+                      <>
+                        <span class="meta">{label}</span>
+                        <h3>{title}</h3>
+                        <small>{note}</small>
+                      </>
+                    </div>
+                  </>
+                </a>
+              ))
+            }
+          </div>
+        </section>
+        <section class="wrap" id="journal">
+          <div class="cap">
+            <div><p>Latest notes</p><h2>最近写下的事</h2></div><a href="/blog/"
+              >全部笔记 ↗</a>
+          </div>
+          <div class="journal">
+            {
+              recent.map((p) => (
+                <a class="note" href={"/blog/" + p.id + "/"}>
+                  <>
+                    <time datetime={p.data.pubDate.toISOString()}>
+                      {p.data.pubDate.toLocaleDateString("zh-CN")}
+                    </time>
+                    <span>{p.data.title}</span>
+                    <svg>
+                      <use href="#go" />
+                    </svg>
+                  </>
+                </a>
+              ))
+            }
+          </div>
+        </section>
+      </div>
+      <div id="utilities"></div><button
+        id="top"
+        aria-label="回到顶部"
+        class="glass"
+        hidden>↑</button
+      >
+      <dialog>
+        <button
+          class="close"
+          aria-label="关闭"
+          onclick="this.parentElement.close()"
+          ><svg><use href="#close"></use></svg></button
+        ><h2></h2><p></p>
+      </dialog>
+    </div>
+    <main id="page-content" tabindex="-1">
+      <div id="inside" hidden={isHome}><slot /></div>
+    </main>
+    <footer transition:persist="elysia-credits" data-pagefind-ignore>
+      <div class="meta" style="justify-content:center">
+        Lyrain Lab　✧　Elysia
+      </div>
+      <p id="credits"></p>
+      <p id="sources">
+        插画来源　{
+          wallpapers.map(([id, title, key, size, who, pop, url]) => (
+            <>
+              <a target="_blank" href={url} rel="noreferrer">
+                {id} · {who}
+              </a>
+              　
+            </>
+          ))
+        }<a
+          href="https://wallhaven.cc/w/d6k2rg"
+          rel="noreferrer"
+          target="_blank">E · Wallhaven</a>
+      </p>
+    </footer>
+    <script>
+      import "./runtime";
+    </script>
+  </body>
+</html>

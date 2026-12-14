@@ -1,0 +1,71 @@
+---
+import Layout from "./Layout.astro";
+import Heading from "./Heading.astro";
+import { gamePicks } from "@/core/data/games";
+---
+
+<Layout title="课后游戏室 | Lyrain Lab" description="小游戏与互动实验入口">
+  <Heading kind="games" />
+  <div class="listline">游戏收藏<i></i>03 / 03</div>
+  <div class="playroom">
+    {
+      gamePicks.map((g, i) => (
+        <article class="ticket glass">
+          <div class="gameart">
+            <>
+              <span>PLAY　/　0{i + 1}</span>
+              <em>{g.license}</em>
+            </>
+            <div class="gameicon">
+              {i === 0 ? (
+                <>
+                  <b>2</b>
+                  <b>4</b>
+                  <b>8</b>
+                  <b>16</b>
+                </>
+              ) : i === 1 ? (
+                <svg viewBox="0 0 100 100">
+                  <path id="hex" d="M50 3L91 27V73L50 97L9 73V27Z" />
+                  <use href="#hex" transform="translate(12 12) scale(.76)" />
+                  <use href="#hex" transform="translate(25 25) scale(.5)" />
+                  <use href="#hex" transform="translate(38 38) scale(.24)" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 100 100">
+                  <path
+                    fill="currentColor"
+                    d="M4 28L95 6L54 94L39 58L76 22L34 53Z"
+                  />
+                </svg>
+              )}
+            </div>
+          </div>
+          <div class="ticket-body">
+            <>
+              <h3>{g.name}</h3>
+              <div class="tin">{g.vibe}</div>
+              <p>{g.summary}</p>
+              <small title={g.thanks}>© {g.author}</small>
+              <div class="ctaRow">
+                <>
+                  <a
+                    class="primary cta"
+                    href={g.play}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    开始游戏 ↗
+                  </a>
+                  <a href={g.repo} target="_blank" rel="noreferrer">
+                    源码 ↗
+                  </a>
+                </>
+              </div>
+            </>
+          </div>
+        </article>
+      ))
+    }
+  </div></Layout
+>

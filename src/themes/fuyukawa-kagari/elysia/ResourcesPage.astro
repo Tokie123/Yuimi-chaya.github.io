@@ -1,0 +1,63 @@
+---
+import Layout from "./Layout.astro";
+import Heading from "./Heading.astro";
+import { fetchResourceBuckets, PAN_URL } from "@/core/data/resources";
+const folders = await fetchResourceBuckets();
+const total = folders.reduce((sum, n) => sum + (n.count ?? 0), 0);
+---
+
+<Layout title="资源中心 | Lyrain Lab" description="Lyrain Drive 公开资源分类">
+  <Heading kind="resources" />
+  <div class="filterbar">
+    <div class="tin">
+      {folders.length} 个分类　 /　 {
+        folders.every((f) => f.count !== null)
+          ? total + " 个条目"
+          : "条目数以网盘为准"
+      }
+    </div><a
+      href={PAN_URL + "/"}
+      class="cta primary"
+      target="_blank"
+      rel="noreferrer"
+      ><svg><use href="#DRIVE"></use></svg>打开 Lyrain Drive ↗</a>
+  </div>
+  <div class="drivegrid">
+    {
+      folders.map((f) => (
+        <a href={f.url} target="_blank" rel="noreferrer" class="folder glass">
+          <>
+            <div>
+              <>
+                <svg viewBox="0 0 64 50">
+                  <>
+                    <path
+                      d="M3 44V8Q3 3 8 3H24L31 11H55Q60 11 60 17V44Z"
+                      fill="currentColor"
+                      opacity=".45"
+                    />
+                    <path
+                      d="M3 46L1 20Q1 16 6 16H58Q63 16 63 21L61 42Q61 47 56 47H7Z"
+                      fill="currentColor"
+                    />
+                    <use
+                      href="#spark"
+                      x="24"
+                      y="20"
+                      width="16"
+                      height="22"
+                      color="white"
+                    />
+                  </>
+                </svg>
+                <span>{f.count === null ? "打开" : f.count + " 项"}　↗</span>
+              </>
+            </div>
+            <h3>{f.label}</h3>
+            <p>{f.note}</p>
+          </>
+        </a>
+      ))
+    }
+  </div>
+</Layout>

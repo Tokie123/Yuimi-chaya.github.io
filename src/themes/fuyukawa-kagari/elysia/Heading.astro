@@ -1,0 +1,48 @@
+---
+const { kind } = Astro.props;
+const sections = {
+  blog: [
+    "01",
+    "The notebook",
+    "笔记存档",
+    "一些认真折腾的记录，一些舍不得忘掉的瞬间。",
+    "A",
+  ],
+  projects: [
+    "02",
+    "Atelier",
+    "作品手帐",
+    "站点手记、实用工具，和还在生长的小实验。",
+    "E",
+  ],
+  games: [
+    "03",
+    "After school",
+    "课后游戏室",
+    "暂停一下待办清单，把这段时间留给一局小游戏。",
+    "D",
+  ],
+  resources: [
+    "04",
+    "Lyrain Drive",
+    "资源中心",
+    "安装包、素材与存档，都整理在 Lyrain Drive 里。",
+    "C",
+  ],
+  about: ["05", "Dear reader", "关于这里的我", "很高兴，在这里遇见你。", "A"],
+};
+const [num, en, title, line, id] = sections[kind as keyof typeof sections];
+---
+
+<section class:list={["folio", kind]}>
+  <div
+    class="paint"
+    style={{ backgroundImage: "url(/elysia/" + id + "-card.webp)" }}
+  >
+  </div>
+  <div class="inscription">
+    <div class="kicker">
+      <svg><use href="#flower"></use></svg>{num}　/　{en}
+    </div><h1>{title} <svg><use href="#shine"></use></svg></h1><p>{line}</p>
+  </div><div class="serial">Lyrain <i>Lab</i>　✦　{num}</div>
+</section>
