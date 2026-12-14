@@ -2,18 +2,96 @@
 import Layout from "./Layout.astro";
 import Heading from "./Heading.astro";
 import { gamePicks } from "@/core/data/games";
+const featured = [
+  {
+    name: "吃掉小鹿乃",
+    author: "arcxingye",
+    vibe: "节奏点按 / 鼠标或触屏",
+    summary:
+      "从最底下一排开始，跟着音符点下小鹿乃。短短 20 秒，看看你的手速能追到哪一拍。",
+    play: "https://arcxingye.github.io/EatKano/",
+    repo: "https://github.com/arcxingye/EatKano",
+    mark: "RHYTHM",
+    art: "M28 68V27L76 15V56M28 39L76 27M28 68a12 9 0 1 1-24 0a12 9 0 1 1 24 0M76 56a12 9 0 1 1-24 0a12 9 0 1 1 24 0M83 72v18M74 81h18",
+  },
+  {
+    name: "Bemuse",
+    author: "Bemuse Team",
+    vibe: "下落式音游 / 推荐键盘",
+    summary:
+      "从曲库挑一首歌，在音符抵达判定线时按下对应的键。初次尝试可以从低难度开始。",
+    play: "https://bemuse.ninja/",
+    repo: "https://github.com/bemusic/bemuse",
+    mark: "BEAT",
+    art: "M10 44V58M23 28V74M36 10V90M49 36V64M62 19V81M75 30V70M88 43V57",
+  },
+  {
+    name: "Sandspiel",
+    author: "Max Bittker",
+    vibe: "像素沙盒 / 鼠标或触屏",
+    summary:
+      "铺一层沙，挖一条河，再撒下种子。观察水、火和植物在你画出的世界里相互作用。",
+    play: "https://sandspiel.club/",
+    repo: "https://github.com/MaxBittker/sandspiel",
+    mark: "SANDBOX",
+    art: "M7 63L30 39L48 56L69 28L94 62M7 74Q21 65 35 74T63 74T91 74M7 87H92M36 19A9 9 0 1 1 18 19A9 9 0 1 1 36 19",
+  },
+];
 ---
 
 <Layout title="课后游戏室 | Lyrain Lab" description="小游戏与互动实验入口">
   <Heading kind="games" />
-  <div class="listline">游戏收藏<i></i>03 / 03</div>
+  <div class="listline">本期精选<i></i>FEATURED</div>
+  <div class="playroom new-games">
+    {
+      featured.map((g, i) => (
+        <article class="ticket glass">
+          <div class="gameart">
+            <>
+              <span>PLAY　/　0{i + 1}</span>
+              <em>{g.mark}</em>
+            </>
+            <div class="gameicon">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <path d={g.art} />
+              </svg>
+            </div>
+          </div>
+          <div class="ticket-body">
+            <>
+              <h3>{g.name}</h3>
+              <div class="tin">{g.vibe}</div>
+              <p>{g.summary}</p>
+              <small>© {g.author}</small>
+            </>
+            <div class="ctaRow">
+              <>
+                <a
+                  class="primary cta"
+                  href={g.play}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  开始游戏 ↗
+                </a>
+                <a href={g.repo} target="_blank" rel="noopener noreferrer">
+                  源码 ↗
+                </a>
+              </>
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+  <div class="listline">经典收藏<i></i>CLASSICS</div>
   <div class="playroom">
     {
       gamePicks.map((g, i) => (
         <article class="ticket glass">
           <div class="gameart">
             <>
-              <span>PLAY　/　0{i + 1}</span>
+              <span>PLAY　/　0{i + featured.length + 1}</span>
               <em>{g.license}</em>
             </>
             <div class="gameicon">
@@ -69,3 +147,49 @@ import { gamePicks } from "@/core/data/games";
     }
   </div></Layout
 >
+
+<style>
+  .new-games .ticket .gameart {
+    background:
+      radial-gradient(circle at 74% 70%, #ffdda055, transparent 56%),
+      linear-gradient(130deg, #af366d, #f58899);
+  }
+  .new-games .ticket:nth-child(2) .gameart {
+    background: linear-gradient(130deg, #422d71, #ad72dd);
+  }
+  .new-games .ticket:nth-child(3) .gameart {
+    background: linear-gradient(135deg, #136668, #68b2a3);
+  }
+  .new-games .gameart::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, #fff5 1px, transparent 1.5px) 0 0/19px
+      19px;
+    mask-image: linear-gradient(135deg, transparent 28%, black);
+  }
+  .new-games .gameicon {
+    border-radius: 50%;
+    border: 1px solid #fff5;
+    box-shadow:
+      0 0 0 12px #ffffff12,
+      0 0 0 25px #ffffff0b;
+    display: grid;
+    place-items: center;
+    width: 106px;
+    height: 106px;
+  }
+  .new-games .gameicon svg {
+    width: 68px;
+    height: 68px;
+    stroke: currentColor;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (max-width: 1000px) {
+    .new-games .gameart em {
+      display: none;
+    }
+  }
+</style>

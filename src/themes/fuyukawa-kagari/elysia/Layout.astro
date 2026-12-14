@@ -89,7 +89,10 @@ const recent = (await getPublishedPosts()).slice(0, 3);
             ><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"
             ></path></symbol
           >
-          <symbol id="GAME" viewBox="0 0 24 24"
+          <symbol id="导航" viewBox="0 0 24 24"
+            ><circle cx="12" cy="12" r="10"></circle><path
+              d="m16 8-2.5 5.5L8 16l2.5-5.5Z"></path></symbol
+          ><symbol id="GAME" viewBox="0 0 24 24"
             ><path
               d="M7 6H17Q20 6 21 12Q24 23 17 17L15 15H9L7 17Q0 23 3 12Q4 6 7 6M6 11H10M8 9V13M15 12H15.5M17 10H17.5"
             ></path></symbol
@@ -139,7 +142,11 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           ></a
         ><nav class="nav-links glass" aria-label="主导航">
           {
-            site.nav.map((n) => (
+            [
+              ...site.nav.slice(0, 2),
+              { href: "/nav/", label: "导航" },
+              ...site.nav.slice(2),
+            ].map((n) => (
               <a
                 href={n.href}
                 class:list={{

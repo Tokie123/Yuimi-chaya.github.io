@@ -17,7 +17,7 @@ export const gamePicks = [
     vibe: "六边形反应 / 彩色堆叠",
     license: "GPL-3.0",
     repo: "https://github.com/Hextris/hextris",
-    play: "https://hextris.github.io/hextris/",
+    play: "https://hextris.pages.dev/",
     summary: "像 Tetris 的六边形异世界版本，颜色靠近、旋转、消去，越玩越容易进入手忙脚乱的节奏。",
     thanks: "感谢 Hextris 原作者团队把这个有辨识度的 HTML5 游戏开源出来。"
   },

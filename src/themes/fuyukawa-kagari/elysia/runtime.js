@@ -200,6 +200,7 @@ function fontsize(d) {
   set("font", size);
   body.style.setProperty("--reading", size + "px");
 }
+import { mountGarden } from "./garden-mode.js";
 function route() {
   let path = location.pathname.replace(/\/+$/, "") + "/";
   home.hidden = path !== "/";
@@ -231,6 +232,7 @@ function route() {
     } catch {}
   }
   if ($("#save-post")) mountReader();
+  if ($("#garden")) mountGarden($("#garden"));
   if ($("#entries")) mountArchive();
   if ($("#shelves")) mountProfile();
   checkDaily();
@@ -570,7 +572,10 @@ document.addEventListener("keydown", (e) => {
     e.target.closest("input,select,textarea,[contenteditable=true]")
   )
     return;
-  const box = $(".find input") || (!home.hidden && $(".journal-search input"));
+  const box =
+    $("#garden input") ||
+    $(".find input") ||
+    (!home.hidden && $(".journal-search input"));
   if (!box) return;
   e.preventDefault();
   dismiss();

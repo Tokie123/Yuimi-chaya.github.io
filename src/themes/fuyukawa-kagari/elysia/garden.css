@@ -1,0 +1,346 @@
+#garden {
+  padding-bottom: 80px;
+}
+.garden-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: rgb(var(--fade));
+  border-radius: 26px 76px 26px 26px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--rim);
+}
+.garden-cover:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 26%;
+  background: url("/elysia/A-card.webp") 78% 35% / cover;
+  mask-image: linear-gradient(90deg, transparent, #000 68%);
+  z-index: -1;
+}
+.garden-intro {
+  padding: 34px 5%;
+  width: 66%;
+}
+.garden-intro h1 {
+  font: 500 clamp(34px, 4vw, 50px) / 1.4 var(--serif);
+  letter-spacing: 0.07em;
+  margin: 6px 0;
+}
+.garden-intro h1 svg {
+  color: var(--rose);
+  width: 0.72em;
+  height: 0.72em;
+}
+.garden-intro p {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  margin: 0 0 20px;
+  color: var(--deep);
+}
+.garden-search {
+  display: flex;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 22px #69355710;
+  border-radius: 28px;
+  align-items: center;
+  padding: 5px;
+  max-width: 555px;
+}
+.garden-search input,
+.garden-search select {
+  color: var(--ink);
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0 14px;
+}
+.garden-search select {
+  font-size: 14px;
+  border-right: 1px solid var(--line);
+  cursor: pointer;
+  height: 30px;
+}
+.garden-search option {
+  background: var(--paper);
+}
+.garden-search input {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+}
+.garden-search button {
+  color: var(--paper);
+  background: var(--deep);
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+}
+.garden-body {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 28px;
+  scroll-margin-top: 95px;
+}
+.garden-menu {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+  padding: 10px;
+  max-height: calc(100dvh - 116px);
+  overflow: auto;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  box-shadow: var(--shadow);
+  border-radius: 22px;
+  backdrop-filter: blur(18px);
+  z-index: 3;
+  scrollbar-width: thin;
+}
+.garden-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  font-size: 14px;
+  border-radius: 14px;
+  white-space: nowrap;
+  width: 100%;
+}
+.garden-menu small {
+  margin-left: auto;
+  font: italic 13px Georgia;
+}
+.garden-menu :is(a:hover, button:hover, [aria-current], [aria-pressed="true"]) {
+  background: var(--deep);
+  color: var(--paper);
+}
+.garden-caption,
+.garden-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.garden-caption {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--rose);
+}
+.garden-caption button {
+  text-decoration: underline;
+}
+.garden-group {
+  scroll-margin-top: 104px;
+}
+.garden-group h2 {
+  font: 500 21px var(--serif);
+  margin: 24px 0 14px;
+}
+.garden-group h2 svg,
+.garden-group h2 small {
+  color: var(--rose);
+  color: color-mix(in srgb, var(--bloom), var(--ink) 30%);
+  width: 20px;
+}
+.garden-group h2 i {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.garden-group h2 small {
+  font: italic 15px Georgia;
+}
+.garden-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.garden-link {
+  position: relative;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  border-radius: 17px;
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.garden-link:hover {
+  border-color: var(--rose);
+  box-shadow: 0 5px 18px #ad4b7424;
+}
+.garden-link a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 31px 15px 14px;
+  min-height: 86px;
+  height: 100%;
+  border-radius: inherit;
+}
+.garden-link strong,
+.garden-link small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.garden-link strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.garden-link small {
+  font-size: 12px;
+  opacity: 0.79;
+  margin-top: 3px;
+}
+.garden-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  font: bold 21px Georgia;
+  color: color-mix(in srgb, var(--tint), var(--ink) 27%);
+  background: color-mix(in srgb, var(--tint) 12%, var(--paper));
+}
+.garden-mark svg {
+  fill: currentColor;
+  stroke: none;
+  width: 22px;
+  height: 22px;
+}
+.garden-link button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 37px;
+  height: 38px;
+  color: var(--rose);
+}
+.garden-link button svg {
+  width: 16px;
+  opacity: 0.64;
+}
+.garden-link button[aria-pressed="true"] svg {
+  fill: currentColor;
+  opacity: 1;
+}
+#garden [hidden] {
+  display: none;
+}
+#garden-none {
+  text-align: center;
+  margin: 56px 0;
+}
+@media (max-width: 1140px) {
+  .garden-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .garden-body {
+    gap: 18px;
+  }
+}
+@media (max-width: 900px), (max-aspect-ratio: 4/5) {
+  .garden-body {
+    display: block;
+    margin-top: 14px;
+    scroll-margin-top: 74px;
+  }
+  .garden-menu {
+    top: 74px;
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    scrollbar-width: none;
+    background: var(--paper);
+  }
+  .garden-menu :is(button, a) {
+    font-size: 13px;
+    gap: 5px;
+    width: auto;
+    padding: 8px 10px;
+    flex-shrink: 0;
+  }
+  .garden-menu small {
+    display: none;
+  }
+  .garden-group {
+    scroll-margin-top: 136px;
+  }
+  .garden-intro {
+    width: 85%;
+  }
+}
+@media (max-width: 600px) {
+  .garden-cover {
+    border-radius: 20px 42px 20px 20px;
+  }
+  .garden-intro {
+    padding: 24px 12px 14px;
+    width: 100%;
+  }
+  .garden-cover:before {
+    inset: 0 0 0 19%;
+    background-position: 76% 35%;
+  }
+  .garden-intro .kicker {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .garden-intro p {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .garden-search select {
+    font-size: 12px;
+    padding: 0 4px;
+    width: 83px;
+  }
+  .garden-search input {
+    padding: 0 7px;
+  }
+  .garden-search input::placeholder {
+    font-size: 12px;
+  }
+  .garden-search button {
+    width: 36px;
+    height: 36px;
+  }
+  .garden-grid {
+    gap: 8px;
+  }
+  .garden-group h2 {
+    font-size: 18px;
+    margin: 18px 0 10px;
+  }
+  .garden-link a {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    padding: 10px 11px;
+  }
+  .garden-mark {
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+    border-radius: 11px;
+  }
+  .garden-mark svg {
+    width: 19px;
+  }
+  .garden-link strong {
+    font-size: 14px;
+  }
+  .garden-link small {
+    line-height: 1.45;
+  }
+  .garden-link button {
+    width: 42px;
+    height: 42px;
+  }
+}
