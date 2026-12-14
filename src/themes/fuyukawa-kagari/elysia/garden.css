@@ -344,3 +344,98 @@
     height: 42px;
   }
 }
+
+.garden-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  margin: 18px 0 0;
+  color: var(--rose);
+  font-size: 12px;
+}
+.garden-toolbar select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  max-width: 45%;
+}
+.garden-body {
+  margin-top: 14px;
+}
+.garden-search select {
+  max-width: 31%;
+  text-overflow: ellipsis;
+}
+.garden-search optgroup {
+  background: var(--paper);
+  color: var(--ink);
+}
+.garden-sub {
+  display: flex;
+  grid-column: 1/-1;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--deep);
+  margin: 12px 0 0;
+}
+.garden-sub:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--rose);
+}
+.garden-link a > span:last-child {
+  min-width: 0;
+}
+.garden-link small {
+  overflow-wrap: anywhere;
+}
+.garden-group {
+  margin-bottom: 38px;
+}
+@media (min-width: 901px) and (min-aspect-ratio: 4/5) {
+  .garden-menu :is(button, a) {
+    padding: 7px 10px;
+  }
+  .garden-menu {
+    top: 90px;
+    max-height: calc(100dvh - 100px);
+  }
+  .garden-link a {
+    padding: 12px 31px 12px 12px;
+    min-height: 76px;
+    gap: 9px;
+  }
+  .garden-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+}
+@media (max-width: 600px) {
+  .garden-toolbar {
+    gap: 10px;
+    font-size: 11px;
+  }
+  .garden-toolbar select {
+    padding: 8px;
+  }
+  .garden-toolbar span {
+    flex: 1;
+  }
+  .garden-search select {
+    flex: none;
+  }
+  .garden-sub {
+    margin-top: 8px;
+  }
+}

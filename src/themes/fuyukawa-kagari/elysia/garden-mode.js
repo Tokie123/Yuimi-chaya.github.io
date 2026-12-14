@@ -16,7 +16,7 @@ export function mountGarden(root) {
   } catch {}
   box.value = params.get("q") || "";
   const groups = all(".garden-group").map((section, i) => {
-    const heading = section.querySelector("h2").textContent;
+    const heading = section.querySelector("h2").textContent.replace(/\d+$/, "");
     const cards = Array.from(
       section.querySelectorAll(".garden-link"),
       (card) => {
@@ -24,6 +24,8 @@ export function mountGarden(root) {
           button = card.querySelector("button");
         const text = (
           heading +
+          " " +
+          card.dataset.sub +
           " " +
           card.textContent +
           " " +
@@ -45,6 +47,7 @@ export function mountGarden(root) {
     return {
       section,
       cards,
+      subtitles: Array.from(section.querySelectorAll(".garden-sub")),
       link: one('.garden-menu a[href="#group-' + i + '"]'),
     };
   });
@@ -52,7 +55,7 @@ export function mountGarden(root) {
     const q = engine.value ? "" : box.value.trim().toLowerCase();
     let count = 0,
       total = 0;
-    for (const { section, cards, link } of groups) {
+    for (const { section, cards, link, subtitles } of groups) {
       let n = 0;
       for (const { url, card, button, text } of cards) {
         const liked = favorites.has(url);
@@ -68,6 +71,10 @@ export function mountGarden(root) {
           !q.split(/\s+/).every((word) => text.includes(word));
         if (!card.hidden) n++;
       }
+      for (const h of subtitles)
+        h.hidden = !cards.some(
+          ({ card }) => !card.hidden && card.dataset.sub === h.textContent,
+        );
       section.hidden = link.hidden = !n;
       link.querySelector("small").textContent = n;
       count += n;
@@ -83,6 +90,7 @@ export function mountGarden(root) {
       only && !total
         ? "还没有收藏。点击站点旁的爱心，把常用网站放在这里。"
         : "没有匹配的站点，换个关键词试试。";
+    track();
     const url = new URL(location.href);
     if (q) url.searchParams.set("q", box.value.trim());
     else url.searchParams.delete("q");
@@ -107,10 +115,31 @@ export function mountGarden(root) {
     render();
     top();
   };
+  one("#garden-jump").onchange = (e) => {
+    const id = e.target.value;
+    if (!id) return;
+    const target = one("#" + id);
+    if (target.hidden) {
+      only = false;
+      box.value = "";
+      render();
+    }
+    target.scrollIntoView({ block: "start" });
+    history.replaceState(history.state, "", "#" + id);
+    e.target.value = "";
+  };
   engine.onchange = () => {
-    box.placeholder = engine.value
-      ? "输入关键词，回车搜索"
-      : "搜索站点、分类或用途";
+    const group = engine.selectedOptions[0].parentElement.label;
+    box.placeholder =
+      group === "搜图"
+        ? "粘贴图片网址"
+        : engine.value.includes("/artworks/")
+          ? "输入作品 ID"
+          : engine.value.includes("/users/")
+            ? "输入画师 ID"
+            : engine.value
+              ? "输入关键词，回车搜索"
+              : "搜索站点、分类或用途";
     render();
     box.focus();
   };
@@ -124,9 +153,7 @@ export function mountGarden(root) {
     }
     if (engine.value)
       window.open(
-        engine.value +
-          encodeURIComponent(term) +
-          (engine.value.endsWith("/tags/") ? "/artworks" : ""),
+        engine.value.replace("%s%", () => encodeURIComponent(term)),
         "_blank",
         "noopener,noreferrer",
       );
@@ -135,23 +162,39 @@ export function mountGarden(root) {
       top();
     }
   };
-  const observer = new IntersectionObserver(
+  const menu = one(".garden-menu");
+  let pending = 0;
+  const update = () => {
+    pending = 0;
+    const visible = groups.filter((g) => !g.section.hidden);
+    const current =
+      visible
+        .filter((g) => g.section.getBoundingClientRect().top <= 163)
+        .pop() || visible[0];
+    if (!current || current.link.hasAttribute("aria-current")) return;
+    for (const g of groups) g.link.removeAttribute("aria-current");
+    current.link.setAttribute("aria-current", "location");
+    const a = current.link.getBoundingClientRect(),
+      m = menu.getBoundingClientRect();
+    if (a.bottom > m.bottom || a.top < m.top)
+      menu.scrollTop += a.top - m.top - 40;
+    if (a.right > m.right || a.left < m.left)
+      menu.scrollLeft += a.left - m.left - 18;
+  };
+  const track = () => {
+    if (!pending) pending = requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", track, { passive: true });
+  window.addEventListener("resize", track);
+  document.addEventListener(
+    "astro:before-swap",
     () => {
-      const visible = groups.filter((g) => !g.section.hidden);
-      const current =
-        visible
-          .filter((g) => g.section.getBoundingClientRect().top <= 172)
-          .pop() || visible[0];
-      groups.forEach((g) => {
-        if (g === current) g.link.setAttribute("aria-current", "location");
-        else g.link.removeAttribute("aria-current");
-      });
+      window.removeEventListener("scroll", track);
+      window.removeEventListener("resize", track);
+      cancelAnimationFrame(pending);
     },
-    { rootMargin: "-125px 0px -45% 0px" },
+    { once: true },
   );
-  groups.forEach((g) => observer.observe(g.section));
-  document.addEventListener("astro:before-swap", () => observer.disconnect(), {
-    once: true,
-  });
+  track();
   render();
 }
