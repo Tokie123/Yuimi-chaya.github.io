@@ -74,9 +74,9 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
     <div class="garden-body">
       <nav aria-label="导航分类" class="garden-menu">
         <button id="garden-saved" aria-pressed="false"
-          ><svg viewBox="0 0 24 24" set:html={icon("heart")} />我的收藏 <small
-            >0</small
-          ></button
+          ><svg viewBox="0 0 24 24" set:html={icon("heart")} /><span
+            >我的收藏</span
+          ><span class="garden-short">收藏</span><small>0</small></button
         >
         {
           garden.map(([title, glyph, sites], i) => (
@@ -87,7 +87,58 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
             </a>
           ))
         }
+        <div class="garden-stepper">
+          <button type="button" id="garden-prev" aria-label="上一分类"
+            ><svg viewBox="0 0 24 24" set:html={icon("chevron-left")} /></button
+          >
+          <button
+            type="button"
+            id="garden-current"
+            aria-haspopup="dialog"
+            aria-controls="garden-sheet"
+            ><span>选择分类</span><small></small></button
+          >
+          <button type="button" id="garden-next" aria-label="下一分类"
+            ><svg
+              viewBox="0 0 24 24"
+              set:html={icon("chevron-right")}
+            /></button
+          >
+        </div>
+        <button
+          type="button"
+          id="garden-all"
+          aria-haspopup="dialog"
+          aria-controls="garden-sheet"
+          aria-label="全部分类"
+        >
+          <svg viewBox="0 0 24 24" set:html={icon("layout-grid")} />全部</button
+        >
       </nav>
+      <dialog id="garden-sheet" aria-labelledby="garden-sheet-title">
+        <header>
+          <h2 id="garden-sheet-title">全部分类</h2>
+          <button type="button" aria-label="关闭分类面板" id="garden-close"
+            ><svg viewBox="0 0 24 24" set:html={icon("x")} /></button
+          >
+        </header>
+        <div class="garden-choices">
+          {
+            garden.map(([name, glyph, sites], i) => (
+              <button type="button" data-target={"group-" + i}>
+                <>
+                  <svg viewBox="0 0 24 24" set:html={icon(glyph)} />
+                  <span>{name}</span>
+                  <small>{sites.length}</small>
+                </>
+              </button>
+            ))
+          }
+        </div>
+        <button type="button" id="garden-unfilter" hidden
+          >清除筛选，查看全部站点</button
+        >
+      </dialog>
       <div class="garden-list">
         <div class="garden-caption">
           <span aria-live="polite" id="garden-count">全部站点</span><button
@@ -99,6 +150,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
           garden.map(([title, glyph, sites], i) => (
             <section
               class="garden-group"
+              data-name={title}
               id={"group-" + i}
               style={"--bloom:" + colors[i % colors.length]}
             >

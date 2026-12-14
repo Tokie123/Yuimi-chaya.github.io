@@ -16,7 +16,7 @@ export function mountGarden(root) {
   } catch {}
   box.value = params.get("q") || "";
   const groups = all(".garden-group").map((section, i) => {
-    const heading = section.querySelector("h2").textContent.replace(/\d+$/, "");
+    const heading = section.dataset.name;
     const cards = Array.from(
       section.querySelectorAll(".garden-link"),
       (card) => {
@@ -47,6 +47,7 @@ export function mountGarden(root) {
     return {
       section,
       cards,
+      choice: one('[data-target="' + section.id + '"]'),
       subtitles: Array.from(section.querySelectorAll(".garden-sub")),
       link: one('.garden-menu a[href="#group-' + i + '"]'),
     };
@@ -55,7 +56,7 @@ export function mountGarden(root) {
     const q = engine.value ? "" : box.value.trim().toLowerCase();
     let count = 0,
       total = 0;
-    for (const { section, cards, link, subtitles } of groups) {
+    for (const { section, cards, link, choice, subtitles } of groups) {
       let n = 0;
       for (const { url, card, button, text } of cards) {
         const liked = favorites.has(url);
@@ -75,14 +76,21 @@ export function mountGarden(root) {
         h.hidden = !cards.some(
           ({ card }) => !card.hidden && card.dataset.sub === h.textContent,
         );
-      section.hidden = link.hidden = !n;
+      section.hidden = link.hidden = choice.hidden = !n;
+      choice.querySelector("small").textContent = n;
       link.querySelector("small").textContent = n;
       count += n;
     }
     saved.querySelector("small").textContent = total;
     saved.setAttribute("aria-pressed", only);
+    saved.setAttribute("aria-label", only ? "退出收藏筛选" : "我的收藏");
     saved.title = only ? "返回全部站点" : "只看收藏";
-    reset.hidden = !q && !only;
+    reset.hidden = unfilter.hidden = !q && !only;
+    one("#garden-sheet-title").textContent = only
+      ? "收藏分类"
+      : q
+        ? "结果分类"
+        : "全部分类";
     one("#garden-count").textContent =
       (only ? "我的收藏" : q ? "搜索结果" : "全部站点") + "　·　" + count;
     none.hidden = !!count;
@@ -90,6 +98,7 @@ export function mountGarden(root) {
       only && !total
         ? "还没有收藏。点击站点旁的爱心，把常用网站放在这里。"
         : "没有匹配的站点，换个关键词试试。";
+    activeGroup = null;
     track();
     const url = new URL(location.href);
     if (q) url.searchParams.set("q", box.value.trim());
@@ -116,16 +125,15 @@ export function mountGarden(root) {
     top();
   };
   one("#garden-jump").onchange = (e) => {
-    const id = e.target.value;
-    if (!id) return;
-    const target = one("#" + id);
-    if (target.hidden) {
-      only = false;
-      box.value = "";
-      render();
+    const group = groups.find((g) => g.section.id === e.target.value);
+    if (group) {
+      if (group.section.hidden) {
+        only = false;
+        box.value = "";
+        render();
+      }
+      jump(group);
     }
-    target.scrollIntoView({ block: "start" });
-    history.replaceState(history.state, "", "#" + id);
     e.target.value = "";
   };
   engine.onchange = () => {
@@ -162,26 +170,151 @@ export function mountGarden(root) {
       top();
     }
   };
-  const menu = one(".garden-menu");
-  let pending = 0;
-  const update = () => {
-    pending = 0;
-    const visible = groups.filter((g) => !g.section.hidden);
-    const current =
-      visible
-        .filter((g) => g.section.getBoundingClientRect().top <= 163)
-        .pop() || visible[0];
-    if (!current || current.link.hasAttribute("aria-current")) return;
-    for (const g of groups) g.link.removeAttribute("aria-current");
-    current.link.setAttribute("aria-current", "location");
-    const a = current.link.getBoundingClientRect(),
+  const menu = one(".garden-menu"),
+    sheet = one("#garden-sheet"),
+    unfilter = one("#garden-unfilter"),
+    currentButton = one("#garden-current"),
+    prev = one("#garden-prev"),
+    next = one("#garden-next"),
+    compact = matchMedia("(max-width:900px),(max-aspect-ratio:4/5)");
+  let pending = 0,
+    activeGroup = null,
+    landing = null;
+  const visibleGroups = () => groups.filter((g) => !g.section.hidden);
+  function paint(group) {
+    const items = visibleGroups(),
+      index = items.indexOf(group);
+    activeGroup = group;
+    for (const g of groups) {
+      for (const node of [g.link, g.choice]) {
+        if (g === group) node.setAttribute("aria-current", "location");
+        else node.removeAttribute("aria-current");
+      }
+    }
+    currentButton.querySelector("span").textContent =
+      group?.section.dataset.name || "选择分类";
+    currentButton.querySelector("small").textContent =
+      group?.link.querySelector("small").textContent || "";
+    prev.disabled = index <= 0;
+    next.disabled = index < 0 || index >= items.length - 1;
+    if (!group || compact.matches) return;
+    const a = group.link.getBoundingClientRect(),
       m = menu.getBoundingClientRect();
     if (a.bottom > m.bottom || a.top < m.top)
       menu.scrollTop += a.top - m.top - 40;
-    if (a.right > m.right || a.left < m.left)
-      menu.scrollLeft += a.left - m.left - 18;
+  }
+  function update() {
+    pending = 0;
+    if (
+      landing &&
+      activeGroup &&
+      Math.abs(scrollY - landing.y) < 2 &&
+      innerWidth === landing.width
+    )
+      return;
+    landing = null;
+    const visible = visibleGroups();
+    const threshold = compact.matches
+      ? menu.getBoundingClientRect().bottom + 20
+      : 115;
+    // The final category can be shorter than the remaining viewport.
+    const atEnd =
+      scrollY > 0 &&
+      scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    const current = atEnd
+      ? visible.at(-1)
+      : visible
+          .filter((g) => g.section.getBoundingClientRect().top <= threshold)
+          .pop() || visible[0];
+    if (current !== activeGroup) paint(current);
+  }
+  function jump(group) {
+    if (!group) return;
+    if (sheet.open) sheet.close();
+    group.section.scrollIntoView({ block: "start", behavior: "instant" });
+    history.replaceState(history.state, "", "#" + group.section.id);
+    // Short search results may share the same maximum scroll position.
+    landing = { y: scrollY, width: innerWidth };
+    paint(group);
+  }
+  function step(delta) {
+    const items = visibleGroups();
+    jump(items[items.indexOf(activeGroup) + delta]);
+  }
+  prev.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  const stepper = one(".garden-stepper");
+  stepper.onkeydown = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    step(e.key === "ArrowLeft" ? -1 : 1);
   };
+  let touch = null,
+    swiped = false;
+  stepper.addEventListener(
+    "touchstart",
+    (e) => {
+      swiped = false;
+      touch = e.touches.length === 1 ? e.touches[0] : null;
+    },
+    { passive: true },
+  );
+  stepper.addEventListener("touchcancel", () => {
+    touch = null;
+  });
+  stepper.addEventListener(
+    "touchend",
+    (e) => {
+      if (!touch) return;
+      const dx = e.changedTouches[0].clientX - touch.clientX,
+        dy = e.changedTouches[0].clientY - touch.clientY;
+      touch = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      swiped = true;
+      step(dx < 0 ? 1 : -1);
+    },
+    { passive: true },
+  );
+  stepper.addEventListener(
+    "click",
+    (e) => {
+      if (swiped && e.detail) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      swiped = false;
+    },
+    true,
+  );
+  one("#garden-all").onclick = currentButton.onclick = () => {
+    sheet.showModal();
+    sheet.scrollTop = 0;
+    const target = activeGroup?.choice;
+    if (
+      target &&
+      target.getBoundingClientRect().bottom >
+        sheet.getBoundingClientRect().bottom
+    )
+      sheet.scrollTop +=
+        target.getBoundingClientRect().bottom -
+        sheet.getBoundingClientRect().bottom +
+        20;
+  };
+  for (const group of groups) group.choice.onclick = () => jump(group);
+  one("#garden-close").onclick = () => sheet.close();
+  sheet.onclick = (e) => {
+    if (e.target !== sheet) return;
+    const rect = sheet.getBoundingClientRect();
+    if (e.clientY < rect.top || e.clientX < rect.left || e.clientX > rect.right)
+      sheet.close();
+  };
+  unfilter.onclick = () => {
+    sheet.close();
+    reset.click();
+  };
+  root.setAttribute("data-compact-ready", "");
   const track = () => {
+    if (sheet.open && !compact.matches) sheet.close();
     if (!pending) pending = requestAnimationFrame(update);
   };
   window.addEventListener("scroll", track, { passive: true });
@@ -191,6 +324,7 @@ export function mountGarden(root) {
     () => {
       window.removeEventListener("scroll", track);
       window.removeEventListener("resize", track);
+      if (sheet.open) sheet.close();
       cancelAnimationFrame(pending);
     },
     { once: true },
