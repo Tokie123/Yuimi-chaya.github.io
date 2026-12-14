@@ -41,7 +41,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
   </head>
   <body
     data-fuyukawa
-    data-elysia="3"
+    data-elysia="4"
     data-v="A"
     class:list={{ inner: !isHome, reading: !!article }}
   >
@@ -158,7 +158,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           <button class="glass notice"
             ><svg><use href="#envelope"></use></svg><span>今日公告</span
             ></button
-          ><button class="glass mode" aria-label="切换星夜与白昼"></button>
+          ><button class="glass mode" aria-label="切换明暗模式"></button>
         </div>
       </header>
       <div id="home" hidden={!isHome}>

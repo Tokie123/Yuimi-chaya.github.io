@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, mkdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { selectCoverNames } from "./lib/cover-selection.mjs";
 
@@ -50,3 +50,13 @@ for (const name of selectCoverNames(previous, additions)) {
 const serialized = `${JSON.stringify(manifest, null, 2)}\n`;
 if (JSON.stringify(previous) !== JSON.stringify(manifest)) await writeFile(manifestPath, serialized);
 console.log(`Responsive covers: ${Object.keys(manifest).length} covers, ${generated} new files, ${(totalBytes / 1024).toFixed(1)} KiB total.`);
+
+// The archive uses portrait crops at 68–110 CSS pixels, not full landscape covers.
+const thumbnails = new URL("../entry-covers/", root);
+await mkdir(thumbnails, { recursive: true });
+for (const file of await readdir(root)) {
+  if (!/^cover-\d+\.webp$/.test(file)) continue;
+  const source = await readFile(new URL(file, root));
+  const thumb = await sharp(source).resize(220, 300, {fit:"cover"}).webp({quality:80}).toBuffer();
+  await writeFile(new URL(file, thumbnails), thumb);
+}

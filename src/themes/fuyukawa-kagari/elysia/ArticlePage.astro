@@ -20,9 +20,14 @@ const toc = headings.filter((h) => [2, 3].includes(h.depth));
   <section class="read" data-pagefind-body>
     <div class="article-top" data-pagefind-ignore>
       <a href="/blog/">←　笔记存档</a><span
-        >{categoryLabel[p.category]}　 /　 {
+        >{categoryLabel[p.category]}　 /　 发布于 {
           p.pubDate.toLocaleDateString("zh-CN")
-        }</span>
+        }{
+          p.updatedDate &&
+            +p.updatedDate !== +p.pubDate &&
+            " · 更新于 " + p.updatedDate.toLocaleDateString("zh-CN")
+        }</span
+      >
     </div>
     <h1>{p.title}</h1><div class="tags">
       {p.tags.map((t) => <span>#{t}</span>)}
@@ -43,13 +48,25 @@ const toc = headings.filter((h) => [2, 3].includes(h.depth));
         }
       </article>
       <aside class="toc" data-pagefind-ignore>
-        <div class="kicker">这篇笔记的目录</div><div id="outline">
-          {
-            toc.map((h) => (
-              <a href={"#" + h.slug}>{h.text.replace(/#$/, "")}</a>
-            ))
-          }
-        </div>
+        {
+          toc.length > 0 && (
+            <details class="chapters-menu" open>
+              <>
+                <summary>文章目录 · {toc.length} 节</summary>
+                <nav id="outline" aria-label="文章目录">
+                  {toc.map((h) => (
+                    <a
+                      class:list={{ subhead: h.depth === 3 }}
+                      href={"#" + h.slug}
+                    >
+                      {h.text.replace(/#$/, "")}
+                    </a>
+                  ))}
+                </nav>
+              </>
+            </details>
+          )
+        }
         <div class="textsize">
           <button onclick="fontsize(-1)">A −</button><button
             onclick="fontsize(1)">A ＋</button

@@ -1,3 +1,4 @@
+import { termIndex } from "./terms.js";
 import { wallpapers as data, tracks, tags as rainTags, epochs } from "./theme";
 import { noticeContent as noticeData } from "../data/noticeContent";
 import { profileIdentity } from "@/core/data/profile";
@@ -24,7 +25,7 @@ const $ = (s) => document.querySelector(s),
   icon = (n) => '<svg aria-hidden="true"><use href="#' + n + '"/></svg>';
 const mobile = matchMedia("(max-width:760px),(max-aspect-ratio:4/5)");
 let index = 0,
-  day = 0,
+  scheme = "day",
   shown = false;
 function info(title, text) {
   $("dialog h2").textContent = title;
@@ -52,17 +53,32 @@ function sourceInfo() {
       " ↗</a><br>作品版权归原作者所有。",
   );
 }
+function applyMode() {
+  const night =
+    scheme === "night" || (scheme === "system" && systemNight.matches);
+  document.body.classList.toggle("night", night);
+  $(".mode").innerHTML = icon(night ? "sun" : "moon");
+  $(".mode").setAttribute("aria-pressed", String(night));
+  $("#follow-system")?.setAttribute(
+    "aria-pressed",
+    String(scheme === "system"),
+  );
+}
+function changeMode(value) {
+  scheme = value;
+  set("scheme", scheme);
+  applyMode();
+}
 function select(i) {
   index = i;
-  if (i !== 1) day = i;
+  set("wall", i);
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
   $(".wall").style.backgroundImage =
     "url(/elysia/" + id + (mobile.matches ? "-mobile" : "") + ".webp)";
   $(".art-title").innerHTML =
     "<span>0" + (i + 1) + "  /  05</span>" + id + " · " + name + "  ↗";
-  document.body.classList.toggle("night", i === 1);
-  $(".mode").innerHTML = icon(i === 1 ? "sun" : "moon");
+  applyMode();
   document
     .querySelectorAll(".picker button")
     .forEach((el, j) => el.setAttribute("aria-pressed", i === j));
@@ -138,7 +154,8 @@ function start() {
     b.onclick = () => select(i);
     $(".picker").append(b);
   });
-  $(".mode").onclick = () => select(index === 1 ? day : 1);
+  $(".mode").onclick = () =>
+    changeMode(document.body.classList.contains("night") ? "day" : "night");
   mobile.addEventListener("change", () => {
     select(index);
     profile(shown);
@@ -150,10 +167,10 @@ function start() {
       select((index + (e.key === "ArrowRight" ? 1 : 4)) % 5);
     if (e.key === "Escape") showCard(false);
   });
-  select(0);
+  const saved = Number(get("wall", 0));
+  select(Number.isInteger(saved) && data[saved] ? saved : 0);
   profile(false);
 }
-start();
 
 let size = 17;
 function fontsize(d) {
@@ -175,8 +192,24 @@ function route() {
   dismiss();
   $("dialog").close();
   if (!home.hidden) profile(false);
+  const menu = $(".chapters-menu");
+  if (menu) {
+    const compact = matchMedia("(max-width:1000px)");
+    menu.open = !compact.matches;
+    menu.addEventListener("click", (e) => {
+      if (compact.matches && e.target.closest("a")) menu.open = false;
+    });
+  }
+  const back = $(".article-top a");
+  if (back) {
+    try {
+      if (sessionStorage.getItem("archive-post") === location.pathname)
+        back.search = sessionStorage.getItem("archive-query") || "";
+    } catch {}
+  }
   if ($("#entries")) mountArchive();
   if ($("#shelves")) mountProfile();
+  checkDaily();
   sync();
 }
 document.addEventListener("click", (e) => {
@@ -207,12 +240,25 @@ function mountArchive() {
     cats = $$("#cats button"),
     entries = $$("#entries .entry"),
     empty = $(".empty");
-  let cat = "",
+  const params = new URLSearchParams(location.search);
+  box.value = params.get("q") || "";
+  let cat =
+      cats.find((b) => b.dataset.cat === params.get("cat"))?.dataset.cat || "",
     key = 0,
     engine;
   async function filter() {
     const stamp = ++key,
       q = box.value.trim().toLowerCase();
+    const url = new URL(location.href);
+    for (const [name, value] of [
+      ["q", box.value.trim()],
+      ["cat", cat],
+    ]) {
+      if (value) url.searchParams.set(name, value);
+      else url.searchParams.delete(name);
+    }
+    if (url.href !== location.href)
+      history.replaceState(history.state, "", url);
     let hits;
     if (q)
       try {
@@ -224,7 +270,7 @@ function mountArchive() {
           ),
         );
       } catch {}
-    if (key !== stamp) return;
+    if (!box.isConnected || key !== stamp) return;
     let count = 0;
     for (let link of entries) {
       const matches =
@@ -251,6 +297,20 @@ function mountArchive() {
     cats[0].click();
   };
   box.oninput = filter;
+  $("#entries").addEventListener(
+    "click",
+    (e) => {
+      const link = e.target.closest("a.entry");
+      if (!link) return;
+      try {
+        sessionStorage.setItem("archive-post", link.pathname);
+        sessionStorage.setItem("archive-query", location.search);
+      } catch {}
+    },
+    true,
+  );
+  cats.forEach((b) => b.setAttribute("aria-pressed", b.dataset.cat === cat));
+  filter();
 }
 
 const get = (key, def) => {
@@ -265,6 +325,10 @@ const get = (key, def) => {
       localStorage.setItem("lyrain-ely3-" + key, value);
     } catch {}
   };
+const systemNight = matchMedia("(prefers-color-scheme: dark)");
+scheme = get("scheme", "day");
+systemNight.addEventListener("change", applyMode);
+start();
 const glyph = {
   music:
     "M9 17V5L20 3V15M9 8L20 6M9 17A3 3 0 1 1 3 17A3 3 0 1 1 9 17M20 15A3 3 0 1 1 14 15A3 3 0 1 1 20 15",
@@ -417,7 +481,7 @@ function failed() {
     : "此浏览器暂时无法试听，可用 Apple Music 打开，或听离线原创曲。";
   $("#playFail").textContent = message;
   $("#playFail").hidden = false;
-  if (active !== "music") panel("music", true);
+  if (active !== "music") toast(message);
 }
 function play() {
   previewFailed = false;
@@ -595,15 +659,30 @@ audio.volume = Number(get("volume", ".45"));
 $("#vol").value = audio.volume * 100;
 const carry = get("resume", "0") === "1";
 changeTrack(track, false, carry ? Number(get("seconds", 0)) : 0);
-if (carry && track < tracks.length)
+if (carry && track < officialCount && get("wasPlaying", "0") === "1")
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (!e.target.closest("#music,#dock,#drawer,.pocket")) play();
+      if (
+        pref("resume") &&
+        audio.paused &&
+        !e.target.closest("#music,#dock,#drawer,.pocket,button,input")
+      )
+        play();
     },
     { once: true },
   );
-addEventListener("pagehide", () => set("seconds", audio.currentTime));
+addEventListener("pagehide", () => {
+  set(
+    "wasPlaying",
+    pref("resume") && track < officialCount && !audio.paused && !audio.ended
+      ? 1
+      : 0,
+  );
+  set("seconds", track < officialCount ? audio.currentTime : 0);
+});
+const terms = [...noticeData.solarTerms2026];
+terms.splice(6, 0, ["", "清明", "今天把声音放轻一点，把想念放稳一点。"]);
 const dateKey = (d) =>
   [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 const dateText = (d) =>
@@ -657,10 +736,9 @@ function tick() {
 function dayInfo(d) {
   let k = dateKey(d).slice(5),
     seed = d.getMonth() * 31 + d.getDate(),
-    { festivals, solarTerms2026, histories, fallbackThemes, fallbackActions } =
-      noticeData;
-  let f = festivals.find((x) => x.date === k),
-    term = d.getFullYear() === 2026 && solarTerms2026.find((x) => x[0] === k),
+    { festivals, histories, fallbackThemes, fallbackActions } = noticeData;
+  let f = festivals.find((x) => x.date === k && x.title !== "清明"),
+    term = terms[termIndex(d)],
     hist = histories.find((x) => x[0] === k),
     fallback = fallbackThemes[seed % fallbackThemes.length];
   return [
@@ -782,13 +860,18 @@ function toggle(k) {
 }
 function settings() {
   $("#settings").innerHTML =
+    `<button id="follow-system" class="option" aria-pressed="${scheme === "system"}">明暗跟随系统<i></i></button>` +
     prefs
       .map(
         ([k, t]) =>
           `<button class="option" aria-pressed="${pref(k)}" onclick="toggle('${k}')">${t}<i></i></button>`,
       )
       .join("") +
-    '<div class="extra"><button class="pill" onclick="summon()">说句话</button><button class="pill" onclick="contextMenu(24,95)">快捷菜单</button></div><p>开启续播后，轻触页面可继续试听。看板娘只在首页出现。</p>';
+    '<div class="extra"><button class="pill" onclick="summon()">说句话</button><button class="pill" onclick="contextMenu(24,95)">快捷菜单</button></div><p>离开时正在播放，开启续播后轻触页面可继续试听。看板娘只在首页出现。</p>';
+  $("#follow-system").onclick = () =>
+    changeMode(
+      scheme !== "system" ? "system" : systemNight.matches ? "night" : "day",
+    );
 }
 function copyText(t) {
   navigator.clipboard
@@ -913,7 +996,7 @@ function sync() {
   if (body.classList.contains("reading")) {
     let j =
       $$(".prose h2,.prose h3").filter(
-        (h) => h.getBoundingClientRect().top < 130,
+        (h) => h.getBoundingClientRect().top < 145,
       ).length - 1;
     $$("#outline a").forEach((b, i) =>
       b.classList.toggle("active", i === Math.max(0, j)),
@@ -1001,14 +1084,16 @@ tick();
 setInterval(tick, 1000);
 route();
 type();
-if (
-  pref("daily") &&
-  get("muted", "") !== dateKey(new Date()) &&
-  get("last", "") !== dateKey(new Date()) &&
-  !home.hidden
-) {
-  set("last", dateKey(new Date()));
-  panel("mail");
+function checkDaily() {
+  if (
+    pref("daily") &&
+    get("muted", "") !== dateKey(new Date()) &&
+    get("last", "") !== dateKey(new Date()) &&
+    !home.hidden
+  ) {
+    set("last", dateKey(new Date()));
+    panel("mail");
+  }
 }
 
 $(".identity-terminal-bar").insertAdjacentHTML(

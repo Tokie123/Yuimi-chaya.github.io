@@ -2,12 +2,16 @@
 import Layout from "./Layout.astro";
 import Heading from "./Heading.astro";
 import { getPublishedPosts } from "@/core/content/blog";
-import { getCoverSources } from "@/core/content/coverSources";
+import { existsSync } from "node:fs";
 import { categoryLabel } from "@/lib/site";
 const posts = (await getPublishedPosts()).map((p) => {
   const raw = p.body.replace(/```[\s\S]*?```/g, "").replace(/<[^>]+>/g, "");
   return {
     id: p.id,
+    thumb: p.data.cover?.replace(
+      /^\/blog-covers\/(cover-\d+\.webp)$/,
+      "/entry-covers/$1",
+    ),
     ...p.data,
     date: (p.data.updatedDate ?? p.data.pubDate).toLocaleDateString("zh-CN", {
       year: "numeric",
@@ -44,11 +48,12 @@ const posts = (await getPublishedPosts()).map((p) => {
         type="search"
         placeholder="搜索标题、标签或正文"
         aria-label="搜索笔记"
-      /></label>
+      /></label
+    >
   </div>
   <div class="listline">
     <span id="amount" aria-live="polite">{posts.length} 篇笔记</span><i
-    ></i>NEWEST FIRST
+    ></i>按最近更新排序
   </div>
   <div id="entries">
     {
@@ -61,15 +66,28 @@ const posts = (await getPublishedPosts()).map((p) => {
           <img
             loading="lazy"
             alt=""
-            src={n.cover ?? "/elysia/A-card.webp"}
-            {...getCoverSources(n.cover, "110px")}
+            width="110"
+            height="143"
+            decoding="async"
+            src={
+              n.thumb?.startsWith("/entry-covers/") &&
+              existsSync("public" + n.thumb)
+                ? n.thumb
+                : (n.cover ?? "/elysia/A-card.webp")
+            }
           />
           <>
             <div class="desc">
               <>
                 <div class="tin">
                   {categoryLabel[n.category]}　·　{n.count.toLocaleString()} 字
-                  <span>　·　{n.date}</span>
+                  <span>
+                    　·　
+                    {n.updatedDate && +n.updatedDate !== +n.pubDate
+                      ? "更新 "
+                      : "发布 "}
+                    {n.date}
+                  </span>
                 </div>
                 <h3>{n.title}</h3>
                 <p>{n.description}</p>

@@ -7,7 +7,7 @@ export const profileIdentity = {
   location: "Zhejiang",
   github: "https://github.com/Tokie123",
   bilibili: "https://space.bilibili.com/22639918",
-  email: "718036177@qq.com"
+  get email() { return [55, 49, 56, 48, 51, 54, 49, 55, 55, 64, 113, 113, 46, 99, 111, 109].map(code => String.fromCharCode(code)).join(""); }
 } as const;
 
 export const profileStatus = [

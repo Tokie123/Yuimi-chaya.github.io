@@ -31,7 +31,7 @@ body {
   --deep: #763a62;
   --serif: "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
-body[data-v="B"] {
+body.night {
   --ink: #fff5fc;
   --rose: #ffbadc;
   --deep: #ffe4f4;
@@ -44,6 +44,8 @@ body[data-v="B"] {
   --drop: #18092864;
   --accent: #ffa3cd;
   --hi: #2c1942;
+}
+body[data-v="B"] {
   --spot: 65%;
   --mobile: 78%;
 }
@@ -188,7 +190,7 @@ body[data-v="E"] .wash {
       rgba(var(--fade), 0.92)
     );
 }
-body[data-v="B"] .wash {
+body.night .wash {
   background:
     linear-gradient(
       90deg,
@@ -3650,9 +3652,72 @@ body[data-v="A"] .wall {
 dialog:has(img) {
   width: min(94vw, 1020px);
 }
+.chapters-menu summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--deep);
+  padding: 8px 0;
+}
+#outline a.subhead {
+  padding-left: 1.2em;
+  font-size: 12px;
+}
+.article-top {
+  flex-wrap: wrap;
+  gap: 8px;
+}
 @media (max-width: 1000px) {
+  .article-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .toc {
+    position: sticky;
+    top: 72px;
+    z-index: 5;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    padding: 5px 10px;
+    box-shadow: 0 4px 14px var(--drop);
+  }
+  .toc .textsize {
+    margin: 2px 0;
+    flex-shrink: 0;
+  }
+  .toc button {
+    padding: 6px;
+  }
+  .chapters-menu {
+    flex: 1;
+  }
+  .chapters-menu summary {
+    font-size: 13px;
+  }
+  .toc:has(details[open]) {
+    display: block;
+  }
+  .toc:has(details[open]) .textsize {
+    position: absolute;
+    top: 5px;
+    right: 10px;
+  }
+  .toc #outline {
+    display: block;
+    max-width: none;
+    max-height: 42svh;
+    overscroll-behavior: contain;
+  }
   #outline a {
-    white-space: nowrap;
+    padding: 10px 0;
+    overflow-wrap: anywhere;
+  }
+  .prose :is(h2, h3) {
+    scroll-margin-top: 136px;
   }
 }
 .profile .close {
