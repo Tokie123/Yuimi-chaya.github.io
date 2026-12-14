@@ -32,6 +32,11 @@ const toc = headings.filter((h) => [2, 3].includes(h.depth));
     <h1>{p.title}</h1><div class="tags">
       {p.tags.map((t) => <span>#{t}</span>)}
     </div>
+    <div class="reader-tools" data-pagefind-ignore>
+      <button id="save-post" aria-pressed="false">☆ 收藏</button>
+      <button id="resume-post" hidden></button>
+      <button id="share-post">复制链接</button>
+    </div>
     <div class="article-columns">
       <article class="prose">
         <slot /><div class="endMark"><svg><use href="#flower"></use></svg></div>

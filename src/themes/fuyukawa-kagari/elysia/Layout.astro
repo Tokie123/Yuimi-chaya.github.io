@@ -41,7 +41,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
   </head>
   <body
     data-fuyukawa
-    data-elysia="4"
+    data-elysia="5"
     data-v="A"
     class:list={{ inner: !isHome, reading: !!article }}
   >
@@ -193,7 +193,8 @@ const recent = (await getPublishedPosts()).slice(0, 3);
                   ><svg><use href="#BLOG"></use></svg>翻开手记</a
                 >
                 <button class="cta glass" onclick="showCard(true)"
-                  ><svg><use href="#ME"></use></svg>个人名片</button>
+                  ><svg><use href="#ME"></use></svg>个人名片</button
+                >
               </div>
             </div>
             <div class="profile glass" hidden>
@@ -262,7 +263,8 @@ const recent = (await getPublishedPosts()).slice(0, 3);
         <section class="wrap" id="journal">
           <div class="cap">
             <div><p>Latest notes</p><h2>最近写下的事</h2></div><a href="/blog/"
-              >全部笔记 ↗</a>
+              >全部笔记 ↗</a
+            >
           </div>
           <div class="journal">
             {
@@ -319,7 +321,8 @@ const recent = (await getPublishedPosts()).slice(0, 3);
         }<a
           href="https://wallhaven.cc/w/d6k2rg"
           rel="noreferrer"
-          target="_blank">E · Wallhaven</a>
+          target="_blank">E · Wallhaven</a
+        >
       </p>
     </footer>
     <script>

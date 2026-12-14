@@ -3723,3 +3723,53 @@ dialog:has(img) {
 .profile .close {
   z-index: 3;
 }
+
+.reader-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.reader-tools button,
+#saved-only,
+#archive-order {
+  font:
+    13px/1.4 "Microsoft YaHei",
+    sans-serif;
+  color: var(--deep);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 8px 13px;
+  cursor: pointer;
+}
+#archive-order option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.reader-tools button:hover,
+#saved-only:hover,
+#save-post[aria-pressed="true"],
+#saved-only[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--deep);
+}
+.saved-star {
+  color: var(--rose);
+}
+.listline:has(#saved-only) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .reader-tools button,
+  #archive-order,
+  #saved-only {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .listline:has(#saved-only) {
+    letter-spacing: 0;
+    gap: 5px;
+  }
+}

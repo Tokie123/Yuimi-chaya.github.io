@@ -172,9 +172,23 @@ function start() {
   profile(false);
 }
 
-let size = 17;
+const get = (key, def) => {
+    try {
+      return localStorage.getItem("lyrain-ely3-" + key) ?? def;
+    } catch {
+      return def;
+    }
+  },
+  set = (key, value) => {
+    try {
+      localStorage.setItem("lyrain-ely3-" + key, value);
+    } catch {}
+  };
+const savedKey = (path) => "saved-" + path;
+let size = Math.min(23, Math.max(14, Number(get("font", 17)) || 17));
 function fontsize(d) {
   size = Math.min(23, Math.max(14, size + d));
+  set("font", size);
   body.style.setProperty("--reading", size + "px");
 }
 function route() {
@@ -207,6 +221,7 @@ function route() {
         back.search = sessionStorage.getItem("archive-query") || "";
     } catch {}
   }
+  if ($("#save-post")) mountReader();
   if ($("#entries")) mountArchive();
   if ($("#shelves")) mountProfile();
   checkDaily();
@@ -235,12 +250,101 @@ function mountProfile() {
   tabs("#shelves button", "#shelves .shelf");
   tabs("#moments button", "#moments figure");
 }
+function mountReader() {
+  const key = savedKey(location.pathname),
+    save = $("#save-post"),
+    resume = $("#resume-post");
+  const article = $(".prose");
+  let saved = get(key, "") !== "",
+    previous = Number(get(key, 0));
+  const render = () => {
+    save.textContent = saved ? "★ 已收藏" : "☆ 收藏";
+    save.setAttribute("aria-pressed", saved);
+    resume.hidden = !saved || !(previous > 0 && previous < 100);
+    resume.textContent = "接着读 · " + previous + "%";
+  };
+  const distance = () => Math.max(1, article.offsetHeight - innerHeight + 155);
+  const progress = () =>
+    Math.round(
+      100 * clamp((145 - article.getBoundingClientRect().top) / distance()),
+    );
+  save.onclick = () => {
+    set(key, saved ? "" : progress());
+    if ((get(key, "") !== "") === saved)
+      return toast("无法保存，请检查浏览器存储权限");
+    saved = !saved;
+    previous = 0;
+    render();
+    toast(saved ? "已收藏，阅读位置将保存在此浏览器" : "已移除收藏和阅读位置");
+  };
+  $("#share-post").onclick = () =>
+    copyText(location.origin + location.pathname);
+  resume.onclick = () =>
+    scrollToY(
+      scrollY +
+        article.getBoundingClientRect().top -
+        145 +
+        (distance() * previous) / 100,
+    );
+  const signal = new AbortController();
+  let timer;
+  function remember() {
+    clearTimeout(timer);
+    if (!saved || !article.isConnected || !get(key, "")) return;
+    const value = progress();
+    if (value > 0) set(key, value);
+  }
+  addEventListener(
+    "scroll",
+    () => {
+      clearTimeout(timer);
+      timer = setTimeout(remember, 350);
+    },
+    { passive: true, signal: signal.signal },
+  );
+  addEventListener("pagehide", remember, { signal: signal.signal });
+  document.addEventListener(
+    "astro:before-swap",
+    () => {
+      remember();
+      signal.abort();
+    },
+    { once: true },
+  );
+  render();
+}
 function mountArchive() {
   const box = $(".find input"),
     cats = $$("#cats button"),
     entries = $$("#entries .entry"),
     empty = $(".empty");
   const params = new URLSearchParams(location.search);
+  const savedOnly = $("#saved-only"),
+    order = $("#archive-order");
+  order.value = params.get("sort") || "";
+  if (order.selectedIndex < 0) order.selectedIndex = 0;
+  let starred = params.get("saved") === "1";
+  const arrangeEntries = () => {
+    const sorted = [...entries];
+    if (order.value === "published")
+      sorted.sort((a, b) => b.dataset.published - a.dataset.published);
+    if (order.value === "short" || order.value === "long")
+      sorted.sort(
+        (a, b) =>
+          (a.dataset.words - b.dataset.words) *
+          (order.value === "long" ? -1 : 1),
+      );
+    $("#entries").append(...sorted);
+  };
+  order.onchange = () => {
+    arrangeEntries();
+    filter();
+  };
+  if (order.value) arrangeEntries();
+  savedOnly.onclick = () => {
+    starred = !starred;
+    filter();
+  };
   box.value = params.get("q") || "";
   let cat =
       cats.find((b) => b.dataset.cat === params.get("cat"))?.dataset.cat || "",
@@ -253,12 +357,15 @@ function mountArchive() {
     for (const [name, value] of [
       ["q", box.value.trim()],
       ["cat", cat],
+      ["sort", order.value],
+      ["saved", starred ? "1" : ""],
     ]) {
       if (value) url.searchParams.set(name, value);
       else url.searchParams.delete(name);
     }
     if (url.href !== location.href)
       history.replaceState(history.state, "", url);
+    savedOnly.setAttribute("aria-pressed", starred);
     let hits;
     if (q)
       try {
@@ -273,7 +380,10 @@ function mountArchive() {
     if (!box.isConnected || key !== stamp) return;
     let count = 0;
     for (let link of entries) {
+      const saved = get(savedKey(link.pathname), "") !== "";
+      link.querySelector(".saved-star").hidden = !saved;
       const matches =
+        (!starred || saved) &&
         (!cat || link.dataset.cat === cat) &&
         (!q ||
           link.textContent.toLowerCase().includes(q) ||
@@ -293,10 +403,18 @@ function mountArchive() {
       }),
   );
   $(".empty button").onclick = () => {
+    starred = false;
     box.value = "";
     cats[0].click();
   };
   box.oninput = filter;
+  box.onkeydown = (e) => {
+    if (e.key === "Escape" && !e.isComposing) {
+      e.preventDefault();
+      box.value = "";
+      filter();
+    }
+  };
   $("#entries").addEventListener(
     "click",
     (e) => {
@@ -313,18 +431,6 @@ function mountArchive() {
   filter();
 }
 
-const get = (key, def) => {
-    try {
-      return localStorage.getItem("lyrain-ely3-" + key) ?? def;
-    } catch {
-      return def;
-    }
-  },
-  set = (key, value) => {
-    try {
-      localStorage.setItem("lyrain-ely3-" + key, value);
-    } catch {}
-  };
 const systemNight = matchMedia("(prefers-color-scheme: dark)");
 scheme = get("scheme", "day");
 systemNight.addEventListener("change", applyMode);

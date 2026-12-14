@@ -53,12 +53,25 @@ const posts = (await getPublishedPosts()).map((p) => {
   </div>
   <div class="listline">
     <span id="amount" aria-live="polite">{posts.length} 篇笔记</span><i
-    ></i>按最近更新排序
+    ></i><button id="saved-only" aria-pressed="false">☆ 收藏</button>
+    <select id="archive-order" aria-label="笔记排序">
+      <option value="">最近更新</option><option value="published"
+        >最新发布</option
+      ><option value="short">短文优先</option><option value="long"
+        >长文优先</option
+      ></select
+    >
   </div>
   <div id="entries">
     {
       posts.map((n) => (
-        <a class="entry" href={"/blog/" + n.id + "/"} data-cat={n.category}>
+        <a
+          class="entry"
+          href={"/blog/" + n.id + "/"}
+          data-cat={n.category}
+          data-words={n.count}
+          data-published={+n.pubDate}
+        >
           <div class="date">
             <b>{n.date.slice(-2)}</b>
             {n.date.slice(0, 7)}
@@ -81,6 +94,7 @@ const posts = (await getPublishedPosts()).map((p) => {
               <>
                 <div class="tin">
                   {categoryLabel[n.category]}　·　{n.count.toLocaleString()} 字
+                  · 约 {Math.max(1, Math.ceil(n.count / 400))} 分钟
                   <span>
                     　·　
                     {n.updatedDate && +n.updatedDate !== +n.pubDate
@@ -89,7 +103,12 @@ const posts = (await getPublishedPosts()).map((p) => {
                     {n.date}
                   </span>
                 </div>
-                <h3>{n.title}</h3>
+                <h3>
+                  <span class="saved-star" hidden aria-label="已收藏">
+                    ★{" "}
+                  </span>
+                  {n.title}
+                </h3>
                 <p>{n.description}</p>
                 <div class="tags">
                   {n.tags.slice(0, 4).map((t) => (
