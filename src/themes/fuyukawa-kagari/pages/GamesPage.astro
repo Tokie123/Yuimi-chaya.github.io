@@ -5,7 +5,7 @@ import { Icon } from "astro-icon/components";
 import GameCover from "../components/GameCover.astro";
 import MangaArt from "../components/MangaArt.astro";
 
-const gameIcons = { "2048": "◆", hextris: "⬡", "clumsy-bird": "♪" } as const;
+const gameIcons = { "2048": "◆", "clumsy-bird": "♪" } as const;
 const gamePicks = sharedGamePicks.map((game) => ({ ...game, icon: gameIcons[game.id] }));
 ---
 

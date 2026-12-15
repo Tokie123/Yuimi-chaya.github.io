@@ -47,7 +47,6 @@ body[data-fuyukawa] .tag-row { gap: 6px 12px; }
 body[data-fuyukawa] .tag-row span { padding: 0; color: var(--accent); border: 0; background: none; box-shadow: none; font-size: .73rem; }
 body[data-fuyukawa] .game-room { width: min(1144px, calc(100% - 80px)); margin: 36px auto; gap: 24px; align-items: stretch; }
 body[data-fuyukawa] .game-cabinet-card { --game-accent: #3b8776; --game-tint: #e2f4eb; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: white; box-shadow: var(--paper-shadow); overflow: hidden; display: flex; flex-direction: column; }
-body[data-fuyukawa] .game-cabinet-card[data-game="hextris"] { --game-accent: #427c9b; --game-tint: #e5f2fa; }
 body[data-fuyukawa] .game-cabinet-card[data-game="clumsy-bird"] { --game-accent: #aa5b79; --game-tint: #fbeaf1; }
 body[data-fuyukawa] .game-cabinet-card::before,
 body[data-fuyukawa] .game-cabinet-screen::after { display: none; }

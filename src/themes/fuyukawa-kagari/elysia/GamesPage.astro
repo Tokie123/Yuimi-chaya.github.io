@@ -1,195 +1,206 @@
 ---
 import Layout from "./Layout.astro";
-import Heading from "./Heading.astro";
-import { gamePicks } from "@/core/data/games";
-const featured = [
-  {
-    name: "吃掉小鹿乃",
-    author: "arcxingye",
-    vibe: "节奏点按 / 鼠标或触屏",
-    summary:
-      "从最底下一排开始，跟着音符点下小鹿乃。短短 20 秒，看看你的手速能追到哪一拍。",
-    play: "https://arcxingye.github.io/EatKano/",
-    repo: "https://github.com/arcxingye/EatKano",
-    mark: "RHYTHM",
-    art: "M28 68V27L76 15V56M28 39L76 27M28 68a12 9 0 1 1-24 0a12 9 0 1 1 24 0M76 56a12 9 0 1 1-24 0a12 9 0 1 1 24 0M83 72v18M74 81h18",
-  },
-  {
-    name: "Bemuse",
-    author: "Bemuse Team",
-    vibe: "下落式音游 / 推荐键盘",
-    summary:
-      "从曲库挑一首歌，在音符抵达判定线时按下对应的键。初次尝试可以从低难度开始。",
-    play: "https://bemuse.ninja/",
-    repo: "https://github.com/bemusic/bemuse",
-    mark: "BEAT",
-    art: "M10 44V58M23 28V74M36 10V90M49 36V64M62 19V81M75 30V70M88 43V57",
-  },
-  {
-    name: "Sandspiel",
-    author: "Max Bittker",
-    vibe: "像素沙盒 / 鼠标或触屏",
-    summary:
-      "铺一层沙，挖一条河，再撒下种子。观察水、火和植物在你画出的世界里相互作用。",
-    play: "https://sandspiel.club/",
-    repo: "https://github.com/MaxBittker/sandspiel",
-    mark: "SANDBOX",
-    art: "M7 63L30 39L48 56L69 28L94 62M7 74Q21 65 35 74T63 74T91 74M7 87H92M36 19A9 9 0 1 1 18 19A9 9 0 1 1 36 19",
-  },
-];
+import tabler from "@iconify-json/tabler/icons.json";
+import { games, picks } from "./arcade";
+import "./arcade.css";
+const glyph = (key: string) =>
+  tabler.icons[key as keyof typeof tabler.icons].body;
+const top = games.find((g) => g.id === picks[0])!;
+const groups = ["全部", ...new Set(games.map((g) => g.group))];
 ---
 
-<Layout title="课后游戏室 | Lyrain Lab" description="小游戏与互动实验入口">
-  <Heading kind="games" />
-  <div class="listline">本期精选<i></i>FEATURED</div>
-  <div class="playroom new-games">
-    {
-      featured.map((g, i) => (
-        <article class="ticket glass">
-          <div class="gameart">
-            <>
-              <span>PLAY　/　0{i + 1}</span>
-              <em>{g.mark}</em>
-            </>
-            <div class="gameicon">
-              <svg viewBox="0 0 100 100" aria-hidden="true">
-                <path d={g.art} />
-              </svg>
-            </div>
-          </div>
-          <div class="ticket-body">
-            <>
-              <h3>{g.name}</h3>
-              <div class="tin">{g.vibe}</div>
-              <p>{g.summary}</p>
-              <small>© {g.author}</small>
-            </>
-            <div class="ctaRow">
-              <>
-                <a
-                  class="primary cta"
-                  href={g.play}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  开始游戏 ↗
-                </a>
-                <a href={g.repo} target="_blank" rel="noopener noreferrer">
-                  源码 ↗
-                </a>
-              </>
-            </div>
-          </div>
-        </article>
-      ))
-    }
-  </div>
-  <div class="listline">经典收藏<i></i>CLASSICS</div>
-  <div class="playroom">
-    {
-      gamePicks.map((g, i) => (
-        <article class="ticket glass">
-          <div class="gameart">
-            <>
-              <span>PLAY　/　0{i + featured.length + 1}</span>
-              <em>{g.license}</em>
-            </>
-            <div class="gameicon">
-              {i === 0 ? (
-                <>
-                  <b>2</b>
-                  <b>4</b>
-                  <b>8</b>
-                  <b>16</b>
-                </>
-              ) : i === 1 ? (
-                <svg viewBox="0 0 100 100">
-                  <path id="hex" d="M50 3L91 27V73L50 97L9 73V27Z" />
-                  <use href="#hex" transform="translate(12 12) scale(.76)" />
-                  <use href="#hex" transform="translate(25 25) scale(.5)" />
-                  <use href="#hex" transform="translate(38 38) scale(.24)" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 100 100">
-                  <path
-                    fill="currentColor"
-                    d="M4 28L95 6L54 94L39 58L76 22L34 53Z"
-                  />
-                </svg>
-              )}
-            </div>
-          </div>
-          <div class="ticket-body">
-            <>
-              <h3>{g.name}</h3>
-              <div class="tin">{g.vibe}</div>
-              <p>{g.summary}</p>
-              <small title={g.thanks}>© {g.author}</small>
-              <div class="ctaRow">
-                <>
-                  <a
-                    class="primary cta"
-                    href={g.play}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    开始游戏 ↗
-                  </a>
-                  <a href={g.repo} target="_blank" rel="noreferrer">
-                    源码 ↗
-                  </a>
-                </>
-              </div>
-            </>
-          </div>
-        </article>
-      ))
-    }
-  </div></Layout
+<Layout
+  title="课后游戏室 | Lyrain Lab"
+  description="在花庭里歇一会儿，挑一款音乐、益智或冒险游戏。"
 >
-
-<style>
-  .new-games .ticket .gameart {
-    background:
-      radial-gradient(circle at 74% 70%, #ffdda055, transparent 56%),
-      linear-gradient(130deg, #af366d, #f58899);
-  }
-  .new-games .ticket:nth-child(2) .gameart {
-    background: linear-gradient(130deg, #422d71, #ad72dd);
-  }
-  .new-games .ticket:nth-child(3) .gameart {
-    background: linear-gradient(135deg, #136668, #68b2a3);
-  }
-  .new-games .gameart::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle, #fff5 1px, transparent 1.5px) 0 0/19px
-      19px;
-    mask-image: linear-gradient(135deg, transparent 28%, black);
-  }
-  .new-games .gameicon {
-    border-radius: 50%;
-    border: 1px solid #fff5;
-    box-shadow:
-      0 0 0 12px #ffffff12,
-      0 0 0 25px #ffffff0b;
-    display: grid;
-    place-items: center;
-    width: 106px;
-    height: 106px;
-  }
-  .new-games .gameicon svg {
-    width: 68px;
-    height: 68px;
-    stroke: currentColor;
-    stroke-width: 5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  @media (max-width: 1000px) {
-    .new-games .gameart em {
-      display: none;
-    }
-  }
-</style>
+  <lyrain-arcade>
+    <header class="arc-head">
+      <h1>
+        <svg aria-hidden="true"><use href="#flower"></use></svg>课后游戏室
+      </h1>
+      <span class="arc-english">AFTER SCHOOL</span>
+      <button data-saved aria-pressed="false" aria-label="只看收藏"
+        ><svg aria-hidden="true" set:html={glyph("heart")} />收藏 <span>0</span
+        ></button
+      >
+    </header>
+    <section
+      class="arc-hero"
+      aria-label="推荐游戏"
+      aria-roledescription="轮播"
+      style={`--sky:${top.colors[0]}`}
+    >
+      <img
+        src={`/arcade/${top.id}.svg#play`}
+        alt=""
+        fetchpriority="high"
+        draggable="false"
+      />
+      <div class="arc-copy">
+        <div class="arc-tag">
+          <svg aria-hidden="true"><use href="#shine"></use></svg>今日推荐 <span
+            >01 / 05</span
+          >
+        </div>
+        <h2>{top.name}</h2>
+        <p>{top.desc}</p>
+        <a href={top.url} data-feature target="_blank" rel="noopener noreferrer"
+          ><svg
+            aria-hidden="true"
+            set:html={glyph("player-play-filled")}
+          />立即游玩</a
+        >
+      </div>
+      <div class="arc-pages">
+        <button data-dir="-1" aria-label="上一款"
+          ><svg set:html={glyph("chevron-left")} /></button
+        >
+        <button data-hold aria-label="暂停轮播"
+          ><svg set:html={glyph("player-pause-filled")} /><svg
+            hidden
+            set:html={glyph("player-play-filled")}
+          /></button
+        >
+        <button data-dir="1" aria-label="下一款"
+          ><svg set:html={glyph("chevron-right")} /></button
+        >
+      </div>
+    </section>
+    <div class="arc-controls">
+      <div role="group" aria-label="按类型筛选">
+        {
+          groups.map((g, i) => (
+            <button data-category={g} aria-pressed={i === 0 ? "true" : "false"}>
+              {g}
+            </button>
+          ))
+        }
+      </div>
+      <button data-touch aria-pressed="false"
+        ><svg
+          aria-hidden="true"
+          set:html={glyph("device-mobile")}
+        />可触屏</button
+      >
+      <span class="arc-count" aria-live="polite">{games.length} 款</span>
+    </div>
+    <section class="arc-list" aria-label="游戏列表">
+      {
+        games.map((g, i) => (
+          <article data-id={g.id}>
+            <a
+              class="arc-start"
+              href={g.url}
+              rel="noreferrer noopener"
+              target="_blank"
+              aria-label={g.name + (g.external ? "，在原站打开" : "，开始游戏")}
+            >
+              <div class="arc-cover">
+                <img
+                  src={`/arcade/${g.id}.svg`}
+                  alt=""
+                  width="400"
+                  height="210"
+                  loading={i < 4 ? "eager" : "lazy"}
+                />
+                <span class="arc-play">
+                  <svg
+                    aria-hidden="true"
+                    set:html={glyph(
+                      g.external ? "arrow-up-right" : "player-play-filled",
+                    )}
+                  />
+                </span>
+                {g.external && <span class="arc-out">原站打开 ↗</span>}
+              </div>
+              <strong>{g.name}</strong>
+              <span class="arc-meta">
+                <svg
+                  aria-hidden="true"
+                  set:html={glyph(
+                    g.input === "触屏"
+                      ? "device-mobile"
+                      : g.input === "鼠标"
+                        ? "mouse"
+                        : "keyboard",
+                  )}
+                />
+                {g.input}
+                <i />
+                {g.duration}
+                <i />
+                {g.level}
+              </span>
+            </a>
+            <button
+              class="arc-heart"
+              aria-label={"收藏 " + g.name}
+              aria-pressed="false"
+            >
+              <svg aria-hidden="true" set:html={glyph("heart")} />
+            </button>
+            <button
+              class="arc-more"
+              aria-label={g.name + " 玩法与来源"}
+              title="玩法与来源"
+            >
+              <svg aria-hidden="true" set:html={glyph("dots")} />
+            </button>
+          </article>
+        ))
+      }
+    </section>
+    <div class="arc-empty" hidden>
+      <p></p><button data-reset>查看全部游戏</button>
+    </div>
+    <dialog class="arc-about" aria-labelledby="arc-title">
+      <button data-back aria-label="关闭详情"
+        ><svg set:html={glyph("x")} /></button
+      >
+      <h2 id="arc-title"></h2>
+      <p></p><small></small>
+      <div>
+        <a data-origin target="_blank" rel="noreferrer">游戏官网 ↗</a><a
+          data-source
+          target="_blank"
+          rel="noreferrer">项目源码 ↗</a
+        >
+      </div>
+    </dialog>
+    <dialog class="arc-room" aria-labelledby="arc-playing">
+      <div class="arc-stage">
+        <header>
+          <button data-exit title="返回游戏室" aria-label="返回游戏室"
+            ><svg set:html={glyph("arrow-left")} /></button
+          >
+          <strong id="arc-playing"></strong>
+          <button data-reload title="重新载入游戏" aria-label="重新载入游戏"
+            ><svg set:html={glyph("refresh")} /></button
+          >
+          <a
+            data-open
+            title="独立窗口"
+            aria-label="独立窗口"
+            target="_blank"
+            rel="noreferrer"><svg set:html={glyph("external-link")} /></a
+          >
+          <button data-full title="全屏" aria-label="全屏" aria-pressed="false"
+            ><svg set:html={glyph("maximize")} /><svg
+              hidden
+              set:html={glyph("minimize")}
+            /></button
+          >
+        </header>
+        <div class="arc-screen"></div>
+        <div class="arc-wait" role="status" hidden>正在打开游戏…</div>
+        <div class="arc-help" hidden>
+          加载有困难？<a target="_blank" rel="noreferrer">在原站打开 ↗</a
+          ><button aria-label="关闭提示"><svg set:html={glyph("x")} /></button>
+        </div>
+      </div>
+    </dialog>
+  </lyrain-arcade>
+</Layout>
+<script>
+  import "./arcade-player";
+</script>
