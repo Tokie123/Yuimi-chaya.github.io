@@ -5,12 +5,12 @@ export const site = {
   author: "Lyrain",
   keywords: ["Lyrain", "Lyrain Lab", "Tokie123", "个人博客", "二次元", "技术开发", "Astro"],
   nav: [
-    { href: "/", label: "HOME", icon: "tabler:home-heart", hint: "front page" },
-    { href: "/blog/", label: "BLOG", icon: "tabler:book-2", hint: "notes" },
-    { href: "/games/", label: "GAME", icon: "tabler:device-gamepad-2", hint: "playroom" },
-    { href: "/projects/", label: "WORKS", icon: "tabler:code", hint: "projects" },
-    { href: "/resources/", label: "DRIVE", icon: "tabler:cloud", hint: "resources" },
-    { href: "/about/", label: "ME", icon: "tabler:user-heart", hint: "profile" }
+    { href: "/", label: "首页", icon: "tabler:home-heart", hint: "front page" },
+    { href: "/blog/", label: "博客", icon: "tabler:book-2", hint: "notes" },
+    { href: "/games/", label: "游戏", icon: "tabler:device-gamepad-2", hint: "playroom" },
+    { href: "/projects/", label: "作品", icon: "tabler:code", hint: "projects" },
+    { href: "/resources/", label: "网盘", icon: "tabler:cloud", hint: "resources" },
+    { href: "/about/", label: "关于", icon: "tabler:user-heart", hint: "profile" }
   ]
 };
 
