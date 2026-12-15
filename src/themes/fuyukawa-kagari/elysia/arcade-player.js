@@ -1,4 +1,5 @@
 import { games, picks } from "./arcade";
+import { mountClub } from "./game-club.js";
 
 const storageKey = "lyrain-arcade-favorites";
 function loadSaved() {
@@ -58,6 +59,7 @@ function mount(root) {
         ? "还没有收藏，点一下封面上的爱心吧。"
         : "这个组合暂时没有游戏。";
   }
+  const club = mountClub(root, { on, favorites, open: (g) => start(null, g) });
   refresh();
   on($("[data-saved]"), "click", () => {
     savedOnly = !savedOnly;
@@ -127,7 +129,7 @@ function mount(root) {
       !origin &&
       !document.hidden &&
       !room.open &&
-      !about.open &&
+      !root.querySelector("dialog[open]") &&
       !hero.matches(":focus-within") &&
       !(matchMedia("(hover:hover)").matches && hero.matches(":hover")) &&
       hero.getBoundingClientRect().bottom > 0
@@ -153,6 +155,25 @@ function mount(root) {
     const narrowKano =
       active?.id === "kano" &&
       !/ipad|iphone|ipod|android|windows phone/i.test(navigator.userAgent);
+    // The classic desktop board needs about 720px including the game header.
+    if (active?.id === "2048") {
+      const w = screen.clientWidth,
+        h = screen.clientHeight;
+      const compact = w < 540 || h < 520;
+      const ratio = Math.min(
+        1,
+        h / (compact ? 448 : 732),
+        w / (compact ? 320 : 552),
+      );
+      frame.style.width =
+        (compact ? Math.min(500, w / ratio) : w / ratio) + "px";
+      frame.style.height = h / ratio + "px";
+      frame.style.position = "absolute";
+      frame.style.left = "50%";
+      frame.style.transformOrigin = "top center";
+      frame.style.transform = "translateX(-50%) scale(" + ratio + ")";
+      return;
+    }
     const min = narrowKano ? 640 : active?.id === "trimps" ? 1100 : 0;
     const scale = min ? Math.min(1, screen.clientWidth / min) : 1;
     frame.style.width = frame.style.height = 100 / scale + "%";
@@ -182,6 +203,7 @@ function mount(root) {
         cleanupTimers();
         wait.hidden = help.hidden = true;
         iframe.focus({ preventScroll: true });
+        if (active) club.loaded(active.id);
       },
       { once: true },
     );
@@ -196,11 +218,11 @@ function mount(root) {
   }
   function start(e, g) {
     const radio = document.querySelector("#player");
-    if (g.external || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) {
+    if (e && (g.external || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey)) {
       radio?.pause();
       return;
     }
-    e.preventDefault();
+    e?.preventDefault();
     if (room.open) return;
     winY = window.scrollY;
     if (radio && !radio.paused && !radio.ended) {
@@ -208,6 +230,7 @@ function mount(root) {
       radio.pause();
     }
     active = g;
+    screen.dataset.game = g.id;
     $("#arc-playing").textContent = g.name;
     $("[data-open]").href = $(".arc-help a").href = g.url;
     room.showModal();
@@ -216,6 +239,7 @@ function mount(root) {
   }
   function reset() {
     if (!active) return;
+    club.stop();
     active = null;
     cleanupTimers();
     screen.replaceChildren();
@@ -283,6 +307,7 @@ function mount(root) {
         localStorage.setItem(storageKey, JSON.stringify([...favorites]));
       } catch {}
       refresh();
+      club.saved();
     });
     on(card.querySelector(".arc-more"), "click", () => {
       $("#arc-title").textContent = game.name;
@@ -296,6 +321,7 @@ function mount(root) {
     });
   }
   return () => {
+    club.dispose();
     events.abort();
     clearInterval(timer);
     observer.disconnect();

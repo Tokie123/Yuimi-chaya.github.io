@@ -3,6 +3,7 @@ import Layout from "./Layout.astro";
 import tabler from "@iconify-json/tabler/icons.json";
 import { games, picks } from "./arcade";
 import "./arcade.css";
+import GameClub from "./GameClub.astro";
 const glyph = (key: string) =>
   tabler.icons[key as keyof typeof tabler.icons].body;
 const top = games.find((g) => g.id === picks[0])!;
@@ -66,6 +67,7 @@ const groups = ["全部", ...new Set(games.map((g) => g.group))];
         >
       </div>
     </section>
+    <GameClub />
     <div class="arc-controls">
       <div role="group" aria-label="按类型筛选">
         {
@@ -192,6 +194,9 @@ const groups = ["全部", ...new Set(games.map((g) => g.group))];
           >
         </header>
         <div class="arc-screen"></div>
+        <div class="club-break" hidden role="status">
+          已经玩了 25 分钟，休息一下吧。
+        </div>
         <div class="arc-wait" role="status" hidden>正在打开游戏…</div>
         <div class="arc-help" hidden>
           加载有困难？<a target="_blank" rel="noreferrer">在原站打开 ↗</a

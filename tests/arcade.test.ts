@@ -21,5 +21,7 @@ test("recommendations are playable in the room on touchscreens", () => {
     const game = games.find((g) => g.id === id);
     assert.ok(game && !game.external && game.input === "触屏");
   }
-  assert.equal(games.find((g) => g.id === "2048")?.external, true);
+  const classic = games.find((g) => g.id === "2048");
+  assert.equal(classic?.external, false);
+  assert.equal(classic?.url, "https://classic.play2048.co/");
 });

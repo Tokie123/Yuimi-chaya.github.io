@@ -1,0 +1,533 @@
+.arc-screen[data-game="2048"] {
+  position: relative;
+  background: #faf8ef;
+  overflow: hidden;
+}
+.club {
+  margin-top: 17px;
+  --blush: color-mix(in srgb, var(--accent) 11%, var(--paper));
+  --orchid: color-mix(in srgb, #9970ce 15%, var(--paper));
+}
+.club-tools,
+.club-guide,
+.club-actions,
+.draw-prefs,
+.club-panel header,
+.club-task,
+.club-tools button,
+.recent-entry,
+.club-modes,
+[data-high] button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.club-tools {
+  padding: 6px;
+  border: 1px solid var(--rim);
+  border-radius: 21px;
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  gap: 4px;
+}
+.club-tools button {
+  min-height: 54px;
+  flex: 1;
+  justify-content: center;
+  border-radius: 16px;
+  color: var(--deep);
+  font-weight: 600;
+}
+.club-tools button:hover,
+.club-modes button:hover,
+.recent-entry:hover,
+[data-high] button:hover {
+  background: var(--blush);
+}
+.club-tools button[data-club="daily"] {
+  flex: 1.55;
+  justify-content: flex-start;
+  background: linear-gradient(115deg, var(--blush), var(--orchid));
+  text-align: left;
+  padding: 4px 16px;
+}
+.club-tools small {
+  font-size: 11px;
+  font-weight: 400;
+  display: block;
+}
+.club-gem {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(140deg, #ed84ac, #8856b4);
+  border-radius: 14px;
+  width: 37px;
+  height: 37px;
+}
+.club-tools button > svg {
+  font-size: 18px;
+  color: var(--rose);
+}
+[data-reward] {
+  font:
+    600 13px Georgia,
+    serif;
+  color: var(--rose);
+  margin-left: auto;
+}
+.club-guide {
+  margin: 5px 4px 0;
+  min-height: 44px;
+  color: var(--deep);
+  font-size: 13px;
+  gap: 7px;
+}
+[data-guide] svg {
+  width: 42px;
+  height: 47px;
+  stroke: none;
+  fill: initial;
+  transition: transform 0.22s;
+}
+[data-guide]:is(:hover, :active) svg {
+  transform: translateY(-3px) rotate(-9deg);
+}
+body:not(.companion) .club-guide {
+  display: none;
+}
+.club + .arc-controls {
+  margin-top: 8px;
+}
+.club-panel {
+  width: min(490px, 94vw);
+  max-height: 90vh;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  padding: 0 24px 23px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rim);
+}
+.club-panel::backdrop {
+  background: #20122e8a;
+  backdrop-filter: blur(12px);
+}
+html:has(.club-panel[open]) {
+  overflow: hidden;
+}
+.club-panel header {
+  justify-content: space-between;
+  padding: 16px 0 10px;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
+}
+.club-panel header button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--blush);
+}
+.club-panel h2 {
+  font: 600 22px/1.4 var(--serif);
+}
+.club-panel h3 {
+  font-size: 16px;
+  margin: 19px 0 9px;
+}
+.club-panel small {
+  display: block;
+  font-size: 12px;
+  color: var(--deep);
+  line-height: 1.6;
+}
+.club-panel section > small {
+  margin-top: 13px;
+}
+.club-panel button {
+  font-size: 14px;
+  min-height: 40px;
+}
+.club-panel button:disabled {
+  cursor: default;
+}
+.club-stats,
+.club-medals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.club-stats div,
+.club-medals div {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--orchid);
+}
+.club-stats div:first-child,
+.club-stats div:last-child,
+.club-medals .earned {
+  background: var(--blush);
+  color: var(--rose);
+}
+.club-medals div:not(.earned) {
+  background: var(--glass);
+  border: 1px dashed var(--line);
+  opacity: 0.8;
+}
+.club-medals b {
+  font-size: 14px;
+}
+.recent-entry,
+[data-high] button {
+  width: 100%;
+  padding: 9px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.recent-entry > span:last-child,
+[data-high] b {
+  margin-left: auto;
+  color: var(--rose);
+}
+.recent-entry img,
+.recent-gem {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--orchid);
+  font-size: 25px;
+  color: var(--rose);
+}
+.draw-art {
+  display: grid;
+  place-items: center;
+  height: 170px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    #fffaf7,
+    var(--blush) 57%,
+    var(--orchid)
+  );
+}
+.draw-art:before,
+.draw-art:after {
+  content: "✦   ❀   ˚   ✧   ✿   ⋆   ✦";
+  position: absolute;
+  white-space: pre;
+  letter-spacing: 7px;
+  color: #d6689f;
+  transform: rotate(-14deg);
+  z-index: -1;
+}
+.draw-art:after {
+  transform: rotate(21deg);
+  color: #9f71d2;
+}
+[data-crystal] svg {
+  width: 105px;
+  height: 105px;
+  stroke: #fff8;
+  stroke-width: 1;
+  filter: drop-shadow(0 12px 8px #873c7555);
+}
+.draw-art img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  position: absolute;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rolling [data-crystal] {
+    animation: crystal-draw 0.86s ease-in-out;
+  }
+  .rolling:before,
+  .rolling:after {
+    animation: petal-draw 0.86s ease;
+  }
+  @keyframes crystal-draw {
+    50% {
+      transform: scale(1.3) rotateY(360deg);
+    }
+    to {
+      transform: scale(0.2) rotateY(720deg);
+    }
+  }
+  @keyframes petal-draw {
+    to {
+      transform: rotate(185deg) scale(0.1);
+    }
+  }
+}
+[data-result],
+[data-choices],
+[data-feedback] {
+  text-align: center;
+}
+#inside [data-result] {
+  margin: 11px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+#inside [data-choices],
+#inside [data-feedback] {
+  color: var(--deep);
+  font-size: 13px;
+  margin: 5px 0 10px;
+  line-height: 1.6;
+}
+.draw-prefs {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.draw-prefs button,
+.club-actions button,
+.club-modes button {
+  padding: 0 13px;
+  background: var(--blush);
+  border-radius: 24px;
+  color: var(--deep);
+}
+.draw-prefs [aria-pressed="true"],
+.club-actions button:last-of-type,
+.club-actions [data-roll]:has(+ [hidden]),
+.club-modes [aria-pressed="true"] {
+  background: var(--deep);
+  color: var(--paper);
+}
+.club-actions {
+  margin-top: 14px;
+}
+.club-actions button {
+  flex: 1;
+  min-height: 44px;
+}
+.club-actions button:disabled {
+  opacity: 0.6;
+}
+.club-modes {
+  gap: 3px;
+  justify-content: space-between;
+}
+.club-modes button {
+  font-size: 13px;
+  flex: 1;
+  padding: 0 2px;
+}
+.club-task {
+  justify-content: space-between;
+  margin: 16px 0 10px;
+  font-size: 14px;
+}
+.club-task span {
+  font-size: 12px;
+  color: var(--rose);
+}
+[data-field] {
+  background: radial-gradient(ellipse, var(--blush), var(--orchid));
+  border-radius: 20px;
+  min-height: 225px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  overflow: hidden;
+}
+#inside [data-field] p {
+  margin: 0;
+  max-width: 80%;
+  font-size: 14px;
+  text-align: center;
+}
+.trial-symbol {
+  font: 64px/1.4 Georgia;
+  color: var(--rose);
+  text-shadow: 0 7px 16px #e992b785;
+}
+.bell-pad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 195px !important;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+}
+.bell-ring,
+.bell-pad b {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+}
+.bell-ring {
+  border: 3px solid var(--rose);
+}
+.bell-pad b {
+  display: grid;
+  place-items: center;
+  font: 36px Georgia;
+  color: white;
+  background: linear-gradient(145deg, #e587b6, #764b98);
+  box-shadow: 0 6px 22px #932b712e;
+}
+.bell-pad.on b {
+  background: #a14372;
+  box-shadow: 0 0 0 8px #f1ae62ad;
+}
+.bell-meter {
+  display: flex;
+  gap: 5px;
+  padding-bottom: 15px;
+}
+.bell-meter i {
+  width: 12px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.bell-meter .hit {
+  background: #31a896;
+}
+.bell-meter .miss {
+  background: #e46770;
+}
+.pair-grid,
+.echo-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  padding: 12px;
+}
+.pair-grid button,
+.echo-grid button {
+  border-radius: 13px;
+  background: var(--deep);
+  color: var(--paper);
+  font-size: 26px;
+  height: 62px;
+  touch-action: manipulation;
+}
+.pair-grid .up {
+  background: var(--hi);
+  color: var(--deep);
+}
+.pair-grid .found {
+  background: #d1f2e7;
+  color: #196e63;
+}
+.echo-grid button {
+  height: 94px;
+  background: #913e71;
+  color: white;
+}
+.echo-grid button:nth-child(2) {
+  background: #664aab;
+}
+.echo-grid button:nth-child(3) {
+  background: #216c88;
+}
+.echo-grid button:nth-child(4) {
+  background: #357364;
+}
+.echo-grid .lit {
+  outline: 4px solid var(--rose);
+  outline-offset: 1px;
+  transform: translateY(-10px);
+  filter: brightness(1.65);
+}
+.club-break {
+  position: absolute;
+  pointer-events: none;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  padding: 8px 15px;
+  background: #2d1b38ea;
+  color: white;
+  white-space: nowrap;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .club {
+    margin-top: 12px;
+  }
+  .club-tools {
+    padding: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+  }
+  .club-tools button[data-club="daily"] {
+    grid-column: 1/-1;
+    padding: 3px 12px;
+    justify-content: flex-start;
+  }
+  .club-tools button {
+    gap: 6px;
+    font-size: 13px;
+    min-height: 42px;
+  }
+  .club-tools small {
+    display: inline;
+    margin-left: 9px;
+    font-size: 12px;
+  }
+  .club-tools button > svg {
+    font-size: 15px;
+  }
+  .club-gem {
+    width: 28px;
+    height: 28px;
+    border-radius: 11px;
+  }
+  .club-guide {
+    font-size: 12px;
+    margin-top: 3px;
+    min-height: 38px;
+  }
+  [data-guide] svg {
+    height: 36px;
+    width: 34px;
+  }
+  .club-panel {
+    padding-inline: 15px;
+  }
+  .club-panel header {
+    padding: 9px 0;
+  }
+  .club-panel h2 {
+    font-size: 19px;
+  }
+  .club-task b {
+    font-size: 12px;
+  }
+  .club-task span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .club-tools button {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .club-tools button > svg {
+    font-size: 13px;
+  }
+  .club-medals div {
+    padding: 8px;
+  }
+  .club-medals b {
+    font-size: 12px;
+  }
+}

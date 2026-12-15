@@ -1,0 +1,114 @@
+---
+import tabler from "@iconify-json/tabler/icons.json";
+import "./game-club.css";
+const glyph = (key: string) =>
+  tabler.icons[key as keyof typeof tabler.icons].body;
+const tools = [
+  ["draw", "随机一局", "dice-5"],
+  ["recent", "最近玩过", "history"],
+  ["profile", "游戏档案", "award"],
+];
+---
+
+<section class="club" aria-label="花庭活动">
+  <div class="club-tools">
+    <button data-club="daily">
+      <span class="club-gem"
+        ><svg aria-hidden="true" set:html={glyph("diamond")} /></span
+      >
+      <span>每日挑战<small data-today></small></span>
+      <span data-reward>+50</span>
+    </button>
+    {
+      tools.map(([key, label, icon]) => (
+        <button data-club={key}>
+          <svg aria-hidden="true" set:html={glyph(icon)} />
+          {label}
+        </button>
+      ))
+    }
+  </div>
+  <div class="club-guide">
+    <button data-guide title="和星铃说话" aria-label="和星铃说话">
+      <svg viewBox="0 0 180 200" aria-hidden="true"
+        ><use href="#spriteArt" width="180" height="200"></use></svg
+      >
+    </button>
+    <span role="status" data-speech></span>
+  </div>
+  <small hidden data-temporary
+    >浏览器未允许保存，本次记录仅在当前页面有效。</small
+  >
+  <dialog class="club-panel" aria-labelledby="club-title">
+    <header>
+      <h2 id="club-title"></h2>
+      <button data-dismiss aria-label="关闭"
+        ><svg aria-hidden="true" set:html={glyph("x")} /></button
+      >
+    </header>
+    <section data-page="draw" hidden>
+      <div class="draw-art">
+        <div data-crystal>
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <path fill="#db96bd" d="M12 43L34 15H86L108 43L60 103Z"></path>
+            <path
+              fill="#ffd4e5"
+              d="M12 43L34 15L40 43L60 15L80 43L86 15L108 43Z"></path>
+            <path fill="#f685b1" d="M40 43H80L60 103Z"></path>
+            <path fill="#b576bc" d="M80 43H108L60 103Z"></path>
+            <path
+              fill="#fff8fe"
+              d="M34 20Q34 44 57 44Q34 44 34 68Q34 44 11 44Q34 44 34 20"></path>
+          </svg>
+        </div>
+        <img hidden data-drawn alt="" />
+      </div>
+      <h3 data-result aria-live="polite">让水晶帮你挑一款</h3>
+      <p data-choices></p>
+      <div class="draw-prefs">
+        {
+          ["可触屏", "三分钟内", "轻松入门", "进阶挑战", "没玩过"].map(
+            (label) => (
+              <button data-pref={label} aria-pressed="false">
+                {label}
+              </button>
+            ),
+          )
+        }
+      </div>
+      <div class="club-actions">
+        <button data-roll>抽取游戏</button><button hidden data-launch
+          >开始游玩</button
+        >
+      </div>
+    </section>
+    <section data-page="recent" hidden><div data-recent></div></section>
+    <section data-page="profile" hidden>
+      <div class="club-stats"></div>
+      <h3>挑战最佳成绩</h3>
+      <div data-high></div>
+      <h3 data-medals></h3>
+      <div class="club-medals"></div>
+      <small
+        >记录保存在此浏览器。时长按游戏窗口在前台的时间计算，外站游戏仅记录打开与时长，分数以原站为准。</small
+      >
+    </section>
+    <section data-page="daily" hidden>
+      <div class="club-modes" role="group" aria-label="挑战项目"></div>
+      <div class="club-task">
+        <b data-objective></b>
+        <span data-prize></span>
+      </div>
+      <div data-field></div>
+      <p data-feedback role="status"></p>
+      <div class="club-actions">
+        <button data-sound aria-pressed="true">音效开</button>
+        <button data-begin>开始挑战</button>
+      </div>
+      <small
+        >每日北京时间零点更新。当天指定项目首次达标获得 50
+        朵水晶花，其余场次可刷新纪录。</small
+      >
+    </section>
+  </dialog>
+</section>

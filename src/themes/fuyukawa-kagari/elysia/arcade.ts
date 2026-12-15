@@ -38,9 +38,9 @@ export const games = [
     desc: "滑动合并相同的数字，给下一步多留一个空格。",
     author: "Gabriele Cirulli",
     repo: "https://github.com/gabrielecirulli/2048",
-    url: "https://gabrielecirulli.github.io/2048/",
+    url: "https://classic.play2048.co/",
     colors: ["#d56b54", "#f4b656", "#ffecb1"],
-    external: true,
+    external: false,
   },
   {
     id: "bird",
