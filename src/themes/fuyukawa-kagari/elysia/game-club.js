@@ -1,4 +1,4 @@
-import { games } from "./arcade";
+import { games, retiredIds } from "./arcade";
 import {
   readJournal,
   dayOf,
@@ -20,6 +20,7 @@ const formatTime = (ms) =>
       (Math.floor(ms / 60000) % 60) +
       " 分钟";
 const allGames = [...games, ...modes];
+const journalCatalog = [...games, ...retiredIds.map((id) => ({ id }))];
 const make = (tag, text, cls = "") => {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -35,9 +36,12 @@ export function mountClub(root, { on, favorites, open }) {
   const temporary = () => {
     $("[data-temporary]").hidden = false;
   };
-  let journal = readJournal(null, games);
+  let journal = readJournal(null, journalCatalog);
   try {
-    journal = readJournal(JSON.parse(localStorage.getItem(STORE)), games);
+    journal = readJournal(
+      JSON.parse(localStorage.getItem(STORE)),
+      journalCatalog,
+    );
   } catch {
     temporary();
   }
@@ -64,7 +68,10 @@ export function mountClub(root, { on, favorites, open }) {
   function save() {
     // A second tab can finish a challenge while a game here is still open.
     try {
-      const other = readJournal(JSON.parse(localStorage.getItem(STORE)), games);
+      const other = readJournal(
+        JSON.parse(localStorage.getItem(STORE)),
+        journalCatalog,
+      );
       journal.won = Math.max(journal.won, other.won);
       journal.awards = Math.max(journal.awards, other.awards);
       journal.medals = [...new Set([...journal.medals, ...other.medals])];
@@ -144,7 +151,7 @@ export function mountClub(root, { on, favorites, open }) {
     announce(save());
   }
   const lines = [
-    "今天想玩点什么？让水晶帮你抽一款吧。",
+    "想打歌还是猜番？拿不定主意就抽一款吧。",
     "花笺配对时，试试先记住四个角。",
     "喜欢的游戏点颗心，下次一眼就能找到。",
     "节拍的秘密？光圈和花心重合时就按下去♪",
@@ -472,7 +479,7 @@ export function mountClub(root, { on, favorites, open }) {
   on(window, "storage", (e) => {
     if (e.key === STORE && !current) {
       try {
-        journal = readJournal(JSON.parse(e.newValue), games);
+        journal = readJournal(JSON.parse(e.newValue), journalCatalog);
         refresh();
         if (view === "profile") profile();
       } catch {}

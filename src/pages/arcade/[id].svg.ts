@@ -48,23 +48,106 @@ function landscape(id: Game["id"], color: string) {
       `scale(${0.4 + ((i * 31) % 9) / 7})`,
     ),
   );
-  if (
-    [
-      "fire",
-      "trimps",
-      "tower",
-      "bird",
-      "frog",
-      "kano",
-      "bridge",
-      "garden",
-    ].includes(id)
-  )
-    return `${dot(309, 65, 45, "#fff4d480")}${dot(309, 65, 35, "#fff6cb")}<g opacity=".46" class="drift">${clouds}</g>${hills}${["fire", "trimps"].includes(id) ? forest : ["tower", "kano"].includes(id) ? `<g opacity=".45">${city}</g>` : ""}`;
+  if (["fire", "teyvat", "tower", "bird", "kano", "bridge"].includes(id))
+    return `${dot(309, 65, 45, "#fff4d480")}${dot(309, 65, 35, "#fff6cb")}<g opacity=".46" class="drift">${clouds}</g>${hills}${id === "fire" ? forest : ["tower", "kano"].includes(id) ? `<g opacity=".45">${city}</g>` : ""}`;
   return `<g fill="none" stroke="white" opacity=".18">${many(8, (i) => `<ellipse cx="205" cy="104" rx="${90 + i * 17}" ry="${55 + i * 14}" transform="rotate(-16 200 104)"/>`)}</g>`;
 }
 function picture(id: Game["id"]) {
   switch (id) {
+    case "rhythm": {
+      const pads = ["#6de0fd", "#fc91b4", "#ae99ff", "#85efd0"];
+      return `<path d="M-10 182L160 0H240L420 182" fill="#2a1749" opacity=".68"/>
+      ${many(5, (i) => `<path stroke="#dbf9ff" opacity=".6" stroke-width="2" d="M${160 + i * 20} 0L${i * 100} 182"/>`)}
+      <g class="fall">${many(8, (i) => {
+        const y = ((i * 53) % 134) - 25;
+        const j = i % 4;
+        return group(
+          200 + (j - 1.5) * (20 + 0.44 * y),
+          y,
+          box(-13 - y * 0.1, 0, 26 + y * 0.2, 7, pads[j], 3) +
+            box(-10 - y * 0.1, 0, 20 + y * 0.2, 2, white, 1),
+        );
+      })}</g>
+      <path d="M0 160H400" stroke="#fff4de" stroke-width="3"/>
+      ${many(4, (i) =>
+        group(
+          73 + i * 84,
+          145,
+          `<g class="pop" style="animation-delay:-${i * 0.35}s">
+        <path d="M-37 10Q-33-15-17-24Q-5-29 3-42Q24-28 32-10Q55 30 0 29Q-41 27-37 10Z" fill="${pads[i]}" stroke="#4e2e75" stroke-width="4"/>
+        <path d="M-27-5Q-23-16-14-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        ${dot(-11, 1, 4, dark) + dot(11, 1, 4, dark) + dot(-18, 8, 3, white) + dot(18, 8, 3, white)}
+        <path d="M-5 7Q0 14 5 7" stroke="#472658" stroke-width="3" fill="none"/></g>`,
+        ),
+      )}
+      <g class="float">${group(87, 61, text(0, 0, "♫", 43), "rotate(-17)") + group(285, 85, text(0, 0, "♪", 45, yellow), "rotate(20)")}</g>`;
+    }
+    case "teyvat": {
+      const island = `<path d="M-54 0H53L36 23L14 26L4 53L-22 27H-33Z" fill="#4d5763"/>
+      <path d="M-54 0H1L4 53L-22 27H-33Z" fill="#707e7a"/>
+      <path d="M-57-6L-42-15H38L56-7V4H-57Z" fill="#72ba68"/>
+      <path d="M-54-5H54" stroke="#dded83" stroke-width="6"/>`;
+      return `${group(58, 125, island, "scale(.68)") + group(350, 104, island, "scale(.52)")}
+      <g class="drift"><path fill="none" stroke="#ffffe9" stroke-width="3" d="M12 54Q144 91 140 50Q137 25 117 42M240 97Q278 57 369 55"/></g>
+      ${group(205, 168, island, "scale(1.45 1.25)")}
+      <g class="float">
+      <path d="M140 125Q129 93 162 73L120 41Q146 29 177 65Q200 53 226 66Q247 34 273 40L245 76Q288 130 238 138H170Z" fill="#84eed2" stroke="#246b7d" stroke-width="4"/>
+      <path d="M153 118Q199 147 250 114Q234 140 174 132Z" fill="#3ab9a3"/>
+      <path d="M164 84Q178 68 190 72" stroke="#f7ffef" stroke-width="7" stroke-linecap="round" fill="none"/>
+      ${box(175, 94, 8, 18, dark) + box(216, 94, 8, 18, dark)}
+      <path d="M202 60Q172 54 176 26Q204 31 202 60Q202 23 232 17Q233 45 202 60" fill="#c6ef66" stroke="#407954" stroke-width="3"/></g>`;
+    }
+    case "endfield":
+      return `<g opacity=".39" stroke="#fcd865" fill="none">${many(13, (i) => `<path d="M${i * 36} 0L${i * 36 - 55} 210M0 ${i * 24}H400"/>`)}</g>
+      <path d="M65 189L126 22H341L281 189Z" fill="#282b3d" stroke="#fdc847" stroke-width="3"/>
+      ${many(8, (i) => box(125 + i * 19, 176, 12, 6, yellow, 1))}
+      <g class="float">${box(144, 66, 112, 80, "#9f7160", 21) + box(144, 57, 112, 80, "#ffdf54", 21) + box(153, 72, 94, 47, "#202634", 14) + box(175, 86, 10, 21, blue) + box(216, 86, 10, 21, blue) + box(130, 81, 14, 34, white) + box(256, 81, 14, 34, white) + box(195, 30, 7, 31, white) + dot(199, 32, 10, yellow)}
+      <path d="M178 144L164 161M223 144L237 161" stroke="white" stroke-width="8"/></g>
+      ${group(93, 96, box(-14, -14, 28, 28, yellow, 2), "rotate(25)") + group(313, 126, box(-13, -13, 26, 26, blue, 2), "rotate(-16)")}`;
+    case "animedle":
+      return `${dot(256, 69, 45, "#fff0bf")}
+      <path fill="#45305f" d="M0 167L60 120L128 153L196 102L234 136L301 109L400 147V222H0"/>
+      ${many(21, (i) => {
+        const h = 24 + ((i * 23) % 48);
+        return group(
+          20 * i,
+          210 - h,
+          box(0, 0, 20, h, "#292447", 0) + box(5, 5, 6, 9, yellow, 0),
+        );
+      })}
+      <g transform="rotate(-9 200 101)">${box(126, 75, 148, 90, dark, 8) + box(126, 75, 148, 19, white, 1)}
+      ${many(5, (i) => `<path d="M${126 + 30 * i} 75h15l11 19h-15Z" fill="#302946"/>`)}
+      <g class="clap">${box(126, 53, 148, 20, white, 2)}${many(5, (i) => `<path d="M${139 + 30 * i} 53h14l-10 20h-14Z" fill="#302946"/>`)}</g>
+      ${text(200, 150, "?", 58, "#ffdf8b") + dot(142, 128, 4, pink) + dot(258, 128, 4, pink)}</g>
+      <g class="drift"><path stroke="#fffd" stroke-width="3" d="M12 50H130M278 99H342M5 104H56"/></g>`;
+    case "flandre":
+      return `${dot(214, 99, 87, "#ffebc7")}
+      <path fill="#743358" d="M0 140L108 91L156 124L256 98L324 75L400 117V220H0"/>
+      <path fill="#36213f" d="M0 171L110 118L210 186L339 111L400 155V222H0"/>
+      <path d="M189 210L202 119L219 119L251 210" fill="#f5abb0"/>
+      <path d="M140 188L151 47H171L160 188M247 188L239 47H259L268 188" fill="#bc2949" stroke="#4b2542" stroke-width="3"/>
+      <path d="M111 86H297M90 43Q187 65 315 43" stroke="#9b1c42" stroke-width="14" fill="none"/>
+      <path d="M77 31Q202 53 329 31L318 43Q187 65 90 43Z" fill="#301f45"/>
+      ${group(204, 99, box(-22, -27, 44, 53, "#552949", 3) + text(0, 14, "?", 37, "#ffe6aa"))}
+      <g class="drift">${many(23, (i) => group((i * 97) % 382, (i * 43) % 201, `<path d="M0 0Q2-12 10-8Q12-1 0 0" fill="#ffc2db"/>`, `rotate(${i * 33})`))}</g>`;
+    case "toho":
+      return `<g class="vortex">${many(7, (i) =>
+        group(
+          200,
+          91,
+          many(10, (k) =>
+            group(
+              0,
+              0,
+              dot(18 + k * 13, 0, 3 + 0.46 * k, i % 2 ? pink : blue) +
+                dot(18 + k * 13, 0, 1 + k * 0.19, white),
+              `rotate(${k * 6})`,
+            ),
+          ),
+          `rotate(${(i * 360) / 7})`,
+        ),
+      )}</g>
+      <g class="float">${group(200, 171, `<path d="M0-29L23 12L0 6L-23 12Z" fill="#fdf2ff" stroke="#492378" stroke-width="3"/>${dot(0, 0, 5, pink)}`)}</g>`;
     case "kano":
       return `<g class="drift">${many(16, (i) => group(i * 28 - 14, 150, box(0, -((i * 33) % 45), 12, 48 + ((i * 33) % 45), "#fff7", 6)))}</g>
   <g class="float"><g transform="rotate(-13 200 105)">
@@ -113,9 +196,6 @@ function picture(id: Game["id"]) {
       return `${box(0, 183, 400, 32, "#172838", 0)}<ellipse cx="200" cy="173" rx="103" ry="16" fill="#ffa264" opacity=".22"/>
   ${group(194, 170, box(-55, -9, 119, 17, "#512e40", 8) + dot(52, 0, 9, "#c67046"), "rotate(-9)") + group(199, 173, box(-55, -9, 113, 17, "#7f3c37", 8) + dot(-47, 0, 9, "#ffc379"), "rotate(10)")}
   <g class="pop"><path d="M202 165Q128 160 165 85Q177 118 187 99Q208 67 198 25Q238 59 231 107L247 88Q261 157 202 165" fill="#ff673d"/><path d="M201 163Q165 158 185 116Q208 122 211 74Q247 169 201 163" fill="#ffcc45"/><path d="M202 163Q187 156 209 122Q221 155 202 163" fill="#fff8ab"/></g>`;
-    case "song":
-      return `${box(55, 29, 290, 155, white, 14)}${many(72, (i) => box(63 + (i % 12) * 23, 37 + Math.floor(i / 12) * 23, 20, 20, [24, 13, 26, 39, 40, 53, 42, 31, 20, 9, 22, 35].includes(i) ? ["#fb6994", "#ffa042", "#a792ec", "#43c7b4"][i % 4] : "#dbd5e6", 4))}
-  <g class="scan">${box(64, 29, 4, 155, "#464372", 2)}</g>`;
     case "2048":
       return group(
         200,
@@ -145,7 +225,6 @@ function picture(id: Game["id"]) {
         "rotate(-6)",
       );
     case "h1":
-    case "n0":
       return (
         box(118, 21, 164, 164, dark, 14) +
         many(16, (i) => {
@@ -154,25 +233,9 @@ function picture(id: Game["id"]) {
           return group(
             (i % 4) * 38 + 143,
             Math.floor(i / 4) * 38 + 46,
-            `<g class="${i === 5 ? "pop" : ""}">${id === "n0" ? dot(0, 0, 16, fill) + (c === 2 ? text(0, 6, String((i % 3) + 1), 17) : "") : box(-16, -16, 32, 32, fill, 4)}</g>`,
+            `<g class="${i === 5 ? "pop" : ""}">${box(-16, -16, 32, 32, fill, 4)}</g>`,
           );
         })
-      );
-    case "frog":
-      return `${many(6, (i) => group(i * 81, 155 + ((i * 7) % 20), '<ellipse rx="45" ry="15" fill="#47a85a"/><ellipse rx="46" ry="13" fill="#93dc5d" cy="-4"/>'))}
-    <g class="float">${dot(200, 122, 44, "#39984e") + dot(200, 126, 32, "#fff396") + box(133, 63, 134, 76, "#80ce46", 38) + [166, 234].map((x) => dot(x, 63, 30, "#7dcc42") + dot(x, 63, 21, white) + dot(x, 63, 12, dark) + dot(x + 3, 58, 4, "white") + dot(x, 108, 9, pink)).join("")}<path d="M181 104Q200 124 219 104" stroke="#384239" stroke-width="5" fill="none"/></g>`;
-    case "patatap":
-      return `<g class="pop">${dot(201, 101, 85, yellow) + dot(201, 101, 63, dark) + dot(201, 101, 31, pink)}</g><g transform="rotate(-24 200 105)">${many(6, (i) => box(54 + i * 52, 89 + (i % 2) * 26, 39, 15, blue, 8))}</g>${star}`;
-    case "maze":
-      return group(
-        201,
-        102,
-        box(-117, -88, 234, 176, "#262651", 8) +
-          '<path stroke="#a69cee" fill="none" stroke-width="11" d="M-89-86V-18H-15V23H-88V63M-55-60H76V26H50V59H-29M-40-60V-18M15-57V-7H43M116 33H81V88"/><g class="float">' +
-          dot(16, 16, 15, white) +
-          dot(12, 11, 5, "white") +
-          "</g>",
-        "rotate(-12) scale(1 .88)",
       );
     case "trust":
       return `${[0, 1].map((i) => group(i ? 248 : 152, 105, box(-37, 21, 74, 58, i ? dark : "#cd485a", 17) + dot(0, -7, 40, white) + dot(-13, -5, 4, dark) + dot(13, -5, 4, dark) + (i ? box(-52, -40, 104, 9, dark) + box(-34, -69, 68, 33, dark) : box(-45, -44, 90, 16, "#de3842", 8) + dot(0, -47, 29, "#de3842")))).join("")}<g class="float">${text(200, 63, "♥", 33, "#fff8cc")}</g>`;
@@ -200,20 +263,6 @@ function picture(id: Game["id"]) {
     case "ztype":
       return `<g class="float">${text(107, 79, "ORBIT", 20, white) + text(249, 52, "STELLAR", 24, blue) + text(289, 110, "MOON", 18, "#ffbcdc")}</g>
    <path d="M200 188L154 163L200 110L246 163Z" fill="white"/><path d="M200 188L154 163L191 154L200 110L213 154L246 163Z" fill="#fa6799"/>${dot(196, 75, 4, yellow) + dot(176, 57, 3, yellow)}`;
-    case "garden":
-      return (
-        box(70, 18, 260, 174, "#733f32", 12) +
-        many(15, (i) =>
-          group(
-            101 + 49 * (i % 5),
-            52 + Math.floor(i / 5) * 54,
-            box(-23, -24, 45, 46, "#9c5944", 5) +
-              (i % 3
-                ? '<g class="pop"><path d="M-15-8H15L0 21Z" fill="#ff9022"/><path d="M0-6L-15-16L0-13L8-22L12-11Z" fill="#ace751"/></g>'
-                : dot(0, 0, 7, "#593744")),
-          ),
-        )
-      );
     case "candy":
       return many(3, (i) =>
         group(
@@ -221,15 +270,6 @@ function picture(id: Game["id"]) {
           94 + (i % 2) * 28,
           `<g class="float"><path d="M-50-31L0 0L-50 31L-44 0ZM50-31L0 0L50 31L44 0Z" fill="#fff4db"/>${dot(0, 0, 35, dark) + dot(0, 0, 31, [blue, pink, yellow][i])}<path d="M-19-23Q0-27-6 1T11 28L21 20Q3 20 12-8T-5-30" fill="white"/></g>`,
           `rotate(${i * 28 - 30})`,
-        ),
-      );
-    case "clips":
-      return many(4, (i) =>
-        group(
-          100 + i * 65,
-          103,
-          `<path class="float" d="M-6 26V-33A11 11 0 0 1 16-33V43A18 18 0 0 1-20 43V-40A26 26 0 0 1 32-40V27" stroke="${i % 2 ? white : yellow}" stroke-width="9" fill="none" stroke-linecap="round"/>`,
-          "rotate(24)",
         ),
       );
     case "solo":
@@ -247,8 +287,6 @@ function picture(id: Game["id"]) {
             ),
         ),
       );
-    case "trimps":
-      return `<path d="M65 170L155 46H226L325 170" fill="#ffa743"/><path d="M65 170L155 46L232 170" fill="#ffe697"/><path d="M108 170L155 90L196 170" fill="#50314d"/><g class="drift"><path d="M154 49V15L210 28L154 39" fill="#fa6188"/></g>`;
   }
 }
 export function GET({ props: { game } }: { props: { game: Game } }) {
@@ -259,14 +297,18 @@ export function GET({ props: { game } }: { props: { game: Game } }) {
  @keyframes hover{to{transform:translateY(-11px) rotate(4deg)}}
  @keyframes pulse{to{transform:scale(.88,1.09)}}
  @keyframes swing{from{transform:rotate(-21deg)}to{transform:rotate(21deg)}}
- @keyframes scan{to{transform:translateX(269px)}}
+ @keyframes beatfall{to{transform:translateY(34px)}}
+ @keyframes slate{from{transform:rotate(-14deg)}to{transform:rotate(0)}}
+ @keyframes spiral{to{transform:rotate(360deg)}}
  @keyframes wire{to{stroke-dashoffset:56}}
  @media(prefers-reduced-motion:no-preference){
  #play:target .float,#play:target .pop{transform-box:fill-box;transform-origin:center;animation:hover 1.25s ease-in-out infinite alternate}
  #play:target .pop{animation-name:pulse;animation-duration:.62s}
  #play:target .drift{animation:drift 2.3s ease-in-out infinite alternate}
  #play:target .swing{animation:swing 1.45s ease-in-out infinite alternate;transform-origin:198px 0}
- #play:target .scan{animation:scan 2s linear infinite}
+ #play:target .fall{animation:beatfall 1s ease-in-out infinite alternate}
+ #play:target .clap{transform-origin:128px 72px;animation:slate .8s ease infinite alternate}
+ #play:target .vortex{transform-origin:200px 91px;animation:spiral 16s linear infinite}
  #play:target .wire{animation:wire 1s linear infinite;stroke-dasharray:10 4}
  }
  </style>

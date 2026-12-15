@@ -1,4 +1,4 @@
-import { games, picks } from "./arcade";
+import { games, picks, retiredIds } from "./arcade";
 import { mountClub } from "./game-club.js";
 
 const storageKey = "lyrain-arcade-favorites";
@@ -174,7 +174,25 @@ function mount(root) {
       frame.style.transform = "translateX(-50%) scale(" + ratio + ")";
       return;
     }
-    const min = narrowKano ? 640 : active?.id === "trimps" ? 1100 : 0;
+    // The host uses a fixed 640 × 480 canvas. Scale the frame with the window
+    // and leave its original scrolling and credits accessible.
+    if (active?.id === "toho") {
+      const scale = Math.min(
+        screen.clientWidth / 680,
+        screen.clientHeight / 504,
+      );
+      Object.assign(frame.style, {
+        position: "absolute",
+        left: "50%",
+        top: "50%",
+        width: "680px",
+        height: "504px",
+        transformOrigin: "center",
+        transform: "translate(-50%, -50%) scale(" + scale + ")",
+      });
+      return;
+    }
+    const min = narrowKano ? 640 : 0;
     const scale = min ? Math.min(1, screen.clientWidth / min) : 1;
     frame.style.width = frame.style.height = 100 / scale + "%";
     frame.style.transformOrigin = "top left";
@@ -231,7 +249,8 @@ function mount(root) {
     }
     active = g;
     screen.dataset.game = g.id;
-    $("#arc-playing").textContent = g.name;
+    $("#arc-playing").textContent =
+      g.id === "toho" ? "东方弹幕 · 方向键移动，Z 连发" : g.name;
     $("[data-open]").href = $(".arc-help a").href = g.url;
     room.showModal();
     document.documentElement.classList.add("arc-busy");
@@ -304,7 +323,14 @@ function mount(root) {
       if (favorites.has(game.id)) favorites.delete(game.id);
       else favorites.add(game.id);
       try {
-        localStorage.setItem(storageKey, JSON.stringify([...favorites]));
+        const previous = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        const archived = retiredIds.filter(
+          (id) => Array.isArray(previous) && previous.includes(id),
+        );
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify([...favorites, ...archived]),
+        );
       } catch {}
       refresh();
       club.saved();

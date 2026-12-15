@@ -114,6 +114,7 @@ const groups = ["全部", ...new Set(games.map((g) => g.group))];
                   />
                 </span>
                 {g.external && <span class="arc-out">原站打开 ↗</span>}
+                {"tag" in g && <span class="arc-genre">{g.tag}</span>}
               </div>
               <strong>{g.name}</strong>
               <span class="arc-meta">

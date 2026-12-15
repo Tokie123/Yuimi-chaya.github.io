@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { games, picks } from "../src/themes/fuyukawa-kagari/elysia/arcade.ts";
+import {
+  games,
+  picks,
+  retiredIds,
+} from "../src/themes/fuyukawa-kagari/elysia/arcade.ts";
 
 test("game cards have distinct, launchable destinations and complete metadata", () => {
   assert.equal(new Set(games.map((g) => g.id)).size, games.length);
@@ -24,4 +28,10 @@ test("recommendations are playable in the room on touchscreens", () => {
   const classic = games.find((g) => g.id === "2048");
   assert.equal(classic?.external, false);
   assert.equal(classic?.url, "https://classic.play2048.co/");
+});
+test("retired cards stay out of recommendations and the active gallery", () => {
+  for (const id of retiredIds) assert.ok(!games.some((game) => game.id === id));
+  assert.equal(new Set(games.map((game) => game.group)).size, 6);
+  for (const id of picks)
+    assert.ok(games.find((game) => game.id === id && "tag" in game));
 });

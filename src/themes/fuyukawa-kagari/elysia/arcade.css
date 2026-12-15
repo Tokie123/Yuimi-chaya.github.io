@@ -283,6 +283,20 @@ lyrain-arcade {
   opacity: 0;
   transition: opacity 0.2s;
 }
+.arc-genre {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  padding: 3px 9px;
+  border: 1px solid #ffffff38;
+  color: white;
+  background: #201333bd;
+  backdrop-filter: blur(7px);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  border-radius: 14px;
+}
 .arc-out {
   position: absolute;
   bottom: 9px;
@@ -397,6 +411,15 @@ html.arc-busy body {
   border: 0;
   width: 100%;
   height: 100%;
+}
+.arc-screen[data-game="toho"] {
+  position: relative;
+  background: radial-gradient(ellipse at center, #553658, #1c1427);
+}
+@media (max-width: 350px) {
+  .arc-list [data-id="endfield"] strong {
+    font-size: 12px;
+  }
 }
 .arc-wait,
 .arc-help {
@@ -558,6 +581,12 @@ html.arc-busy body {
   }
   .arc-heart:before {
     inset: 5px;
+  }
+  .arc-genre {
+    top: 5px;
+    left: 5px;
+    padding: 1px 6px;
+    font-size: 10px;
   }
   .arc-out {
     font-size: 10px;
