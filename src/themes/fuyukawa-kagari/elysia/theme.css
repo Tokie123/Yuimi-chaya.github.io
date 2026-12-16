@@ -1087,6 +1087,9 @@ body.night {
 }
 body.navigating .progress {
   width: max(72%, var(--prog, 0%)) !important;
+  height: 3px;
+  background: linear-gradient(90deg, #f7a8c6, #e576a3, #d896d4);
+  box-shadow: 0 0 12px #e576a380;
   transition: width 1.1s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 body.navigating {
