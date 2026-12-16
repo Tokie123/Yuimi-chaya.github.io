@@ -1087,7 +1087,7 @@ function wxRender(loc, data, source) {
       "</span></div>" +
       '<p class="wx-place">' +
       wxEsc(loc.place) +
-      "<small>" +
+      "<small> · " +
       wxEsc(source) +
       "</small></p>" +
       (meta ? '<p class="wx-meta">' + wxEsc(meta) + "</p>" : "") +
@@ -1095,7 +1095,8 @@ function wxRender(loc, data, source) {
   );
   const label = loc.city + " · " + t + "°C " + text;
   wxUpdateButtons(label);
-  set("wx-cache", JSON.stringify({ label, at: Date.now() }));
+  if (source === "IP 自动定位")
+    set("wx-cache", JSON.stringify({ label, at: Date.now() }));
 }
 async function weather() {
   const seq = ++wxSeq;
