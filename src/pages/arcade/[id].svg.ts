@@ -48,7 +48,7 @@ function landscape(id: Game["id"], color: string) {
       `scale(${0.4 + ((i * 31) % 9) / 7})`,
     ),
   );
-  if (["fire", "teyvat", "tower", "bird", "kano", "bridge"].includes(id))
+  if (["fire", "teyvat", "tower", "bird", "kano", "bridge", "flappy"].includes(id))
     return `${dot(309, 65, 45, "#fff4d480")}${dot(309, 65, 35, "#fff6cb")}<g opacity=".46" class="drift">${clouds}</g>${hills}${id === "fire" ? forest : ["tower", "kano"].includes(id) ? `<g opacity=".45">${city}</g>` : ""}`;
   return `<g fill="none" stroke="white" opacity=".18">${many(8, (i) => `<ellipse cx="205" cy="104" rx="${90 + i * 17}" ry="${55 + i * 14}" transform="rotate(-16 200 104)"/>`)}</g>`;
 }
@@ -287,6 +287,37 @@ function picture(id: Game["id"]) {
             ),
         ),
       );
+    case "flappy": {
+      const cloud = (x: number, y: number, s: number) =>
+        group(
+          x,
+          y,
+          '<path d="M-42 10Q-34-6-20 0Q-12-24 8-16Q26-22 30-4Q46-6 48 10Z" fill="#fff"/>',
+          `scale(${s})`,
+        );
+      return `<g class="drift">${cloud(72, 58, 0.8) + cloud(322, 46, 0.62) + cloud(212, 176, 0.55)}</g>
+  ${box(300, 0, 44, 76, "#73bf2e", 4) + box(292, 68, 60, 20, "#73bf2e", 5) + box(308, 0, 7, 76, "#a8e05f", 2)}
+  ${box(62, 156, 44, 60, "#73bf2e", 4) + box(54, 144, 60, 20, "#73bf2e", 5) + box(70, 156, 7, 60, "#a8e05f", 2)}
+  <g class="float"><ellipse cx="200" cy="107" rx="34" ry="29" fill="#ffd93d"/>
+  <path d="M171 107Q186 118 203 113Q190 126 172 119Z" fill="#f0b429"/>
+  <ellipse cx="206" cy="111" rx="17" ry="11" fill="#ffe9a3"/>
+  ${dot(218, 95, 10, white) + dot(221, 96, 4, dark)}
+  <path d="M163 102L141 110L163 118Z" fill="#ff7c3f"/>
+  <path d="M202 137Q214 143 222 136" stroke="#d7921a" stroke-width="3" fill="none"/></g>`;
+    }
+    case "hextris":
+      return `<g class="float"><polygon points="200,40 257,73 257,139 200,172 143,139 143,73" fill="#eef2f6" stroke="#cfd8e3" stroke-width="3"/>
+  <polygon points="200,72 230,89 230,123 200,140 170,123 170,89" fill="#2c3e50"/>
+  ${text(200, 116, "0", 30, white)}
+  ${many(6, (i) => `<rect x="195" y="48" width="10" height="26" rx="3" fill="${[pink, yellow, blue][i % 3]}" transform="rotate(${i * 60} 200 105)"/>`)}</g>`;
+    case "pacman":
+      return `<g class="float"><path d="M64 48H336V162H64ZM88 72V138M126 48V102M126 126V162M166 48V72M166 96V138M236 48V72M236 96V138M276 48V102M276 126V162M312 72V138" stroke="#3156c4" stroke-width="5" fill="none" stroke-linecap="round"/>
+  ${many(8, (i) => dot(108 + i * 26, 56, 3, "#ffe8a3"))}
+  ${dot(112, 130, 4, "#ffe8a3") + dot(290, 62, 4, "#ffe8a3")}
+  <circle cx="228" cy="118" r="9" fill="#ff7b9c"/><path d="M215 127Q228 139 241 127V136H215Z" fill="#ff7b9c"/>${dot(224, 115, 2.5, white) + dot(233, 115, 2.5, white)}
+  <circle cx="194" cy="105" r="21" fill="#ffe259"/><path d="M194 105L219 93A25 25 0 0 0 219 117Z" fill="#11173a"/></g>`;
+    default:
+      return `<g class="float">${box(150, 79, 100, 62, white, 16) + dot(176, 100, 7, pink) + dot(224, 100, 7, pink) + box(184, 114, 32, 7, dark, 3) + box(126, 124, 22, 9, white, 4) + box(252, 124, 22, 9, white, 4)}</g>`;
   }
 }
 export function GET({ props: { game } }: { props: { game: Game } }) {

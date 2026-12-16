@@ -46,21 +46,23 @@ test("recent foreground time survives browser reload and bad records are discard
 });
 test("a draw respects all selected constraints", () => {
   assert.deepEqual(
-    candidates(games, {}, new Set(["可触屏", "三分钟内"])).map((g) => g.id),
-    ["flandre"],
+    candidates(games, {}, new Set(["可触屏", "三分钟内"]))
+      .map((g) => g.id)
+      .sort(),
+    ["flappy", "hextris", "kano", "pacman", "tower"],
   );
   assert.deepEqual(
-    candidates(games, { flandre: {} }, new Set(["可触屏", "没玩过"])).map(
-      (g) => g.id,
-    ),
-    ["2048"],
+    candidates(games, { kano: {} }, new Set(["可触屏", "没玩过"]))
+      .map((g) => g.id)
+      .sort(),
+    ["2048", "flappy", "hextris", "pacman", "tower"],
   );
-  const result = candidates(games, { flandre: {} }, new Set(["没玩过"]));
+  const result = candidates(games, { kano: {} }, new Set(["没玩过"]));
   assert.deepEqual(
     result.map((g) => g.id).sort(),
-    ["2048", "fire", "trust"],
+    ["2048", "flappy", "hextris", "pacman", "tower", "trust"],
   );
-  assert.ok(result.every((g) => g.id !== "flandre"));
+  assert.ok(result.every((g) => g.id !== "kano"));
   assert.deepEqual(
     candidates(
       result,

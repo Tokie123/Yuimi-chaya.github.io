@@ -1,7 +1,7 @@
-// Artwork is built locally. Third-party games load only when the player starts one.
+// Artwork is built locally. Self-hosted games live under /arcade/<id>/ so they
+// open quickly without a proxy or external CDN; third-party games load only
+// when the player starts one.
 // Old identifiers keep previous visitors' journal time and stored hearts intact.
-// Games hosted on GitHub Pages (and other sites unreachable from the mainland
-// without a proxy) were retired on 2026-12-16.
 export const retiredIds = [
   "song",
   "patatap",
@@ -15,8 +15,6 @@ export const retiredIds = [
   "teyvat",
   "endfield",
   "toho",
-  "kano",
-  "tower",
   "bird",
   "h1",
   "candy",
@@ -25,23 +23,10 @@ export const retiredIds = [
   "net",
   "bridge",
   "solo",
+  "flandre",
+  "fire",
 ];
 export const games = [
-  {
-    id: "flandre",
-    name: "东方芙一把",
-    group: "推理",
-    duration: "3 分钟",
-    level: "进阶",
-    input: "触屏",
-    tag: "角色推理",
-    desc: "用八次机会推理东方角色。比较种族、作品和发色，逐步缩小范围。",
-    author: "jachinzhang1",
-    repo: "https://github.com/jachinzhang1/TouhouFlandre",
-    url: "https://touhouflandre.com/",
-    colors: ["#5c2152", "#dd5974", "#ffa581"],
-    external: false,
-  },
   {
     id: "2048",
     name: "2048",
@@ -58,17 +43,78 @@ export const games = [
     external: false,
   },
   {
-    id: "fire",
-    name: "小黑屋",
-    group: "冒险",
-    duration: "长线",
+    id: "kano",
+    name: "吃掉小鹿乃",
+    group: "音乐",
+    duration: "20 秒",
     level: "入门",
-    input: "键鼠",
-    desc: "先在寒夜里生一团火。林子深处的故事，从这里开始。",
-    author: "Doublespeak Games",
-    repo: "https://github.com/doublespeakgames/adarkroom",
-    url: "https://adarkroom.doublespeakgames.com/",
-    colors: ["#151832", "#57518a", "#ff9c79"],
+    input: "触屏",
+    tag: "新概念音游",
+    desc: "从最底下一排开始，试试 20 秒能点中多少次。",
+    author: "arcxingye",
+    repo: "https://github.com/arcxingye/EatKano",
+    url: "https://lyrain.cn/arcade/kano/",
+    colors: ["#9760c7", "#ff9cb3", "#ffedbc"],
+    external: false,
+  },
+  {
+    id: "hextris",
+    name: "六边形消除",
+    group: "益智",
+    duration: "3 分钟",
+    level: "进阶",
+    input: "触屏",
+    tag: "旋转消除",
+    desc: "点按屏幕左右两侧旋转六边形，让同色方块连成三块以上消除。",
+    author: "Hextris",
+    repo: "https://github.com/Hextris/hextris",
+    url: "https://lyrain.cn/arcade/hextris/",
+    colors: ["#26324a", "#3d7ea6", "#f2c94c"],
+    external: false,
+  },
+  {
+    id: "tower",
+    name: "盖楼大作战",
+    group: "街机",
+    duration: "2 分钟",
+    level: "入门",
+    input: "触屏",
+    tag: "节奏垒楼",
+    desc: "看准吊臂摆动的节奏，把城市一层层垒向云端。",
+    author: "iamkun",
+    repo: "https://github.com/iamkun/tower_game",
+    url: "https://lyrain.cn/arcade/tower/",
+    colors: ["#335da0", "#6ac9d7", "#ffdda6"],
+    external: false,
+  },
+  {
+    id: "flappy",
+    name: "像素鸟",
+    group: "街机",
+    duration: "1 分钟",
+    level: "进阶",
+    input: "触屏",
+    tag: "点击飞行",
+    desc: "轻点屏幕让小鸟拍动翅膀，穿过一根根水管。",
+    author: "Nebez Briefkani",
+    repo: "https://github.com/nebez/floppybird",
+    url: "https://lyrain.cn/arcade/flappy/",
+    colors: ["#3aa6b9", "#79c7c5", "#e8dc9b"],
+    external: false,
+  },
+  {
+    id: "pacman",
+    name: "吃豆人",
+    group: "街机",
+    duration: "3 分钟",
+    level: "入门",
+    input: "触屏",
+    tag: "经典迷宫",
+    desc: "经典迷宫吃豆人：吃掉所有豆子，躲开四只幽灵，能量豆还能反追。",
+    author: "mumuy",
+    repo: "https://github.com/mumuy/pacman",
+    url: "https://lyrain.cn/arcade/pacman/",
+    colors: ["#090b1c", "#16245c", "#f6c744"],
     external: false,
   },
   {
@@ -102,4 +148,4 @@ export const games = [
 }[];
 
 export type Game = (typeof games)[number];
-export const picks = ["flandre", "2048"] as const satisfies readonly Game["id"][];
+export const picks = ["2048", "kano", "hextris"] as const satisfies readonly Game["id"][];
