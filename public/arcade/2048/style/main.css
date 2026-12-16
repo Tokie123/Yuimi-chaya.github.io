@@ -758,3 +758,35 @@ hr {
     margin-top: 90px !important; }
   .game-message .lower {
     margin-top: 30px !important; } }
+
+/* Compact layout when embedded in the games room on desktop */
+@media screen and (min-width: 521px) {
+  body {
+    margin: 14px 0 24px; }
+  h1.title {
+    font-size: 64px; }
+  .heading {
+    margin-bottom: 4px; }
+  .score-container, .best-container {
+    padding: 10px 20px;
+    height: 22px;
+    line-height: 40px;
+    font-size: 23px;
+    margin-top: 4px; }
+  .score-container:after, .best-container:after {
+    top: 6px;
+    font-size: 11px;
+    line-height: 11px; }
+  .game-container {
+    margin-top: 16px; }
+  .game-explanation {
+    margin-top: 20px;
+    margin-bottom: 0; }
+  hr {
+    margin: 14px 0; } }
+@media screen and (min-width: 521px) and (max-height: 620px) {
+  .container {
+    zoom: .82; } }
+@media screen and (min-width: 521px) and (max-width: 620px) {
+  .container {
+    zoom: .94; } }
