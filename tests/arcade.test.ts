@@ -27,7 +27,7 @@ test("recommendations are playable in the room on touchscreens", () => {
   }
   const classic = games.find((g) => g.id === "2048");
   assert.equal(classic?.external, false);
-  assert.equal(classic?.url, "https://classic.play2048.co/");
+  assert.equal(classic?.url, "https://lyrain.cn/arcade/2048/");
 });
 test("retired cards stay out of recommendations and the active gallery", () => {
   for (const id of retiredIds) assert.ok(!games.some((game) => game.id === id));

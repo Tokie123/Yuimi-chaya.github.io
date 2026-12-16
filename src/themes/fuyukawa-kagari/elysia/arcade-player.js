@@ -155,25 +155,6 @@ function mount(root) {
     const narrowKano =
       active?.id === "kano" &&
       !/ipad|iphone|ipod|android|windows phone/i.test(navigator.userAgent);
-    // The classic desktop board needs about 720px including the game header.
-    if (active?.id === "2048") {
-      const w = screen.clientWidth,
-        h = screen.clientHeight;
-      const compact = w < 540 || h < 520;
-      const ratio = Math.min(
-        1,
-        h / (compact ? 448 : 732),
-        w / (compact ? 320 : 552),
-      );
-      frame.style.width =
-        (compact ? Math.min(500, w / ratio) : w / ratio) + "px";
-      frame.style.height = h / ratio + "px";
-      frame.style.position = "absolute";
-      frame.style.left = "50%";
-      frame.style.transformOrigin = "top center";
-      frame.style.transform = "translateX(-50%) scale(" + ratio + ")";
-      return;
-    }
     // The host uses a fixed 640 × 480 canvas. Scale the frame with the window
     // and leave its original scrolling and credits accessible.
     if (active?.id === "toho") {
