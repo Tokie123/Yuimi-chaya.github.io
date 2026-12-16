@@ -48,8 +48,8 @@ function landscape(id: Game["id"], color: string) {
       `scale(${0.4 + ((i * 31) % 9) / 7})`,
     ),
   );
-  if (["fire", "teyvat", "tower", "bird", "kano", "bridge", "flappy"].includes(id))
-    return `${dot(309, 65, 45, "#fff4d480")}${dot(309, 65, 35, "#fff6cb")}<g opacity=".46" class="drift">${clouds}</g>${hills}${id === "fire" ? forest : ["tower", "kano"].includes(id) ? `<g opacity=".45">${city}</g>` : ""}`;
+  if (["fire", "teyvat", "bird", "kano", "bridge", "flappy"].includes(id))
+    return `${dot(309, 65, 45, "#fff4d480")}${dot(309, 65, 35, "#fff6cb")}<g opacity=".46" class="drift">${clouds}</g>${hills}${id === "fire" ? forest : id === "kano" ? `<g opacity=".45">${city}</g>` : ""}`;
   return `<g fill="none" stroke="white" opacity=".18">${many(8, (i) => `<ellipse cx="205" cy="104" rx="${90 + i * 17}" ry="${55 + i * 14}" transform="rotate(-16 200 104)"/>`)}</g>`;
 }
 function picture(id: Game["id"]) {
@@ -173,22 +173,6 @@ function picture(id: Game["id"]) {
     )
     .join("")}</g></g></g>
   ${group(55, 92, text(0, 0, "♫", 38), "rotate(-23)") + group(329, 150, text(0, 0, "♪", 40), "rotate(19)")}`;
-    case "tower": {
-      const floor = (y: number, c: string) =>
-        group(
-          146,
-          y,
-          box(0, 0, 106, 37, c, 2) +
-            box(-6, 0, 118, 6, "#493652", 2) +
-            many(
-              4,
-              (i) =>
-                box(7 + 24 * i, 10, 17, 21, "#563553", 2) +
-                box(9 + 24 * i, 12, 13, 12, white, 1),
-            ),
-        );
-      return `<path stroke="#554266" stroke-width="3" d="M198-10V32L146 60H252L198 32" fill="none" class="swing"/><g class="swing">${floor(57, "#ffc652")}</g>${floor(109, "#f58866") + floor(146, "#ffcd76") + floor(183, "#65baa9")}`;
-    }
     case "bird":
       return `<g class="drift" fill="#fff6ce"><path d="M-10 98H94V102H-10M65 115H153V119H65M267 53H407V58H267"/></g>
   <g class="float">${group(111, 26, '<path d="M0 18L196 62L24 158L53 93Z" fill="#fff4e0"/><path d="M0 18L53 93L196 62Z" fill="#f7adb1"/><path d="M53 93L24 158L196 62Z" fill="#fffbe7"/><path d="M53 93L95 128L196 62Z" fill="#d1668d"/><path d="M53 93L79 153L196 62Z" fill="#ed8ba0"/>', "rotate(-12 98 80)")}</g>`;
@@ -305,17 +289,6 @@ function picture(id: Game["id"]) {
   <path d="M163 102L141 110L163 118Z" fill="#ff7c3f"/>
   <path d="M202 137Q214 143 222 136" stroke="#d7921a" stroke-width="3" fill="none"/></g>`;
     }
-    case "hextris":
-      return `<g class="float"><polygon points="200,40 257,73 257,139 200,172 143,139 143,73" fill="#eef2f6" stroke="#cfd8e3" stroke-width="3"/>
-  <polygon points="200,72 230,89 230,123 200,140 170,123 170,89" fill="#2c3e50"/>
-  ${text(200, 116, "0", 30, white)}
-  ${many(6, (i) => `<rect x="195" y="48" width="10" height="26" rx="3" fill="${[pink, yellow, blue][i % 3]}" transform="rotate(${i * 60} 200 105)"/>`)}</g>`;
-    case "pacman":
-      return `<g class="float"><path d="M64 48H336V162H64ZM88 72V138M126 48V102M126 126V162M166 48V72M166 96V138M236 48V72M236 96V138M276 48V102M276 126V162M312 72V138" stroke="#3156c4" stroke-width="5" fill="none" stroke-linecap="round"/>
-  ${many(8, (i) => dot(108 + i * 26, 56, 3, "#ffe8a3"))}
-  ${dot(112, 130, 4, "#ffe8a3") + dot(290, 62, 4, "#ffe8a3")}
-  <circle cx="228" cy="118" r="9" fill="#ff7b9c"/><path d="M215 127Q228 139 241 127V136H215Z" fill="#ff7b9c"/>${dot(224, 115, 2.5, white) + dot(233, 115, 2.5, white)}
-  <circle cx="194" cy="105" r="21" fill="#ffe259"/><path d="M194 105L219 93A25 25 0 0 0 219 117Z" fill="#11173a"/></g>`;
     default:
       return `<g class="float">${box(150, 79, 100, 62, white, 16) + dot(176, 100, 7, pink) + dot(224, 100, 7, pink) + box(184, 114, 32, 7, dark, 3) + box(126, 124, 22, 9, white, 4) + box(252, 124, 22, 9, white, 4)}</g>`;
   }

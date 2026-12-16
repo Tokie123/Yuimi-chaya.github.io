@@ -49,18 +49,18 @@ test("a draw respects all selected constraints", () => {
     candidates(games, {}, new Set(["可触屏", "三分钟内"]))
       .map((g) => g.id)
       .sort(),
-    ["flappy", "hextris", "kano", "pacman", "tower"],
+    ["flappy", "kano"],
   );
   assert.deepEqual(
     candidates(games, { kano: {} }, new Set(["可触屏", "没玩过"]))
       .map((g) => g.id)
       .sort(),
-    ["2048", "flappy", "hextris", "pacman", "tower"],
+    ["2048", "flappy"],
   );
   const result = candidates(games, { kano: {} }, new Set(["没玩过"]));
   assert.deepEqual(
     result.map((g) => g.id).sort(),
-    ["2048", "flappy", "hextris", "pacman", "tower", "trust"],
+    ["2048", "flappy", "trust"],
   );
   assert.ok(result.every((g) => g.id !== "kano"));
   assert.deepEqual(

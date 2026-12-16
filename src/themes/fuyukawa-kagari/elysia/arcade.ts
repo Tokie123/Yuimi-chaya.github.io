@@ -25,6 +25,9 @@ export const retiredIds = [
   "solo",
   "flandre",
   "fire",
+  "hextris",
+  "tower",
+  "pacman",
 ];
 export const games = [
   {
@@ -58,36 +61,6 @@ export const games = [
     external: false,
   },
   {
-    id: "hextris",
-    name: "六边形消除",
-    group: "益智",
-    duration: "3 分钟",
-    level: "进阶",
-    input: "触屏",
-    tag: "旋转消除",
-    desc: "点按屏幕左右两侧旋转六边形，让同色方块连成三块以上消除。",
-    author: "Hextris",
-    repo: "https://github.com/Hextris/hextris",
-    url: "https://lyrain.cn/arcade/hextris/",
-    colors: ["#26324a", "#3d7ea6", "#f2c94c"],
-    external: false,
-  },
-  {
-    id: "tower",
-    name: "盖楼大作战",
-    group: "街机",
-    duration: "2 分钟",
-    level: "入门",
-    input: "触屏",
-    tag: "节奏垒楼",
-    desc: "看准吊臂摆动的节奏，把城市一层层垒向云端。",
-    author: "iamkun",
-    repo: "https://github.com/iamkun/tower_game",
-    url: "https://lyrain.cn/arcade/tower/",
-    colors: ["#335da0", "#6ac9d7", "#ffdda6"],
-    external: false,
-  },
-  {
     id: "flappy",
     name: "像素鸟",
     group: "街机",
@@ -100,21 +73,6 @@ export const games = [
     repo: "https://github.com/nebez/floppybird",
     url: "https://lyrain.cn/arcade/flappy/",
     colors: ["#3aa6b9", "#79c7c5", "#e8dc9b"],
-    external: false,
-  },
-  {
-    id: "pacman",
-    name: "吃豆人",
-    group: "街机",
-    duration: "3 分钟",
-    level: "入门",
-    input: "触屏",
-    tag: "经典迷宫",
-    desc: "经典迷宫吃豆人：吃掉所有豆子，躲开四只幽灵，能量豆还能反追。",
-    author: "mumuy",
-    repo: "https://github.com/mumuy/pacman",
-    url: "https://lyrain.cn/arcade/pacman/",
-    colors: ["#090b1c", "#16245c", "#f6c744"],
     external: false,
   },
   {
@@ -148,4 +106,4 @@ export const games = [
 }[];
 
 export type Game = (typeof games)[number];
-export const picks = ["2048", "kano", "hextris"] as const satisfies readonly Game["id"][];
+export const picks = ["2048", "kano", "flappy"] as const satisfies readonly Game["id"][];
