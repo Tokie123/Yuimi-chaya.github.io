@@ -9,6 +9,66 @@ import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeExpressiveCode from "rehype-expressive-code";
 import * as pagefind from "pagefind";
 import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
+
+const publicDir = fileURLToPath(new URL("./public/", import.meta.url));
+
+/**
+ * Give article images intrinsic dimensions (to avoid layout shift) and defer
+ * offscreen decoding. Dimensions are resolved from files in public/.
+ */
+function rehypeArticleImages() {
+  const sizeCache = new Map();
+
+  const readSize = async (src) => {
+    if (!src || !src.startsWith("/") || src.startsWith("//")) return null;
+    if (sizeCache.has(src)) return sizeCache.get(src);
+    let size = null;
+    const cleanPath = decodeURIComponent(src.split(/[?#]/)[0]);
+    const filePath = path.resolve(publicDir, `.${cleanPath}`);
+    if (filePath.startsWith(publicDir) && existsSync(filePath)) {
+      try {
+        const metadata = await sharp(filePath).metadata();
+        if (metadata.width && metadata.height) {
+          size = { width: metadata.width, height: metadata.height };
+        }
+      } catch {
+        size = null;
+      }
+    }
+    sizeCache.set(src, size);
+    return size;
+  };
+
+  return async (tree) => {
+    const tasks = [];
+    const walk = (node) => {
+      if (!node || typeof node !== "object") return;
+      if (node.type === "element" && node.tagName === "img") {
+        tasks.push(
+          (async () => {
+            const properties = (node.properties ??= {});
+            const src = typeof properties.src === "string" ? properties.src : "";
+            properties.loading ??= "lazy";
+            properties.decoding ??= "async";
+            if (!properties.width || !properties.height) {
+              const size = await readSize(src);
+              if (size) {
+                properties.width = size.width;
+                properties.height = size.height;
+              }
+            }
+          })()
+        );
+      }
+      if (Array.isArray(node.children)) node.children.forEach(walk);
+    };
+    walk(tree);
+    await Promise.all(tasks);
+  };
+}
 
 const expressiveCodeOptions = {
   themes: ["github-dark"],
@@ -174,6 +234,7 @@ export default defineConfig({
       remarkPlugins: [remarkGfm],
       rehypePlugins: [
         rehypeSlug,
+        rehypeArticleImages,
         [
           rehypeAutolinkHeadings,
           {

@@ -27,6 +27,11 @@ const recent = (await getPublishedPosts()).slice(0, 3);
     />
     <meta name="theme-color" content="#fff7fb" /><title>{title}</title>
     <link rel="canonical" href={canonical} /><link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${site.name} RSS`}
+      href="/rss.xml"
+    /><link
       rel="icon"
       href={kagariAssets.favicon}
     /><link rel="apple-touch-icon" href={kagariAssets.appleTouchIcon} />
