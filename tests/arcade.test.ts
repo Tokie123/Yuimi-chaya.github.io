@@ -31,7 +31,7 @@ test("recommendations are playable in the room on touchscreens", () => {
 });
 test("retired cards stay out of recommendations and the active gallery", () => {
   for (const id of retiredIds) assert.ok(!games.some((game) => game.id === id));
-  assert.equal(new Set(games.map((game) => game.group)).size, 5);
+  assert.equal(new Set(games.map((game) => game.group)).size, 4);
   for (const id of picks)
     assert.ok(games.find((game) => game.id === id && "tag" in game));
 });

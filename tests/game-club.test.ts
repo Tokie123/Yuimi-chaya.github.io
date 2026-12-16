@@ -45,23 +45,22 @@ test("recent foreground time survives browser reload and bad records are discard
   assert.equal(aggregate(state, games).opened, 1);
 });
 test("a draw respects all selected constraints", () => {
-  const result = candidates(
-    games,
-    { flandre: {} },
-    new Set(["可触屏", "三分钟内", "没玩过"]),
+  assert.deepEqual(
+    candidates(games, {}, new Set(["可触屏", "三分钟内"])).map((g) => g.id),
+    ["flandre"],
   );
   assert.deepEqual(
-    result.map((g) => g.id),
-    ["animedle"],
-  );
-  assert.ok(
-    result.every(
-      (g) =>
-        g.id !== "flandre" &&
-        g.input === "触屏" &&
-        /^(\d+ 秒|[1-3] 分钟)$/.test(g.duration),
+    candidates(games, { flandre: {} }, new Set(["可触屏", "没玩过"])).map(
+      (g) => g.id,
     ),
+    ["2048"],
   );
+  const result = candidates(games, { flandre: {} }, new Set(["没玩过"]));
+  assert.deepEqual(
+    result.map((g) => g.id).sort(),
+    ["2048", "fire", "trust"],
+  );
+  assert.ok(result.every((g) => g.id !== "flandre"));
   assert.deepEqual(
     candidates(
       result,
@@ -70,9 +69,6 @@ test("a draw respects all selected constraints", () => {
     ),
     [],
   );
-  const rest = candidates(games, { flandre: {} }, new Set(["没玩过"]));
-  assert.ok(rest.some((g) => g.id === "2048"));
-  assert.ok(rest.every((g) => g.id !== "flandre"));
 });
 test("achievements are permanent and the top title requires all other medals", () => {
   const j = readJournal(null, games);
@@ -83,8 +79,8 @@ test("achievements are permanent and the top title requires all other medals", (
   const time = new Date(2026, 5, 2, 21).getTime();
   for (const g of games) j.history[g.id] = { at: time, ms: 100 };
   Object.assign(j, { best: { bell: 8, pair: 7, echo: 4 }, awards: 3 });
-  assert.equal(achievements(j, games, 9).at(-1)?.unlocked, false);
-  assert.ok(achievements(j, games, 10).every((b) => b.unlocked));
+  assert.equal(achievements(j, games, games.length - 1).at(-1)?.unlocked, false);
+  assert.ok(achievements(j, games, games.length).every((b) => b.unlocked));
   j.medals = ["水晶收藏家"];
   assert.equal(achievements(j, games, 0).at(-1)?.unlocked, true);
 });

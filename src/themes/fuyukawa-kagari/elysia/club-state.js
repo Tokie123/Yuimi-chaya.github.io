@@ -106,7 +106,7 @@ export function achievements(state, games, count) {
       Object.keys(state.history).length > 0,
     ],
     ["弦音回响", "花音节拍命中 8 拍", state.best.bell >= 8],
-    ["水晶收藏家", "收藏 10 款游戏", count >= 10],
+    ["水晶收藏家", `收藏全部 ${games.length} 款游戏`, games.length > 0 && count >= games.length],
     [
       "星夜漫游",
       "夜间 20 点至 6 点进入游戏",
@@ -117,7 +117,7 @@ export function achievements(state, games, count) {
     ],
     [
       "蝴蝶效应",
-      "打开过全部六类游戏",
+      "打开过全部类型游戏",
       stats.categories === new Set(games.map((g) => g.group)).size,
     ],
     ["心有灵犀", "完成花笺配对", state.best.pair > 0],

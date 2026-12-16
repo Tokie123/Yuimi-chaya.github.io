@@ -20,23 +20,13 @@ export const retiredIds = [
   "bird",
   "h1",
   "candy",
+  "animedle",
+  "ztype",
+  "net",
+  "bridge",
+  "solo",
 ];
 export const games = [
-  {
-    id: "animedle",
-    name: "看图猜番",
-    group: "推理",
-    duration: "3 分钟",
-    level: "入门",
-    input: "触屏",
-    tag: "每日猜番",
-    desc: "从局部封面猜出番名，或用分类提示排除答案。每日题之外还能无限练习。",
-    author: "AnimeConsensus",
-    repo: "",
-    url: "https://animeconsensus.com/zh-CN/animedle",
-    colors: ["#3c478d", "#9989dd", "#ffbc92"],
-    external: false,
-  },
   {
     id: "flandre",
     name: "东方芙一把",
@@ -95,62 +85,6 @@ export const games = [
     colors: ["#b2506a", "#ef9882", "#ffe8a5"],
     external: false,
   },
-  {
-    id: "net",
-    name: "连通星网",
-    group: "益智",
-    duration: "5 分钟",
-    level: "进阶",
-    input: "鼠标",
-    desc: "旋转线路，让每一个端点都接通中央的电源。",
-    author: "Simon Tatham",
-    repo: "",
-    url: "https://www.chiark.greenend.org.uk/~sgtatham/puzzles/js/net.html",
-    colors: ["#193c79", "#246594", "#5bcac3"],
-    external: false,
-  },
-  {
-    id: "ztype",
-    name: "ZType",
-    group: "街机",
-    duration: "3 分钟",
-    level: "进阶",
-    input: "键盘",
-    desc: "在单词落下前准确敲出字母，守住自己的星空。",
-    author: "PhobosLab",
-    repo: "",
-    url: "https://zty.pe/",
-    colors: ["#111633", "#433870", "#a2569d"],
-    external: false,
-  },
-  {
-    id: "bridge",
-    name: "岛屿架桥",
-    group: "益智",
-    duration: "5 分钟",
-    level: "进阶",
-    input: "鼠标",
-    desc: "根据数字搭桥，让所有岛屿连在一起，桥梁不能交叉。",
-    author: "Simon Tatham",
-    repo: "",
-    url: "https://www.chiark.greenend.org.uk/~sgtatham/puzzles/js/bridges.html",
-    colors: ["#10658c", "#37b0ad", "#ffe49c"],
-    external: false,
-  },
-  {
-    id: "solo",
-    name: "数独",
-    group: "益智",
-    duration: "10 分钟",
-    level: "进阶",
-    input: "鼠标",
-    desc: "填好每行、每列和每宫，数字不能重复。",
-    author: "Simon Tatham",
-    repo: "",
-    url: "https://www.chiark.greenend.org.uk/~sgtatham/puzzles/js/solo.html",
-    colors: ["#77527a", "#b88597", "#f6cda0"],
-    external: false,
-  },
 ] as const satisfies readonly {
   id: string;
   name: string;
@@ -168,8 +102,4 @@ export const games = [
 }[];
 
 export type Game = (typeof games)[number];
-export const picks = [
-  "flandre",
-  "animedle",
-  "2048",
-] as const satisfies readonly Game["id"][];
+export const picks = ["flandre", "2048"] as const satisfies readonly Game["id"][];
