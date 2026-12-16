@@ -1085,6 +1085,13 @@ body.night {
   transform: rotate(45deg);
   background: var(--accent);
 }
+body.navigating .progress {
+  width: max(72%, var(--prog, 0%)) !important;
+  transition: width 1.1s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+body.navigating {
+  cursor: progress;
+}
 #inside {
   width: var(--frame);
   min-height: 76vh;

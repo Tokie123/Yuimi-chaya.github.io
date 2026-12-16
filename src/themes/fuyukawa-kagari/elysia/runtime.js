@@ -1830,3 +1830,51 @@ document.addEventListener("astro:after-swap", () => {
   if (!home.hidden) requestAnimationFrame(() => fitBox(sprite));
 });
 document.addEventListener("astro:page-load", update);
+
+// Internal-link failsafe: Astro's ClientRouter intercepts same-origin links and
+// swaps pages via fetch. When that request fails or hangs (flaky mobile
+// networks, in-app webviews), the tap would otherwise look dead, so show an
+// immediate progress cue and fall back to a regular full-page load.
+let navFailsafeTimer = 0,
+  navFailsafeHref = "";
+function clearNavFailsafe() {
+  clearTimeout(navFailsafeTimer);
+  navFailsafeTimer = 0;
+  navFailsafeHref = "";
+  document.body.classList.remove("navigating");
+}
+document.addEventListener("click", (e) => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+    return;
+  const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+  if (!a || a.hasAttribute("download") || a.hasAttribute("data-astro-reload"))
+    return;
+  if (a.target && a.target !== "_self") return;
+  let url;
+  try {
+    url = new URL(a.getAttribute("href"), location.href);
+  } catch {
+    return;
+  }
+  if (
+    url.origin !== location.origin ||
+    url.protocol !== "http:" && url.protocol !== "https:"
+  )
+    return;
+  if (
+    url.pathname === location.pathname &&
+    url.search === location.search
+  )
+    return;
+  clearTimeout(navFailsafeTimer);
+  navFailsafeHref = url.href;
+  document.body.classList.add("navigating");
+  navFailsafeTimer = setTimeout(() => {
+    const href = navFailsafeHref;
+    clearNavFailsafe();
+    if (href) location.assign(href);
+  }, 3500);
+});
+document.addEventListener("astro:after-swap", clearNavFailsafe);
+document.addEventListener("astro:page-load", clearNavFailsafe);
+addEventListener("pageshow", clearNavFailsafe);
