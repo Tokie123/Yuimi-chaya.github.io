@@ -47,17 +47,19 @@ test("recent foreground time survives browser reload and bad records are discard
 test("a draw respects all selected constraints", () => {
   const result = candidates(
     games,
-    { kano: {} },
-    new Set(["可触屏", "三分钟内", "没玩过", "轻松入门"]),
+    { flandre: {} },
+    new Set(["可触屏", "三分钟内", "没玩过"]),
   );
-  assert.ok(result.some((g) => g.id === "tower"));
+  assert.deepEqual(
+    result.map((g) => g.id),
+    ["animedle"],
+  );
   assert.ok(
     result.every(
       (g) =>
-        g.id !== "kano" &&
+        g.id !== "flandre" &&
         g.input === "触屏" &&
-        g.level === "入门" &&
-        parseInt(g.duration) <= 3,
+        /^(\d+ 秒|[1-3] 分钟)$/.test(g.duration),
     ),
   );
   assert.deepEqual(
@@ -68,6 +70,9 @@ test("a draw respects all selected constraints", () => {
     ),
     [],
   );
+  const rest = candidates(games, { flandre: {} }, new Set(["没玩过"]));
+  assert.ok(rest.some((g) => g.id === "2048"));
+  assert.ok(rest.every((g) => g.id !== "flandre"));
 });
 test("achievements are permanent and the top title requires all other medals", () => {
   const j = readJournal(null, games);

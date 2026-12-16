@@ -486,7 +486,7 @@ $("#utilities").insertAdjacentHTML(
 <input type="range" aria-label="播放进度" min="0" max="1000" step="1" value="0" id="seek"><div class="dur"><span id="elapsed"></span><span id="duration"></span></div>
 <div class="transport"><button aria-label="上一首" onclick="stepSong(-1)">${sym("prev")}</button><button id="play" aria-label="播放或暂停">${sym("play")}</button><button aria-label="下一首" onclick="stepSong(1)">${sym("next")}</button></div>
 <div class="vol">音量 <input type="range" aria-label="音量" id="vol" min="0" max="100" value="50"><button id="loop">顺序播放</button></div><div id="playlist">${tracks.map((t, i) => `<button onclick="changeTrack(${i},true)"><em>${pad(i + 1)}</em>${esc(t.title)}</button>`).join("")}</div></div>
-<div class="panel" id="clock" hidden><div class="nowblock"><span data-date></span><strong data-clock></strong><small data-zone></small></div><div id="month"></div><div class="timeline"></div><button class="weather" onclick="weather()">查询天气 · 手动选择城市</button></div>
+<div class="panel" id="clock" hidden><div class="nowblock"><span data-date></span><strong data-clock></strong><small data-zone></small></div><div id="month"></div><div class="timeline"></div><button class="weather" onclick="weather()">查询本地天气 · 自动定位</button></div>
 <div class="panel" id="mail" hidden></div><div class="panel" id="settings" hidden></div></aside>
 <div id="buddy" hidden><div class="bubble" role="status" hidden></div><button id="sprite" aria-label="星铃，说句话" title="星铃 · 点击对话，拖动移位"></button></div>
 <nav id="context" class="glass" hidden></nav><div id="toast" role="status" hidden></div>
@@ -944,66 +944,232 @@ function calendar(step = 0) {
       },
     ).join("")}</div>`;
 }
+const wxNames = {
+  0: "晴",
+  1: "大致晴朗",
+  2: "少云",
+  3: "阴",
+  45: "雾",
+  48: "霜雾",
+  51: "毛毛雨",
+  53: "毛毛雨",
+  55: "毛毛雨",
+  56: "冻毛毛雨",
+  57: "冻毛毛雨",
+  61: "小雨",
+  63: "中雨",
+  65: "大雨",
+  66: "冻雨",
+  67: "冻雨",
+  71: "小雪",
+  73: "中雪",
+  75: "大雪",
+  77: "米雪",
+  80: "阵雨",
+  81: "阵雨",
+  82: "强阵雨",
+  85: "阵雪",
+  86: "强阵雪",
+  95: "雷雨",
+  96: "雷雨夹冰雹",
+  99: "雷雨夹冰雹",
+};
+const WX_KEY = "PDHBZ-Q6QAT-W7NXN-VIUTJ-PPEUV-C5F3P";
+const wxEsc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+let wxSeq = 0;
+function wxJsonp(url, timeout = 4500) {
+  return new Promise((resolve, reject) => {
+    const name = "wxIp_" + Date.now() + "_" + Math.random().toString(16).slice(2);
+    const s = document.createElement("script");
+    const timer = setTimeout(() => finish(new Error("timeout")), timeout);
+    function finish(err, data) {
+      clearTimeout(timer);
+      delete window[name];
+      s.remove();
+      err ? reject(err) : resolve(data);
+    }
+    window[name] = (data) => finish(null, data);
+    s.onerror = () => finish(new Error("network"));
+    s.src = url + "&callback=" + name;
+    document.head.appendChild(s);
+  });
+}
+async function wxIpLocation() {
+  try {
+    const data = await wxJsonp(
+      "https://apis.map.qq.com/ws/location/v1/ip?key=" + WX_KEY + "&output=jsonp",
+    );
+    const result = data?.result,
+      loc = result?.location,
+      ad = result?.ad_info || {};
+    if (Number(data?.status) !== 0 || !loc) throw new Error("ip");
+    const parts = [ad.province, ad.city, ad.district].filter(
+      (v, i, a) => v && a.indexOf(v) === i,
+    );
+    return {
+      city: ad.city || ad.province || ad.nation || "当前位置",
+      place: parts.join(" ") || ad.nation || "当前位置",
+      latitude: Number(loc.lat),
+      longitude: Number(loc.lng),
+    };
+  } catch {}
+  const res = await fetch("https://ipwho.is/?lang=zh-CN", {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) throw new Error("ip");
+  const data = await res.json();
+  if (!data?.success) throw new Error("ip");
+  const city = data.city || data.region || data.country || "当前位置";
+  return {
+    city,
+    place:
+      [data.region, data.city]
+        .filter((v, i, a) => v && a.indexOf(v) === i)
+        .join(" ") || city,
+    latitude: Number(data.latitude),
+    longitude: Number(data.longitude),
+  };
+}
+async function wxForecast(lat, lon) {
+  const u = new URL("https://api.open-meteo.com/v1/forecast");
+  u.searchParams.set("latitude", lat);
+  u.searchParams.set("longitude", lon);
+  u.searchParams.set(
+    "current",
+    "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
+  );
+  u.searchParams.set("daily", "temperature_2m_max,temperature_2m_min");
+  u.searchParams.set("timezone", "auto");
+  u.searchParams.set("forecast_days", "1");
+  const res = await fetch(u, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error("weather");
+  return res.json();
+}
+function wxUpdateButtons(label) {
+  $$(".weather").forEach((b) => (b.textContent = label));
+}
+function wxStatus(html) {
+  const box = $("[data-wx]");
+  if (box) box.innerHTML = html;
+}
+function wxRender(loc, data, source) {
+  const cur = data?.current || {},
+    day = data?.daily || {};
+  const temp = Number(cur.temperature_2m);
+  if (!Number.isFinite(temp)) throw new Error("weather");
+  const text = wxNames[cur.weather_code] || "天气",
+    t = Math.round(temp),
+    feels = Number(cur.apparent_temperature),
+    humid = Number(cur.relative_humidity_2m),
+    wind = Number(cur.wind_speed_10m),
+    hi = Math.round(Number((day.temperature_2m_max || [])[0])),
+    lo = Math.round(Number((day.temperature_2m_min || [])[0]));
+  const meta = [
+    Number.isFinite(feels) ? "体感 " + Math.round(feels) + "°" : "",
+    Number.isFinite(humid) ? "湿度 " + Math.round(humid) + "%" : "",
+    Number.isFinite(wind) ? "风速 " + Math.round(wind) + " km/h" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const range =
+    Number.isFinite(hi) && Number.isFinite(lo)
+      ? "今日 " + lo + "° ~ " + hi + "°"
+      : "";
+  wxStatus(
+    '<div class="wx-now"><strong>' +
+      t +
+      "°</strong><span>" +
+      wxEsc(text) +
+      "</span></div>" +
+      '<p class="wx-place">' +
+      wxEsc(loc.place) +
+      "<small>" +
+      wxEsc(source) +
+      "</small></p>" +
+      (meta ? '<p class="wx-meta">' + wxEsc(meta) + "</p>" : "") +
+      (range ? '<p class="wx-meta">' + wxEsc(range) + "</p>" : ""),
+  );
+  const label = loc.city + " · " + t + "°C " + text;
+  wxUpdateButtons(label);
+  set("wx-cache", JSON.stringify({ label, at: Date.now() }));
+}
 async function weather() {
+  const seq = ++wxSeq;
   info(
     "天气手记",
-    '选择城市后从 Open-Meteo 查询当前气温。<br><br><select id="city">' +
-      [
-        "上海",
-        "北京",
-        "广州",
-        "深圳",
-        "杭州",
-        "成都",
-        "武汉",
-        "南京",
-        "重庆",
-        "西安",
-        "长沙",
-        "香港",
-        "东京",
-      ]
-        .map((n, i) => '<option value="' + i + '">' + n + "</option>")
-        .join("") +
-      '</select>　<button class="pill" onclick="loadWeather()">查询</button><span id="temp"></span>',
+    '<div class="wx" data-wx><p class="wx-status">正在根据当前网络定位…</p></div>' +
+      '<div class="wx-tools"><input id="wxCity" type="search" placeholder="搜索其他城市，如 成都" aria-label="城市名" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();searchWeather()}" /><button class="pill" type="button" onclick="searchWeather()">查询</button></div>' +
+      '<p class="wx-note">默认按当前 IP 自动定位；天气数据来自 Open-Meteo。</p>',
   );
-}
-async function loadWeather() {
-  let s = $("#city"),
-    i = +s.value,
-    n = s.selectedOptions[0].textContent,
-    [lat, lon] = [
-      [31.23, 121.47],
-      [39.9, 116.4],
-      [23.13, 113.26],
-      [22.54, 114.06],
-      [30.27, 120.15],
-      [30.57, 104.07],
-      [30.59, 114.3],
-      [32.06, 118.8],
-      [29.56, 106.55],
-      [34.34, 108.94],
-      [28.23, 112.94],
-      [22.32, 114.17],
-      [35.68, 139.69],
-    ][i];
-  let label = $("#temp");
-  label.textContent = "　查询中…";
   try {
-    let r = await fetch(
-      "https://api.open-meteo.com/v1/forecast?latitude=" +
-        lat +
-        "&longitude=" +
-        lon +
-        "&current=temperature_2m",
-      { signal: AbortSignal.timeout(7000) },
-    );
-    let t = n + "　" + (await r.json()).current.temperature_2m + " °C";
-    label.textContent = "　" + t;
-    $$(".weather").forEach((b) => (b.textContent = t + " ↗"));
+    const loc = await wxIpLocation();
+    const data = await wxForecast(loc.latitude, loc.longitude);
+    if (seq !== wxSeq) return;
+    wxRender(loc, data, "IP 自动定位");
   } catch {
-    label.textContent = "　暂时无法联网";
+    if (seq !== wxSeq) return;
+    wxStatus(
+      '<p class="wx-status">没能定位到当前网络，可以在下面手动搜索城市，或稍后重试。</p>',
+    );
   }
+}
+async function searchWeather() {
+  const input = $("#wxCity");
+  const q = (input?.value || "").trim();
+  if (!q) {
+    input?.focus();
+    return;
+  }
+  const seq = ++wxSeq;
+  wxStatus('<p class="wx-status">正在查找「' + wxEsc(q) + "」…</p>");
+  try {
+    const res = await fetch(
+      "https://geocoding-api.open-meteo.com/v1/search?name=" +
+        encodeURIComponent(q) +
+        "&count=1&language=zh&format=json",
+      { signal: AbortSignal.timeout(6000) },
+    );
+    if (!res.ok) throw new Error("geo");
+    const hit = (await res.json())?.results?.[0];
+    if (!hit) throw new Error("notfound");
+    const data = await wxForecast(hit.latitude, hit.longitude);
+    if (seq !== wxSeq) return;
+    const place =
+      [hit.admin1, hit.name, hit.country]
+        .filter((v, i, a) => v && a.indexOf(v) === i)
+        .join(" ") || hit.name;
+    wxRender({ city: hit.name, place }, data, "手动查询");
+  } catch (e) {
+    if (seq !== wxSeq) return;
+    wxStatus(
+      '<p class="wx-status">' +
+        (e?.message === "notfound"
+          ? "没有找到这个城市，换个写法试试。"
+          : "暂时查不到天气，稍后再试。") +
+        "</p>",
+    );
+  }
+}
+let wxPrewarmed = false;
+async function wxPrewarm() {
+  if (wxPrewarmed) return;
+  wxPrewarmed = true;
+  try {
+    const cached = JSON.parse(get("wx-cache", "") || "null");
+    if (cached?.label && Date.now() - Number(cached.at || 0) < 30 * 60 * 1000) {
+      wxUpdateButtons(cached.label);
+      return;
+    }
+  } catch {}
+  try {
+    const loc = await wxIpLocation();
+    const data = await wxForecast(loc.latitude, loc.longitude);
+    wxRender(loc, data, "IP 自动定位");
+  } catch {}
 }
 
 $(".tools").append($(".pocket"));
@@ -1094,7 +1260,7 @@ $("#rain").innerHTML = Array.from(
 ).join("");
 $("#journal").insertAdjacentHTML(
   "beforebegin",
-  `<section class="signal"><div class="tagfield">${rainTags.map((x, i) => `<span style="left:${(i * 23) % 96}%;--speed:${10 + (i % 8)}s;--wait:-${i * 3.71}s">${esc(x)}</span>`).join("")}</div><div class="signal-inner"><div><div class="kicker">${icon("flower")} Letters from today</div><h2>哇，你终于回来了～</h2><p>喜欢的故事、偶然的灵感，还有今天想分享的小事。</p></div><div class="nowblock glass"><span data-date></span><button data-clock onclick="panel('clock')"></button><button class="weather" onclick="weather()">查询天气 · 选择城市</button></div></div></section>`,
+  `<section class="signal"><div class="tagfield">${rainTags.map((x, i) => `<span style="left:${(i * 23) % 96}%;--speed:${10 + (i % 8)}s;--wait:-${i * 3.71}s">${esc(x)}</span>`).join("")}</div><div class="signal-inner"><div><div class="kicker">${icon("flower")} Letters from today</div><h2>哇，你终于回来了～</h2><p>喜欢的故事、偶然的灵感，还有今天想分享的小事。</p></div><div class="nowblock glass"><span data-date></span><button data-clock onclick="panel('clock')"></button><button class="weather" onclick="weather()">查询本地天气 · 自动定位</button></div></div></section>`,
 );
 const ch = $("#chapters"),
   rail = $(".chapters"),
@@ -1802,9 +1968,9 @@ Object.assign(window, {
   dismiss,
   changeTrack,
   weather,
+  searchWeather,
   calendar,
   letter,
-  loadWeather,
   toggle,
   contextMenu,
   slide,
@@ -1878,3 +2044,4 @@ document.addEventListener("click", (e) => {
 document.addEventListener("astro:after-swap", clearNavFailsafe);
 document.addEventListener("astro:page-load", clearNavFailsafe);
 addEventListener("pageshow", clearNavFailsafe);
+setTimeout(() => void wxPrewarm(), 1800);

@@ -2287,6 +2287,61 @@ body.navigating {
   font: inherit;
   padding: 5px;
 }
+.wx {
+  margin-top: 14px;
+}
+.wx-now {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.wx-now strong {
+  font: 48px/1.15 Georgia;
+  color: var(--rose);
+}
+.wx-now span {
+  font-size: 18px;
+}
+.wx-place {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.wx-place small {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--rose);
+}
+.wx-meta {
+  margin: 4px 0 0 !important;
+  font-size: 12px;
+  opacity: 0.78;
+}
+.wx-status {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--rose);
+}
+.wx-tools {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.wx-tools input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+}
+.wx-note {
+  margin-top: 10px !important;
+  font-size: 11px;
+  opacity: 0.65;
+}
 .letter {
   border: 1px solid var(--rim);
   border-radius: 18px;
