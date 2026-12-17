@@ -28,6 +28,7 @@ export const retiredIds = [
   "hextris",
   "tower",
   "pacman",
+  "adx",
 ];
 export const games = [
   {
@@ -102,21 +103,6 @@ export const games = [
     repo: "https://github.com/VickScarlet/lifeRestart",
     url: "https://lyrain.cn/arcade/liferestart/",
     colors: ["#3f3566", "#b06a9a", "#ffd9a8"],
-    external: false,
-  },
-  {
-    id: "adx",
-    name: "舞萌模拟器 ADX",
-    group: "音乐",
-    duration: "1 分钟",
-    level: "进阶",
-    input: "触屏",
-    tag: "八键音游",
-    desc: "环形八键触屏音游：点按、长按、沿箭头滑动，内置原创合成曲与三级难度谱面，可导入或下载 JSON 谱面。",
-    author: "Lyrain Lab",
-    repo: "https://github.com/Tokie123/Yuimi-chaya.github.io",
-    url: "https://lyrain.cn/arcade/adx/",
-    colors: ["#1d0f45", "#5a1c7c", "#ff6fb5"],
     external: false,
   },
 ] as const satisfies readonly {

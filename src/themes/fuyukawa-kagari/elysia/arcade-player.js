@@ -192,7 +192,7 @@ function mount(root) {
     const iframe = document.createElement("iframe");
     iframe.title = active.name;
     iframe.referrerPolicy = "no-referrer";
-    iframe.sandbox = "allow-scripts allow-same-origin allow-pointer-lock allow-downloads";
+    iframe.sandbox = "allow-scripts allow-same-origin allow-pointer-lock";
     iframe.allow = "fullscreen; gamepad";
     iframe.src = active.url;
     iframe.addEventListener(
