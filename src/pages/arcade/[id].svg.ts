@@ -221,6 +221,27 @@ function picture(id: Game["id"]) {
           );
         })
       );
+    case "liferestart": {
+      return `${dot(200, 94, 70, "#fff3d466")}${dot(200, 94, 60, "#fff7e2")}
+  <g class="pop">
+    <path d="M143 94A57 57 0 0 1 234 51" fill="none" stroke="${pink}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M240 44L247 61L229 59Z" fill="${pink}"/>
+    <path d="M257 94A57 57 0 0 1 166 137" fill="none" stroke="${yellow}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M160 144L153 127L171 129Z" fill="${yellow}"/>
+  </g>
+  <g class="float">
+    <circle cx="200" cy="95" r="35" fill="#ffe1c2" stroke="#e8a273" stroke-width="3"/>
+    <path d="M184 68Q200 50 214 66Q203 62 198 73" fill="#8a5a44"/>
+    ${dot(187, 93, 4.4, "#4a3038") + dot(213, 93, 4.4, "#4a3038")}
+    ${dot(176, 104, 6, "#ff9db0") + dot(224, 104, 6, "#ff9db0")}
+    <path d="M193 109Q200 116 207 109" fill="none" stroke="#a04a52" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+  <g class="float">
+    ${box(146, 164, 108, 27, "#fff8ea", 13.5) + box(146, 164, 108, 27, "none", 13.5).replace("<rect", `<rect stroke="${pink}" stroke-width="3"`)}
+    ${text(200, 183, "立即重开", 16, "#d94a70")}
+  </g>
+  ${group(92, 62, text(0, 0, "✦", 20, white)) + group(318, 76, text(0, 0, "✦", 24, "#ffe08a")) + group(300, 150, text(0, 0, "✧", 17, white))}`;
+    }
     case "trust":
       return `${[0, 1].map((i) => group(i ? 248 : 152, 105, box(-37, 21, 74, 58, i ? dark : "#cd485a", 17) + dot(0, -7, 40, white) + dot(-13, -5, 4, dark) + dot(13, -5, 4, dark) + (i ? box(-52, -40, 104, 9, dark) + box(-34, -69, 68, 33, dark) : box(-45, -44, 90, 16, "#de3842", 8) + dot(0, -47, 29, "#de3842")))).join("")}<g class="float">${text(200, 63, "♥", 33, "#fff8cc")}</g>`;
     case "net":
