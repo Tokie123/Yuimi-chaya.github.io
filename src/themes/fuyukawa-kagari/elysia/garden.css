@@ -14,7 +14,7 @@
   content: "";
   position: absolute;
   inset: 0 0 0 26%;
-  background: url("/elysia/A-card.webp") 78% 35% / cover;
+  background: url("/elysia/A-card.webp?v=2") 78% 35% / cover;
   mask-image: linear-gradient(90deg, transparent, #000 68%);
   z-index: -1;
 }

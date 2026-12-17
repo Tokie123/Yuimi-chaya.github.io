@@ -73,9 +73,10 @@ const memories = [
             <div>
               <img
                 loading="lazy"
+                decoding="async"
                 src={kagariAsset(
                   "about/" + (i === 1 ? "xp-" : "") + n.key + ".webp",
-                )}
+                ) + "?v=2"}
                 alt=""
               />
               <h3>{n.title}</h3>
@@ -107,7 +108,7 @@ const memories = [
             <>
               <img
                 loading="lazy"
-                src={"/elysia/" + key + "-card.webp"}
+                src={"/elysia/" + key + "-card.webp?v=2"}
                 alt={cn}
               />
               <figcaption>

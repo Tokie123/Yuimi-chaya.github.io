@@ -26,6 +26,26 @@ const recent = (await getPublishedPosts()).slice(0, 3);
       content="width=device-width,initial-scale=1"
     />
     <meta name="theme-color" content="#fff7fb" /><title>{title}</title>
+    {
+      isHome && (
+        <>
+          <link
+            rel="preload"
+            as="image"
+            href="/elysia/A-mobile.webp?v=2"
+            media="(max-width: 760px), (max-aspect-ratio: 4/5)"
+            fetchpriority="high"
+          />
+          <link
+            rel="preload"
+            as="image"
+            href="/elysia/A.webp?v=2"
+            media="(min-width: 761px) and (min-aspect-ratio: 4/5)"
+            fetchpriority="high"
+          />
+        </>
+      )
+    }
     <link rel="canonical" href={canonical} /><link
       rel="alternate"
       type="application/rss+xml"
@@ -255,7 +275,9 @@ const recent = (await getPublishedPosts()).slice(0, 3);
                     <div class="image">
                       <img
                         loading="lazy"
-                        src={"/elysia/" + art + "-card.webp"}
+                        decoding="async"
+                        fetchpriority="low"
+                        src={"/elysia/" + art + "-card.webp?v=2"}
                         alt=""
                       />
                     </div>

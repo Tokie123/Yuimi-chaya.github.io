@@ -86,7 +86,7 @@ const posts = (await getPublishedPosts()).map((p) => {
               n.thumb?.startsWith("/entry-covers/") &&
               existsSync("public" + n.thumb)
                 ? n.thumb
-                : (n.cover ?? "/elysia/A-card.webp")
+                : (n.cover ?? "/elysia/A-card.webp?v=2")
             }
           />
           <>

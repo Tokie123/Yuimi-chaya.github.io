@@ -19,7 +19,7 @@ const smoothstep = (v) => {
   return p * p * (3 - 2 * p);
 };
 const images = Object.fromEntries(
-  data.map(([id, , key]) => [key, "/elysia/" + id + "-card.webp"]),
+  data.map(([id, , key]) => [key, "/elysia/" + id + "-card.webp?v=2"]),
 );
 const $ = (s) => document.querySelector(s),
   icon = (n) => '<svg aria-hidden="true"><use href="#' + n + '"/></svg>';
@@ -75,7 +75,7 @@ function select(i) {
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
   $(".wall").style.backgroundImage =
-    "url(/elysia/" + id + (mobile.matches ? "-mobile" : "") + ".webp)";
+    "url(/elysia/" + id + (mobile.matches ? "-mobile" : "") + ".webp?v=2)";
   $(".art-title").innerHTML =
     "<span>0" + (i + 1) + "  /  05</span>" + id + " · " + name + "  ↗";
   applyMode();

@@ -3667,11 +3667,11 @@ main:focus {
   outline: none;
 }
 body[data-v="A"] .wall {
-  background-image: url("/elysia/A.webp");
+  background-image: url("/elysia/A.webp?v=2");
 }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   body[data-v="A"] .wall {
-    background-image: url("/elysia/A-mobile.webp");
+    background-image: url("/elysia/A-mobile.webp?v=2");
   }
 }
 .leaf .image img {
