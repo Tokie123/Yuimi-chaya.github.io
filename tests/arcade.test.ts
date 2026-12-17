@@ -28,6 +28,11 @@ test("recommendations are playable in the room on touchscreens", () => {
   const classic = games.find((g) => g.id === "2048");
   assert.equal(classic?.external, false);
   assert.equal(classic?.url, "https://lyrain.cn/arcade/2048/");
+  const adx = games.find((g) => g.id === "adx");
+  assert.equal(adx?.external, false);
+  assert.equal(adx?.input, "触屏");
+  assert.equal(adx?.group, "音乐");
+  assert.equal(adx?.url, "https://lyrain.cn/arcade/adx/");
 });
 test("retired cards stay out of recommendations and the active gallery", () => {
   for (const id of retiredIds) assert.ok(!games.some((game) => game.id === id));
