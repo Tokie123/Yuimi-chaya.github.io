@@ -5,8 +5,10 @@ import { site } from "@/lib/site";
 import { kagariAssets } from "../assets";
 import { getPublishedPosts } from "@/core/content/blog";
 import Social from "./Social.astro";
+import NearImage from "./NearImage.astro";
 import { wallpapers, chapters } from "./theme";
-import "./theme.css";
+import themeCss from "./theme.css?inline";
+import themeHref from "./theme.css?url";
 const {
   title = site.title,
   description = site.description,
@@ -28,24 +30,27 @@ const recent = (await getPublishedPosts()).slice(0, 3);
     <meta name="theme-color" content="#fff7fb" /><title>{title}</title>
     {
       isHome && (
-        <>
-          <link
-            rel="preload"
-            as="image"
-            href="/elysia/A-mobile.webp?v=2"
-            media="(max-width: 760px), (max-aspect-ratio: 4/5)"
-            fetchpriority="high"
-          />
-          <link
-            rel="preload"
-            as="image"
-            href="/elysia/A.webp?v=2"
-            media="(min-width: 761px) and (min-aspect-ratio: 4/5)"
-            fetchpriority="high"
-          />
-        </>
+        <script is:inline define:vars={{ ids: wallpapers.map(([id]) => id) }}>
+          // Resolve the saved choice before CSS can request the default as well.
+          let id = ids[0];
+          try {
+            const n = Number(localStorage.getItem("lyrain-ely3-wall"));
+            if (Number.isInteger(n) && ids[n]) id = ids[n];
+          } catch {}
+          const portrait = matchMedia("(max-width:760px),(max-aspect-ratio:4/5)").matches;
+          const src = "/elysia/" + id + (portrait ? "-mobile" : "") + ".webp?v=2";
+          document.documentElement.style.setProperty("--initial-wall", "url(" + src + ")");
+          const preload = document.createElement("link");
+          preload.rel = "preload";
+          preload.as = "image";
+          preload.href = src;
+          preload.fetchPriority = "high";
+          document.head.append(preload);
+        </script>
       )
     }
+    <slot name="preload" />
+    <noscript><style is:inline>img[data-near] { display: none !important }</style></noscript>
     <link rel="canonical" href={canonical} /><link
       rel="alternate"
       type="application/rss+xml"
@@ -63,6 +68,11 @@ const recent = (await getPublishedPosts()).slice(0, 3);
       article={article}
     />
     <ClientRouter />
+    {
+      isHome
+        ? <style is:inline data-home-theme set:html={themeCss} />
+        : <link rel="stylesheet" href={themeHref} />
+    }
   </head>
   <body
     data-fuyukawa
@@ -243,6 +253,8 @@ const recent = (await getPublishedPosts()).slice(0, 3);
                 <img
                   class="avatar"
                   src={kagariAssets.profile}
+                  loading="lazy"
+                  decoding="async"
                   alt="Lyrain"
                 /><div>
                   <div class="idname">
@@ -273,10 +285,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
                 <a class="leaf glass" href={path}>
                   <>
                     <div class="image">
-                      <img
-                        loading="lazy"
-                        decoding="async"
-                        fetchpriority="low"
+                      <NearImage
                         src={"/elysia/" + art + "-card.webp?v=2"}
                         alt=""
                       />

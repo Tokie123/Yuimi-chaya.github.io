@@ -147,10 +147,8 @@ const pagefindIntegration = () => ({
 export default defineConfig({
   site: "https://lyrain.cn",
   output: "static",
-  prefetch: {
-    prefetchAll: false,
-    defaultStrategy: "tap"
-  },
+  // No route opts into Astro prefetch. Avoid a second module discovery round trip.
+  prefetch: false,
   integrations: [
     expressiveCode(expressiveCodeOptions),
     sitemap({

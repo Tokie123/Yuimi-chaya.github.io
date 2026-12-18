@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"img"> & { src: string; alt: string };
+const { src, ...attrs } = Astro.props;
+---
+
+<img
+  {...attrs}
+  data-near={src}
+  decoding="async"
+  fetchpriority="low"
+  src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+/>
+<noscript><img {...attrs} src={src} loading="lazy" decoding="async" /></noscript>

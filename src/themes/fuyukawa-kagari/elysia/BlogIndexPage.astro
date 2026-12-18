@@ -1,6 +1,7 @@
 ---
 import Layout from "./Layout.astro";
 import Heading from "./Heading.astro";
+import NearImage from "./NearImage.astro";
 import { getPublishedPosts } from "@/core/content/blog";
 import { existsSync } from "node:fs";
 import { categoryLabel } from "@/lib/site";
@@ -76,12 +77,10 @@ const posts = (await getPublishedPosts()).map((p) => {
             <b>{n.date.slice(-2)}</b>
             {n.date.slice(0, 7)}
           </div>
-          <img
-            loading="lazy"
+          <NearImage
             alt=""
             width="110"
             height="143"
-            decoding="async"
             src={
               n.thumb?.startsWith("/entry-covers/") &&
               existsSync("public" + n.thumb)

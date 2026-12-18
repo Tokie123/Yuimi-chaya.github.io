@@ -148,9 +148,9 @@ function start() {
     let b = document.createElement("button");
     b.title = id + " · " + title;
     b.setAttribute("aria-label", b.title);
-    b.style.backgroundImage = "url(" + "/elysia/" + id + "-thumb.webp" + ")";
-    b.style.backgroundPosition =
-      ["82%", "88%", "50%", "32%", "60%"][i] + " center";
+    b.style.backgroundImage = "url(/elysia/picker.webp)";
+    b.style.backgroundSize = data.length * 100 + "% 100%";
+    b.style.backgroundPosition = (100 * i) / Math.max(1, data.length - 1) + "% center";
     b.onclick = () => select(i);
     $(".picker").append(b);
   });
@@ -201,6 +201,32 @@ function fontsize(d) {
   body.style.setProperty("--reading", size + "px");
 }
 import { mountGarden } from "./garden-mode.js";
+// Native lazy loading can fetch the entire archive on slow mobile connections.
+// Rebind after an Astro swap, including the persisted (sometimes hidden) home.
+function revealImage(img) {
+  if (!img.dataset.near) return;
+  img.src = img.dataset.near;
+  delete img.dataset.near;
+}
+let nearImages;
+function watchImages() {
+  nearImages?.disconnect();
+  const images = $$("img[data-near]", home.hidden ? inside : home);
+  if (!images.length) return;
+  if (!("IntersectionObserver" in window)) return images.forEach(revealImage);
+  const onNear = (entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      revealImage(entry.target);
+    }
+  };
+  // Keep home cards just below the fold out of the initial mobile request queue.
+  nearImages = new IntersectionObserver(onNear, {
+    rootMargin: home.hidden ? "240px 0px" : "64px 0px",
+  });
+  for (const img of images) nearImages.observe(img);
+}
 function route() {
   let path = location.pathname.replace(/\/+$/, "") + "/";
   home.hidden = path !== "/";
@@ -235,6 +261,7 @@ function route() {
   if ($("#garden")) mountGarden($("#garden"));
   if ($("#entries")) mountArchive();
   if ($("#shelves")) mountProfile();
+  watchImages();
   checkDaily();
   sync();
 }
@@ -1278,6 +1305,7 @@ function showCard(open) {
   else profile(open);
 }
 function slide(d) {
+  loadRail();
   let end = rail.scrollWidth - rail.clientWidth;
   let pos = clamp(Math.round((rail.scrollLeft / Math.max(1, end)) * 3 + d) / 3);
   if (wide())
@@ -1295,11 +1323,16 @@ function countRail() {
   $("#railnum").textContent = pad(x + 1) + " / 04";
   $$(".leaf").forEach((el, i) => el.classList.toggle("focus", x === i));
 }
+function loadRail() {
+  $$(".leaf img[data-near]", rail).forEach(revealImage);
+}
+rail.addEventListener("touchstart", loadRail, { passive: true, once: true });
 rail.onscroll = countRail;
 $$('a[href="#chapters"]').forEach(
   (a) =>
     (a.onclick = (e) => {
       e.preventDefault();
+      loadRail();
       scrollToY(ch.offsetTop);
     }),
 );
@@ -2045,4 +2078,12 @@ document.addEventListener("click", (e) => {
 document.addEventListener("astro:after-swap", clearNavFailsafe);
 document.addEventListener("astro:page-load", clearNavFailsafe);
 addEventListener("pageshow", clearNavFailsafe);
-setTimeout(() => void wxPrewarm(), 1800);
+// A cold visit should not trigger third-party location and weather requests.
+if ("IntersectionObserver" in window) {
+  const weatherVisible = new IntersectionObserver((entries, observer) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    observer.disconnect();
+    void wxPrewarm();
+  });
+  $$(".weather").forEach((button) => weatherVisible.observe(button));
+}

@@ -11,6 +11,7 @@ const fileBudgets = [
   ["Fuyukawa Works HTML", "projects/index.html", 198_000],
   ["Fuyukawa About HTML", "about/index.html", 149_000],
   ["Fuyukawa Home HTML", "index.html", 100_000],
+  ["Wallpaper picker strip", "elysia/picker.webp", 10_000],
 ];
 
 const stylesheetBudgets = [
@@ -18,7 +19,7 @@ const stylesheetBudgets = [
   ["Fuyukawa Games CSS", "games/index.html", 240_000],
   ["Fuyukawa Works CSS", "projects/index.html", 255_000],
   ["Fuyukawa About CSS", "about/index.html", 260_000],
-  ["Fuyukawa Home CSS", "index.html", 116_000]
+  ["Fuyukawa Home CSS", "index.html", 65_000]
 ];
 
 
@@ -45,9 +46,14 @@ for (const [label, relativePath, limit] of stylesheetBudgets) {
     const stylesheetPaths = [...html.matchAll(/href="\/_astro\/([^"?]+\.css)(?:\?[^\"]*)?"/g)]
       .map((match) => match[1]);
     const uniquePaths = [...new Set(stylesheetPaths)];
-    if (uniquePaths.length === 0) throw new Error("no stylesheets found");
+    const inline = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
+      .reduce((total, [, css]) => total + Buffer.byteLength(css), 0);
+    if (relativePath === "index.html") {
+      if (!/<style data-home-theme>[^<]*\.hero\{/.test(html)) throw new Error("missing inline home theme");
+      if (uniquePaths.length) throw new Error("unexpected blocking stylesheet on home");
+    } else if (uniquePaths.length === 0) throw new Error("no stylesheets found");
     const sizes = await Promise.all(uniquePaths.map((name) => stat(new URL(name, astroDir))));
-    recordBudget(label, sizes.reduce((total, details) => total + details.size, 0), limit);
+    recordBudget(label, sizes.reduce((total, details) => total + details.size, inline), limit);
   } catch (error) {
     failures.push(`${label} could not be measured: ${error.message}`);
   }

@@ -32,12 +32,14 @@ const sections = {
   about: ["05", "Dear reader", "关于这里的我", "很高兴，在这里遇见你。", "A"],
 };
 const [num, en, title, line, id] = sections[kind as keyof typeof sections];
+const cover = "/elysia/" + id + "-card.webp?v=2";
 ---
 
+<link rel="preload" as="image" href={cover} fetchpriority="high" />
 <section class:list={["folio", kind]}>
   <div
     class="paint"
-    style={{ backgroundImage: "url(/elysia/" + id + "-card.webp?v=2)" }}
+    style={{ backgroundImage: "url(" + cover + ")" }}
   >
   </div>
   <div class="inscription">
