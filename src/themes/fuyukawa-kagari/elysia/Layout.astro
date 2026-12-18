@@ -15,7 +15,7 @@ const {
   article,
 } = Astro.props;
 const path = Astro.url.pathname;
-const canonical = new URL(path, Astro.site ?? Astro.url);
+const canonical = new URL(path === "/404/" ? "/404.html" : path, Astro.site ?? Astro.url);
 const isHome = path === "/";
 const recent = (await getPublishedPosts()).slice(0, 3);
 ---
@@ -25,7 +25,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
   <head>
     <meta charset="UTF-8" /><meta
       name="viewport"
-      content="width=device-width,initial-scale=1"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#fff7fb" /><title>{title}</title>
     {
@@ -34,7 +34,10 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           // Resolve the saved choice before CSS can request the default as well.
           let id = ids[0];
           try {
-            const n = Number(localStorage.getItem("lyrain-ely3-wall"));
+            const hour = new Date().getHours();
+            const n = localStorage.getItem("lyrain-ely3-cycle") === "1"
+              ? (hour < 6 || hour >= 19 ? 1 : hour < 11 ? 0 : hour < 17 ? 3 : 4)
+              : Number(localStorage.getItem("lyrain-ely3-wall"));
             if (Number.isInteger(n) && ids[n]) id = ids[n];
           } catch {}
           const portrait = matchMedia("(max-width:760px),(max-aspect-ratio:4/5)").matches;
@@ -197,6 +200,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           }
         </nav>
         <div class="tools">
+          <button class="glass seek-lab" aria-label="全站搜索与足迹" aria-keyshortcuts="Control+k Meta+k"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>搜索</span></button>
           <button class="glass notice"
             ><svg><use href="#envelope"></use></svg><span>今日公告</span
             ></button
@@ -364,6 +368,18 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           onclick="this.parentElement.close()"
           ><svg><use href="#close"></use></svg></button
         ><h2></h2><p></p>
+      </dialog>
+      <dialog id="finder" aria-label="花庭检索">
+        <form class="find-head" role="search">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input autofocus autocomplete="off" type="search" placeholder="搜索文章、游戏、网站或指令" aria-label="全站搜索" />
+          <button type="button" aria-label="关闭搜索"><svg><use href="#close"/></svg></button>
+        </form>
+        <div class="find-tabs">
+          {["探索","收藏","足迹","花笺"].map(label => <button>{label}</button>)}
+        </div>
+        <div class="find-status" role="status"></div>
+        <div class="find-results"></div>
       </dialog>
     </div>
     <main id="page-content" tabindex="-1">

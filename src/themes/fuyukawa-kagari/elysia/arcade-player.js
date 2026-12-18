@@ -327,6 +327,13 @@ function mount(root) {
       about.showModal();
     });
   }
+  const requested = byId(new URLSearchParams(location.search).get("play"));
+  if (requested && !requested.external) {
+    const clean = new URL(location.href);
+    clean.searchParams.delete("play");
+    history.replaceState(history.state, "", clean);
+    start(null, requested);
+  }
   return () => {
     club.dispose();
     events.abort();

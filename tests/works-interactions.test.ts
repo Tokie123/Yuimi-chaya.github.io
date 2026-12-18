@@ -118,9 +118,8 @@ function fuyukawaFixture(search = "", mobile = false) {
   const chapterLabels = [
     ["all", "全部条目", "ALL ENTRIES"],
     ["blog", "站点手记", "SITE JOURNAL"],
-    ["astrbot", "机器人便签", "BOT NOTES"],
-    ["codex", "工具夹层", "TOOLING"],
-    ["notes", "经验页", "FIELD NOTES"]
+    ["tooling", "工具夹层", "TOOLING"],
+    ["frontend", "页面实验", "FRONTEND"]
   ];
   const buttons = root.map("[data-works-chapter]", chapterLabels.map(([key, label, english], index) => {
     const button = new Node({ worksChapter: key });
@@ -130,7 +129,7 @@ function fuyukawaFixture(search = "", mobile = false) {
     return button;
   }));
   const entries = root.map("[data-project-chapter]", projectEntries.map((project) => {
-    const chapter = ["guide", "web"].includes(project.line) ? "notes" : project.line;
+    const chapter = project.line;
     const entry = new Node({ projectChapter: chapter });
     entry.map("summary", [new Node()]);
     const [details] = entry.map("details", [new Node()]);
@@ -154,8 +153,8 @@ function fuyukawaFixture(search = "", mobile = false) {
 
 test("Fuyukawa chapters update rows, cover, caption, count and accessible state together", () => {
   const { root, buttons, entries, photos, caption, note, ribbon, total, empty } = fuyukawaFixture();
-  assert.equal(total.textContent, "7");
-  const counts = [7, 1, 1, 2, 3];
+  assert.equal(total.textContent, String(projectEntries.length));
+  const counts = buttons.map(b => projectEntries.filter(p => b.dataset.worksChapter === "all" || p.line === b.dataset.worksChapter).length);
   for (let index = 0; index < buttons.length; index++) {
     root.dispatch("click", buttons[index].querySelector("strong")!);
     const key = buttons[index].dataset.worksChapter;
@@ -163,7 +162,7 @@ test("Fuyukawa chapters update rows, cover, caption, count and accessible state 
     assert.equal(total.textContent, String(counts[index]));
     assert.equal(root.dataset.chapter, key);
     assert.equal(photos.filter((photo) => photo.classes.has("is-current")).length, 1);
-    assert.equal(photos.find((photo) => photo.classes.has("is-current"))?.dataset.photo, key === "all" ? "notes" : key);
+    assert.equal(photos.find((photo) => photo.classes.has("is-current"))?.dataset.photo, key === "all" ? "blog" : key);
     assert.equal(caption.textContent, `${String(index).padStart(2, "0")} / ${buttons[index].querySelector("strong")!.textContent}`);
     assert.equal(ribbon.textContent, buttons[index].querySelector("small")!.textContent);
     assert.ok(note.textContent.length > 10);
@@ -176,9 +175,9 @@ test("Fuyukawa chapters update rows, cover, caption, count and accessible state 
 });
 
 test("Fuyukawa direct links, repeated page loads and leaving the page remain bounded", () => {
-  const fixture = fuyukawaFixture("?chapter=codex");
+  const fixture = fuyukawaFixture("?chapter=tooling");
   assert.equal(fixture.total.textContent, "2");
-  assert.equal(fixture.root.dataset.chapter, "codex");
+  assert.equal(fixture.root.dataset.chapter, "tooling");
   for (let index = 0; index < 4; index++) fixture.document.dispatch("astro:page-load");
   assert.equal(fixture.root.listeners.get("click")?.size, 1);
   fixture.document.dispatch("astro:before-swap");
@@ -188,7 +187,7 @@ test("Fuyukawa direct links, repeated page loads and leaving the page remain bou
   assert.equal(fixture.root.listeners.get("click")?.size, 1);
   assert.equal(fixture.total.textContent, "2");
   const invalid = fuyukawaFixture("?chapter=missing");
-  assert.equal(invalid.total.textContent, "7");
+  assert.equal(invalid.total.textContent, String(projectEntries.length));
   assert.equal(invalid.root.dataset.chapter, "all");
 });
 
@@ -225,12 +224,12 @@ test("pages reset on filtering and preserve the first item across responsive res
   assert.equal(fixture.range.textContent, `1–2 / ${total}`);
   fixture.root.dispatch("click", fixture.next);
   fixture.root.dispatch("click", fixture.next);
-  assert.equal(fixture.range.textContent, `5–6 / ${total}`);
+  assert.equal(fixture.range.textContent, `5–${Math.min(total, 6)} / ${total}`);
   fixture.compact.matches = false;
   fixture.compact.dispatch("change");
   assert.equal(fixture.range.textContent, `5–${total} / ${total}`);
   fixture.root.dispatch("click", fixture.buttons[1]);
-  assert.equal(fixture.range.textContent, "1–1 / 1");
+  assert.equal(fixture.range.textContent, "1–2 / 2");
   assert.equal(fixture.pager.hidden, true);
   fixture.root.dispatch("click", fixture.buttons[0]);
   assert.equal(fixture.range.textContent, `1–4 / ${total}`);

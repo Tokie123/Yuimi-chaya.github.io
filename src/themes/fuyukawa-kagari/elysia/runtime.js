@@ -1,3 +1,4 @@
+import { phase, rememberVisit, visitDay, readList } from "./journal.js";
 import { termIndex } from "./terms.js";
 import { wallpapers as data, tracks, tags as rainTags, epochs } from "./theme";
 import { noticeContent as noticeData } from "../data/noticeContent";
@@ -24,6 +25,7 @@ const images = Object.fromEntries(
 const $ = (s) => document.querySelector(s),
   icon = (n) => '<svg aria-hidden="true"><use href="#' + n + '"/></svg>';
 const mobile = matchMedia("(max-width:760px),(max-aspect-ratio:4/5)");
+let cycle = false;
 let index = 0,
   scheme = "day",
   shown = false;
@@ -54,24 +56,26 @@ function sourceInfo() {
   );
 }
 function applyMode() {
-  const night =
+  const night = cycle ? body.dataset.phase === "night" :
     scheme === "night" || (scheme === "system" && systemNight.matches);
   document.body.classList.toggle("night", night);
   $(".mode").innerHTML = icon(night ? "sun" : "moon");
   $(".mode").setAttribute("aria-pressed", String(night));
   $("#follow-system")?.setAttribute(
     "aria-pressed",
-    String(scheme === "system"),
+    String(!cycle && scheme === "system"),
   );
 }
 function changeMode(value) {
+  setCycle(false);
   scheme = value;
   set("scheme", scheme);
   applyMode();
 }
-function select(i) {
+function select(i, manual = false) {
+  if (manual && cycle) { cycle = false; set("cycle", 0); refreshSky(); }
   index = i;
-  set("wall", i);
+  if (manual) set("wall", i);
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
   $(".wall").style.backgroundImage =
@@ -151,7 +155,7 @@ function start() {
     b.style.backgroundImage = "url(/elysia/picker.webp)";
     b.style.backgroundSize = data.length * 100 + "% 100%";
     b.style.backgroundPosition = (100 * i) / Math.max(1, data.length - 1) + "% center";
-    b.onclick = () => select(i);
+    b.onclick = () => select(i, true);
     $(".picker").append(b);
   });
   $(".mode").onclick = () =>
@@ -167,16 +171,17 @@ function start() {
       e.metaKey ||
       e.ctrlKey ||
       active ||
-      $("dialog").open ||
+      $("dialog[open]") ||
       $("#home").hidden ||
       e.target.closest("input,textarea,select,[contenteditable=true]")
     )
       return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft")
-      select((index + (e.key === "ArrowRight" ? 1 : 4)) % 5);
+      select((index + (e.key === "ArrowRight" ? 1 : 4)) % 5, true);
     if (e.key === "Escape" && shown) showCard(false);
   });
-  const saved = Number(get("wall", 0));
+  const saved = cycle ? phase().index : Number(get("wall", 0));
+  refreshSky();
   select(Number.isInteger(saved) && data[saved] ? saved : 0);
   profile(false);
 }
@@ -300,12 +305,14 @@ function mountReader() {
     save = $("#save-post"),
     resume = $("#resume-post");
   const article = $(".prose");
+  const url = location.pathname;
+  const logReading = () => rememberVisit("reads", url, progress());
   let saved = get(key, "") !== "",
     previous = Number(get(key, 0));
   const render = () => {
     save.textContent = saved ? "★ 已收藏" : "☆ 收藏";
     save.setAttribute("aria-pressed", saved);
-    resume.hidden = !saved || !(previous > 0 && previous < 100);
+    resume.hidden = !(previous > 0 && previous < 100);
     resume.textContent = "接着读 · " + previous + "%";
   };
   const distance = () => Math.max(1, article.offsetHeight - innerHeight + 155);
@@ -331,10 +338,14 @@ function mountReader() {
         145 +
         (distance() * previous) / 100,
     );
+  const lastRead = readList("reads").find(row => row?.id === url);
+  if (!saved) previous = Number(lastRead?.progress) || 0;
+  rememberVisit("reads", url, lastRead?.progress || 0);
   const signal = new AbortController();
   let timer;
   function remember() {
     clearTimeout(timer);
+    if (article.isConnected && progress() > 0) logReading();
     if (!saved || !article.isConnected || !get(key, "")) return;
     const value = progress();
     if (value > 0) set(key, value);
@@ -477,6 +488,7 @@ function mountArchive() {
 }
 
 const systemNight = matchMedia("(prefers-color-scheme: dark)");
+cycle = get("cycle", "0") === "1";
 scheme = get("scheme", "day");
 systemNight.addEventListener("change", applyMode);
 start();
@@ -584,7 +596,7 @@ document.addEventListener("pointerdown", (e) => {
     dismiss();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.defaultPrevented || e.isComposing || $("dialog").open) return;
+  if (e.defaultPrevented || e.isComposing || $("dialog[open]")) return;
   if (e.key === "Escape") {
     if (active) dismiss();
     else if (body.classList.contains("focus-read")) $("#focus-read")?.click();
@@ -836,7 +848,11 @@ $("#chimes").onclick = () => {
   changeTrack(i, true);
 };
 
-audio.onplay = audio.onpause = setplay;
+audio.onpause = setplay;
+audio.onplay = () => {
+  setplay();
+  if (track < officialCount) rememberVisit("songs", String(track));
+};
 audio.ontimeupdate = progress;
 audio.onloadedmetadata = progress;
 audio.onended = () =>
@@ -1226,7 +1242,8 @@ function toggle(k) {
 }
 function settings() {
   $("#settings").innerHTML =
-    `<button id="follow-system" class="option" aria-pressed="${scheme === "system"}">明暗跟随系统<i></i></button>` +
+    `<button id="follow-system" class="option" aria-pressed="${!cycle && scheme === "system"}">明暗跟随系统<i></i></button>` +
+    '<button id="sun-cycle" class="option" aria-pressed="' + cycle + '">随时间切换壁纸与明暗<i></i></button>' +
     prefs
       .map(
         ([k, t]) =>
@@ -1234,9 +1251,10 @@ function settings() {
       )
       .join("") +
     '<div class="extra"><button class="pill" onclick="summon()">说句话</button><button class="pill" onclick="contextMenu(24,95)">快捷菜单</button></div><p>离开时正在播放，开启续播后轻触页面可继续试听。看板娘只在首页出现。</p>';
+  $("#sun-cycle").onclick = () => { setCycle(!cycle); settings(); };
   $("#follow-system").onclick = () =>
     changeMode(
-      scheme !== "system" ? "system" : systemNight.matches ? "night" : "day",
+      cycle || scheme !== "system" ? "system" : systemNight.matches ? "night" : "day",
     );
 }
 function copyText(t) {
@@ -1337,6 +1355,7 @@ $$('a[href="#chapters"]').forEach(
     }),
 );
 $("#top").onclick = () => scrollToY(0);
+let lastY = 0;
 let pending = false;
 function sync() {
   pending = false;
@@ -1346,6 +1365,8 @@ function sync() {
     );
   body.style.setProperty("--prog", 100 * frac + "%");
   header.classList.toggle("scrolled", y > 45);
+  if (Math.abs(y - lastY) > 1 || y < 90) body.classList.toggle("travel", y > 90 && y > lastY && !active);
+  lastY = y;
   body.classList.toggle("lower", y > innerHeight * 0.66);
   $("#top").hidden = y < 640;
   if (!home.hidden) {
@@ -2024,6 +2045,7 @@ document.addEventListener("astro:after-swap", () => {
   inside = $("#inside");
   route();
   apply();
+  refreshSky();
   select(index);
   setplay();
   watchFloat();
@@ -2087,3 +2109,152 @@ if ("IntersectionObserver" in window) {
   });
   $$(".weather").forEach((button) => weatherVisible.observe(button));
 }
+
+function refreshSky() {
+  const current = phase();
+  body.dataset.phase = cycle ? current.name : "manual";
+  if (cycle && index !== current.index) select(current.index);
+  const today = new Date();
+  body.classList.toggle("anniversary", today.getMonth() === 10 && today.getDate() === 11);
+}
+function setCycle(on) {
+  if (on === cycle) return;
+  if (on) set("wall", index);
+  cycle = on;
+  set("cycle", on ? 1 : 0);
+  if (!on && get("wall", "") !== "") {
+    const saved = Number(get("wall", 0));
+    if (Number.isInteger(saved) && data[saved]) select(saved);
+  }
+  refreshSky();
+  applyMode();
+}
+function onReturn() {
+  if (document.hidden) return;
+  visitDay();
+  refreshSky();
+}
+onReturn();
+setInterval(onReturn, 60000);
+document.addEventListener("visibilitychange", onReturn);
+
+const finder = $("#finder");
+let launchFinder;
+async function openFinder() {
+  if ($("dialog[open]") && !finder.open) return;
+  dismiss();
+  const button = $(".seek-lab");
+  if (button.hasAttribute("aria-busy")) return;
+  button.setAttribute("aria-busy", "true");
+  try {
+    if (!launchFinder) {
+      const { mountFinder } = await import("./finder.js");
+      launchFinder = mountFinder(finder, {
+        "播放 / 暂停音乐": togglePlay,
+        "下一首": () => stepSong(1),
+        "切换明暗模式": () => $(".mode").click(),
+        "随时间切换壁纸与明暗": () => {
+          setCycle(!cycle);
+          toast(cycle ? "昼夜已开启" : "已恢复手动模式");
+        },
+        "今日公告": () => panel("mail"),
+        "音乐盒": () => panel("music"),
+        "时间表与天气": () => panel("clock"),
+        "界面设置": () => panel("settings"),
+      }, tracks.slice(0, officialCount));
+    }
+    launchFinder();
+  } catch {
+    toast("搜索加载失败，请刷新后重试");
+  } finally { button.removeAttribute("aria-busy"); }
+}
+$(".seek-lab").onclick = openFinder;
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    if (finder.open) finder.close();
+    else void openFinder();
+  }
+});
+
+const flowerPages = ["/blog/", "/games/", "/nav/", "/projects/"];
+const bloom = document.createElement("button");
+bloom.className = "bloom";
+$("footer").prepend(bloom);
+function paintBloom() {
+  const collection = readList("flowers");
+  const unlocked = flowerPages.every(page => collection.includes(page));
+  body.classList.toggle("aurora", unlocked && get("aurora", "1") === "1");
+  bloom.hidden = !unlocked && !flowerPages.includes(location.pathname);
+  bloom.textContent = unlocked ? (body.classList.contains("aurora") ? "✧ 收起极光" : "✧ 点亮极光")
+    : (collection.includes(location.pathname) ? "✧ 已拾取" : "✧ 拾取水晶花") + " · " + collection.length + " / 4";
+}
+bloom.onclick = () => {
+  const found = readList("flowers");
+  if (flowerPages.every(p => found.includes(p))) {
+    set("aurora", body.classList.contains("aurora") ? "0" : "1");
+  } else if (!found.includes(location.pathname)) {
+    set("flowers", JSON.stringify([...found, location.pathname]));
+    if (!readList("flowers").includes(location.pathname)) return toast("浏览器未允许保存");
+    toast(found.length === 3 ? "集齐四朵花，极光已点亮" : "收下这朵花吧，下一朵藏在别的页脚。");
+  } else void openFinder();
+  paintBloom();
+};
+paintBloom();
+document.addEventListener("astro:after-swap", paintBloom);
+let taps = 0, lastTap = 0, sequence = "";
+function surprise() {
+  toast("愿每一个明天，都有花为你盛开。");
+  if (!quiet()) {
+    for (let i=0;i<16;i++) {
+      const petal = document.createElement("i");
+      petal.className = "petal-gift";
+      petal.textContent = "✧";
+      body.append(petal);
+      const a = i * Math.PI / 8;
+      petal.animate([{opacity:1},{opacity:0, transform:"translate("+Math.cos(a)*36+"vmin,"+Math.sin(a)*36+"vmin) rotate(150deg)"}], {duration:1100,easing:"ease-out"}).onfinish = () => petal.remove();
+    }
+  }
+}
+$(".brand").addEventListener("click", e => {
+  if (home.hidden || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  taps = Date.now() - lastTap < 850 ? taps + 1 : 1;
+  lastTap = Date.now();
+  if (taps === 5) surprise();
+});
+document.addEventListener("keydown", e => {
+  if (home.hidden || e.target.closest("input,textarea,dialog,[contenteditable]") || e.repeat || e.ctrlKey || e.metaKey) return;
+  sequence = (sequence + ({ArrowUp:"U",ArrowDown:"D",ArrowLeft:"L",ArrowRight:"R",b:"B",a:"A"}[e.key] || "?")).slice(-10);
+  if (sequence === "UUDDLRLRBA") surprise();
+});
+if (!home.hidden && new Date().getHours() < 6) toast("夜深了，读完这篇就休息吧。");
+if (body.classList.contains("anniversary")) toast("11 月 11 日，生日快乐，爱莉希雅！");
+
+document.addEventListener("error", e => {
+  const img = e.target;
+  if (img instanceof HTMLImageElement && img.matches(".entry img,.leaf img,.shelf img,#moments img") && !img.dataset.failed) {
+    img.dataset.failed = "true";
+    img.src = "/elysia/A-thumb.webp";
+  }
+}, true);
+document.addEventListener("click", e => {
+  const target = e.target.closest("button,.cta");
+  if (target && !quiet() && !target.closest(".arc-room,[data-field]"))
+    target.animate([{scale:".96"},{scale:"1"}], {duration:170,easing:"ease-out"});
+});
+function swipeClose(element, close) {
+  let start;
+  element.addEventListener("touchstart", e => {
+    start = !element.scrollTop && e.touches.length === 1 &&
+      !e.target.closest("input,select,.find-results,.garden-choices") ? e.touches[0] : null;
+  }, { passive:true });
+  element.addEventListener("touchend", e => {
+    const end = e.changedTouches[0];
+    if (start && end.clientY - start.clientY > 85 && Math.abs(end.clientX - start.clientX) < 50) close();
+    start = null;
+  });
+}
+swipeClose(finder, () => finder.close());
+swipeClose($("#drawer"), dismiss);
+swipeClose($("dialog"), () => $("dialog").close());

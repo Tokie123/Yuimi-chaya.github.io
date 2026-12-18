@@ -1,31 +1,31 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { projectEntries } from "../src/core/data/projects.ts";
+import { projectEntries, projectTechLines } from "../src/core/data/projects.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const exists = (path: string) => existsSync(new URL(`../${path}`, import.meta.url));
 const page = read("src/themes/fuyukawa-kagari/pages/ProjectsPage.astro");
 const styles = read("src/themes/fuyukawa-kagari/styles/works.css");
 
-test("Fuyukawa Works groups all projects into four photographed chapters", () => {
-  const groups = [...page.matchAll(/key: "(blog|astrbot|codex|notes)"/g)].map((match) => match[1]);
-  assert.deepEqual(groups, ["blog", "astrbot", "codex", "notes"]);
-  for (const index of [1, 2, 3, 4]) {
+test("Fuyukawa Works groups all projects into the current photographed chapters", () => {
+  const groups = [...page.matchAll(/key: "([a-z]+)"/g)].map((match) => match[1]).filter(key => key !== "all");
+  assert.deepEqual(groups, projectTechLines.map(line => line.key));
+  for (const index of [1, 3, 4]) {
     const path = `public/themes/fuyukawa-kagari/assets/works-index/work-0${index}.webp`;
     assert.ok(exists(path), path);
     assert.match(page, new RegExp(`/works-index/work-0${index}\\.webp`));
   }
   for (const project of projectEntries) {
-    assert.match(project.href, /^https:\/\/github\.com\/Yuimi-chaya\//);
+    assert.match(project.href, /^https:\/\/github\.com\/Tokie123\//);
   }
-  assert.equal(projectEntries.length, 7);
+  assert.deepEqual(new Set(projectEntries.map(p => p.line)), new Set(groups));
 });
 
 test("Fuyukawa chapters filter entries and swap the active photograph", () => {
   assert.match(page, /data-works-chapter=\{group\.key\}/);
   assert.match(page, /entry\.hidden = !matches/);
-  assert.match(page, /photo\.dataset\.photo === \(key === "all" \? "notes" : key\)/);
+  assert.match(page, /photo\.dataset\.photo === \(key === "all" \? "blog" : key\)/);
   assert.match(page, /if \(total\) total\.textContent = String\(shown\)/);
   assert.match(page, /root\.dataset\.worksBound === "true"/);
   assert.match(page, /const preset = new URLSearchParams\(window\.location\.search\)\.get\("chapter"\)/);

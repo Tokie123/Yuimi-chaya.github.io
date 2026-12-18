@@ -151,7 +151,7 @@ export function mountClub(root, { on, favorites, open }) {
     announce(save());
   }
   const lines = [
-    "想打歌还是猜番？拿不定主意就抽一款吧。",
+    "想打歌还是合数字？拿不定主意就抽一款吧。",
     "花笺配对时，试试先记住四个角。",
     "喜欢的游戏点颗心，下次一眼就能找到。",
     "节拍的秘密？光圈和花心重合时就按下去♪",

@@ -42,7 +42,7 @@ for (const chapter of chapters) {
 const projects = projectEntries.map((project, index) => ({
   ...project,
   no: String(index + 1).padStart(2, "0"),
-  chapter: chapterForLine[project.line] ?? "notes"
+  chapter: chapterForLine[project.line] ?? "blog"
 }));
 
 const groups = [
@@ -87,10 +87,10 @@ const groups = [
               alt=""
               width="720"
               height="1017"
-              loading={group.key === "notes" ? "eager" : "lazy"}
+              loading={group.key === "blog" ? "eager" : "lazy"}
               decoding="async"
               data-photo={group.key}
-              class:list={{ "is-current": group.key === "notes" }}
+              class:list={{ "is-current": group.key === "blog" }}
             />
           ))}
         </div>
@@ -231,9 +231,8 @@ const groups = [
       const chapterNotes: Record<string, string> = {
         all: "从第一页开始翻，也可以直接跳到想看的章节。",
         blog: "站点不是一次做完的，更多是每次想改一点时留下的痕迹。",
-        astrbot: "机器人的问题，很多时候要回到“它到底听到了什么”去找。",
-        codex: "工具做得好不好，看它出问题时能不能干净地退回去。",
-        notes: "写下来不是总结，是让下一次的自己少绕一圈。"
+        tooling: "工具做得好不好，看它出问题时能不能干净地退回去。",
+        frontend: "写下来不是总结，是让下一次的自己少绕一圈。"
       };
 
       const apply = (key: string, targetPage = 0) => {
@@ -259,7 +258,7 @@ const groups = [
         });
 
         photos.forEach((photo) => {
-          photo.classList.toggle("is-current", photo.dataset.photo === (key === "all" ? "notes" : key));
+          photo.classList.toggle("is-current", photo.dataset.photo === (key === "all" ? "blog" : key));
         });
         if (caption) caption.textContent = `${data.id} / ${data.label}`;
         if (note) note.textContent = chapterNotes[key] ?? chapterNotes.all;
