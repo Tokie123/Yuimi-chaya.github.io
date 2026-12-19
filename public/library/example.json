@@ -1,0 +1,7 @@
+{
+ "name":"花庭示例",
+ "items":[
+  {"kind":"book","title":"一页晴空","author":"示例","parts":[{"title":"第一章","blocks":["夜风把纸页翻到这里。",{"image":"https://lyrain.cn/library/letter.webp","caption":"灯室"}]},{"title":"第二章","url":"https://lyrain.cn/library/xy/0.txt"}]},
+  {"kind":"anime","title":"示例番剧（请替换地址）","year":"2026","parts":[{"title":"第1集","url":"https://example.org/video.m3u8"}]}
+ ]
+}

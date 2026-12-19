@@ -155,6 +155,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
               d="M7 6H17Q20 6 21 12Q24 23 17 17L15 15H9L7 17Q0 23 3 12Q4 6 7 6M6 11H10M8 9V13M15 12H15.5M17 10H17.5"
             ></path></symbol
           >
+          <symbol id="书影" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></symbol>
           <symbol id="作品" viewBox="0 0 24 24"
             ><path d="M12 2L22 8L12 14L2 8ZM2 12L12 18L22 12M2 16L12 22L22 16"
             ></path></symbol
@@ -203,10 +204,12 @@ const recent = (await getPublishedPosts()).slice(0, 3);
             [
               ...site.nav.slice(0, 2),
               { href: "/nav/", label: "导航" },
+              { href: "/library/", label: "书影" },
               ...site.nav.slice(2),
             ].map((n) => (
               <a
                 href={n.href}
+                data-astro-reload={n.href === "/library/" ? "" : undefined}
                 class:list={{
                   active: n.href === "/" ? isHome : path.startsWith(n.href),
                 }}

@@ -1,0 +1,157 @@
+---
+import "../library/style.css";
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" /><meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" /><meta
+      name="theme-color"
+      content="#faf5f5"
+    />
+    <title>花庭书影 · Lyrain Lab</title><meta
+      name="description"
+      content="搜索动画番剧和小说，选择播放线路，阅读插图轻小说，收藏你喜欢的故事。"
+    />
+    <link rel="canonical" href="https://lyrain.cn/library/" />
+  </head>
+  <body>
+    <header>
+      <a href="/">‹　Lyrain Lab</a><button id="manage">⚙　管理源</button>
+    </header>
+    <main>
+      <section class="hero">
+        <small>LYRAIN　 /　 STORY GARDEN</small>
+        <h1>花庭书影</h1>
+        <div class="search">
+          <input
+            id="q"
+            type="search"
+            placeholder="在当前分类搜索作品或作者"
+            aria-label="在当前分类搜索作品或作者"
+          /><button id="find">搜索</button>
+        </div>
+      </section>
+      <div class="tools">
+        <nav>
+          <button data-tab="anime">番剧</button><button data-tab="book"
+            >小说</button
+          ><button data-tab="shelf">书架</button><button data-tab="recent"
+            >足迹</button>
+        </nav>
+        <div class="options">
+          <select id="source" aria-label="筛选来源"></select><select
+            id="sort"
+            aria-label="排序"
+            ><option value="">精选</option><option value="score"
+              >评分优先</option
+            ><option value="count">评价人数</option><option value="year"
+              >最新年份</option
+            ></select>
+        </div>
+      </div>
+      <div id="stats" role="status">正在打开书影馆…</div>
+      <div id="cards"></div>
+      <button id="more" hidden>再看一些 ↓</button>
+      <footer>
+        评分来自 <a href="https://bgm.tv/" target="_blank" rel="noreferrer"
+          >Bangumi</a
+        > · 目录为收录快照，外部媒体由来源站提供。书架和进度仅保存在此浏览器。
+      </footer>
+    </main>
+    <dialog id="sources">
+      <div class="row"><h2>管理源</h2><button data-close>关闭</button></div>
+      <p>勾选要搜索的内容源。外部源需要支持浏览器跨域访问。</p><div
+        id="providers"
+      >
+      </div>
+      <h3>添加书源或番剧源</h3>
+      <form id="subscribe">
+        <input
+          id="address"
+          type="url"
+          placeholder="https://…/catalog.json"
+          required
+          aria-label="订阅地址"
+        /><button class="accent">添加</button>
+      </form>
+      <label class="file"
+        >＋ 导入 JSON、TXT 或 EPUB<input
+          id="import"
+          type="file"
+          accept=".json,.txt,.epub"
+        /></label
+      >
+      <details>
+        <summary>源格式与示例</summary>
+        <p>
+          可订阅 HTTPS 图文目录、TXT、EPUB，或 MacCMS 动漫分类的 ac=detail
+          详情接口（仅导入返回页）。点击刷新可更新目录。番剧支持 HLS
+          和直链视频，小说支持纯文本章节和图文混排。相同标题与年份的条目会合并线路。仅导入可信且获准使用的内容，源文件不执行脚本。
+        </p>
+        <a href="/library/example.json" download>下载双类型示例</a><pre
+          id="example">
+        </pre>
+      </details>
+      <p id="notice" role="status"></p>
+    </dialog>
+    <dialog id="work">
+      <div class="bar">
+        <button data-close>‹ 返回</button><strong id="title"></strong><button
+          id="save">收藏</button>
+      </div>
+      <section id="detail">
+        <div id="credits"></div>
+        <div class="switch">
+          <label>来源<select id="route"></select></label><label
+            >目录<select id="chapter"></select></label>
+        </div>
+        <div id="view">
+          <div id="player" hidden></div><article hidden></article>
+        </div>
+        <div id="message" role="status"></div>
+        <div id="episodes"></div>
+      </section>
+      <div class="bar bottom">
+        <button id="prev">上一章</button><button id="settings"
+          >Aa　阅读设置</button
+        ><button id="top">目录 ↑</button><button id="next">下一章</button>
+      </div><progress value="0" max="1" aria-label="阅读进度"></progress>
+    </dialog>
+    <dialog id="prefs">
+      <div class="row"><h2>阅读设置</h2><button data-close>完成</button></div>
+      <div id="papers">
+        <button data-paper="rice">暖纸</button><button data-paper="green"
+          >青瓷</button
+        ><button data-paper="night">夜读</button>
+      </div>
+      <label>字号<input id="size" type="range" min="16" max="32" /></label>
+      <label>行距<input id="leading" type="range" min="16" max="27" /></label>
+      <label
+        >行宽<input
+          id="measure"
+          type="range"
+          min="480"
+          max="920"
+          step="20"
+        /></label
+      >
+      <label
+        >字体<select id="font"
+          ><option value="serif">宋体</option><option value="sans-serif"
+            >黑体</option
+          ></select
+        ></label>
+    </dialog>
+    <dialog id="zoom">
+      <button data-close>关闭</button><img alt="章节插图" />
+    </dialog>
+    <script>
+      import "../library/app.js";
+    </script>
+  </body>
+</html>

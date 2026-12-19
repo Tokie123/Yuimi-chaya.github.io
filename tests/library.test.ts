@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { splitText, validate } from "../src/library/sources.js";
+
+const catalog = (name: string) =>
+  JSON.parse(readFileSync("public/library/" + name + ".json", "utf8"));
+test("Text import keeps the chapter boundaries", () => {
+  const parts = splitText("第一章 晴空\r\n开篇\r\n第二章　夜读\n尾声之外");
+  assert.equal(parts.length, 2);
+  assert.equal(parts[1].blocks[0], "尾声之外");
+});
+test("Subscriptions resolve relative illustrations but reject script sources", () => {
+  const data = catalog("example");
+  const link = data.items[0].parts[0].blocks[1];
+  link.image = "./cover.jpg";
+  assert.equal(
+    validate(data, "https://example.org/feed/list.json").items[0].parts[0]
+      .blocks[1].image,
+    "https://example.org/feed/cover.jpg",
+  );
+  link.image = "javascript:alert(1)";
+  assert.throws(() => validate(data, "https://example.org/list.json"));
+});
+test("Anime catalog matches its route files and contains playable HTTPS links", () => {
+  const chunks = Array.from({ length: 96 }, (_, i) => catalog("routes-" + i));
+  for (const show of catalog("shows")) {
+    const routes = chunks[show.index % chunks.length][show.index];
+    assert.deepEqual(
+      routes.map(([name]: string[]) => name),
+      show.sources,
+    );
+    assert.equal(routes[0][1].length, show.size);
+    for (const [, episodes] of routes) {
+      assert.ok(episodes.length);
+      for (const [, address] of episodes)
+        assert.match(address, /^https:\/\/.+\.m3u8$/i);
+    }
+    if (show.score) assert.ok(show.id && show.count > 0 && show.score <= 10);
+  }
+});
+test("Built-in novel chapters and images are present", () => {
+  for (const book of catalog("books").items) {
+    const parts = book.volume
+      ? JSON.parse(readFileSync("public" + book.volume, "utf8"))
+      : book.parts;
+    assert.ok(parts.length);
+    for (const p of parts) {
+      if (p.url) assert.ok(readFileSync("public" + p.url, "utf8").trim());
+      else
+        for (const block of p.blocks) {
+          if (typeof block === "string") assert.ok(block.trim());
+          else assert.ok(readFileSync("public" + block.image).length);
+        }
+    }
+  }
+});
