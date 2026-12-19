@@ -1,4 +1,8 @@
 ---
+import { readFileSync } from "node:fs";
+const preview = readFileSync(
+  "src/themes/fuyukawa-kagari/elysia/realm-preview.webp",
+).toString("base64");
 const spots = [
   [
     "heart",
@@ -91,15 +95,21 @@ const spots = [
       >
     </header>
     <main aria-label="乐土地图，可拖动探索" tabindex="0">
-      <div class="world">
-        <img
-          src="/elysia/realm.webp"
-          width="1586"
-          height="992"
-          alt="湖心的粉色水晶与六座由拱桥相连的岛屿"
-          fetchpriority="high"
-          draggable="false"
-        />
+      <div
+        class="world"
+        style={`background: url(data:image/webp;base64,${preview}) center / 100% 100%`}
+      >
+        <picture>
+          <source srcset="/elysia/realm.avif" type="image/avif" />
+          <img
+            src="/elysia/realm.webp"
+            width="1586"
+            height="992"
+            alt="湖心的粉色水晶与六座由拱桥相连的岛屿"
+            fetchpriority="high"
+            draggable="false"
+          />
+        </picture>
         <div class="glints" aria-hidden="true">
           {
             Array.from({ length: 42 }, (_, i) => (
@@ -154,6 +164,14 @@ const spots = [
     </dialog>
     <script>
       import { profileIdentity } from "@/core/data/profile";
+      const art = document.querySelector("picture img") as HTMLImageElement;
+      const recoverArt = () => {
+        const source = document.querySelector("picture source");
+        if (source && art.currentSrc.endsWith(".avif")) source.remove();
+        else art.hidden = true;
+      };
+      art.addEventListener("error", recoverArt);
+      if (art.complete && !art.naturalWidth) recoverArt();
       const main = document.querySelector("main")!;
       const dialog = document.querySelector("dialog")!;
       const pins = Array.from(
@@ -488,7 +506,12 @@ const spots = [
   }
   .world:after {
     content: "";
-    background: radial-gradient(ellipse at 50% 43%, #49358449, #20115b9e 80%, #120f45bd);
+    background: radial-gradient(
+      ellipse at 50% 43%,
+      #49358449,
+      #20115b9e 80%,
+      #120f45bd
+    );
     opacity: 0;
     transition: opacity 0.7s;
   }
