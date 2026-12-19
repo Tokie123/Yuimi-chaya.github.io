@@ -78,8 +78,7 @@ function select(i, manual = false) {
   if (manual) set("wall", i);
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
-  $(".wall").style.backgroundImage =
-    "url(/elysia/" + id + (mobile.matches ? "-mobile" : "") + ".webp?v=2)";
+  $(".wall").style.backgroundImage = window.lyrainWall(id).css;
   $(".art-title").innerHTML =
     "<span>0" + (i + 1) + "  /  05</span>" + id + " · " + name + "  ↗";
   applyMode();
@@ -160,10 +159,8 @@ function start() {
   });
   $(".mode").onclick = () =>
     changeMode(document.body.classList.contains("night") ? "day" : "night");
-  mobile.addEventListener("change", () => {
-    select(index);
-    profile(shown);
-  });
+  matchMedia("(max-aspect-ratio:4/5)").addEventListener("change", () => select(index));
+  mobile.addEventListener("change", () => profile(shown));
   window.addEventListener("keydown", (e) => {
     if (
       e.defaultPrevented ||
