@@ -36,9 +36,15 @@ async function extract(url) {
   const u = new URL(url),
     profile = profiles[u.hostname];
   if (!profile || u.protocol !== "https:") throw Error("unsupported");
+  const headers = { Accept: "text/html" };
+  // Zongheng returns HTTP 500 to requests without client metadata.
+  if (u.hostname === "m.zongheng.com") {
+    headers["User-Agent"] = "LyrainReader/1.0 (+https://lyrain.cn/library/)";
+    headers["Accept-Language"] = "zh-CN,zh;q=0.9";
+  }
   const r = await fetch(u, {
     redirect: "manual",
-    headers: { Accept: "text/html" },
+    headers,
     signal: AbortSignal.timeout(9000),
   });
   if (
