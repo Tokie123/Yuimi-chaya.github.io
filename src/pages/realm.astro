@@ -1,0 +1,680 @@
+---
+const spots = [
+  [
+    "heart",
+    "水晶庭院",
+    50,
+    50,
+    "沿着水晶的倒影走到喷泉边。这里是旅途的起点，也是 Lyrain 的家。",
+    "回到首页",
+    "/",
+  ],
+  [
+    "books",
+    "旧日书阁",
+    18,
+    35,
+    "书页里夹着一枚花瓣。翻到下一页，看看最近写下的故事与技术手记。",
+    "阅读博客",
+    "/blog/",
+  ],
+  [
+    "past",
+    "记忆长廊",
+    50,
+    13,
+    "长桥上刻着你的脚步。在这台设备上读过的文章、听过的音乐和玩过的游戏，都可以在这里找回。",
+    "查看足迹",
+    "/?realm=history",
+  ],
+  [
+    "stage",
+    "黄金剧场",
+    83,
+    35,
+    "金色穹顶下，乐队正在调音。挑一首喜欢的歌，让它陪你走一段。",
+    "打开音乐盒",
+    "/?realm=music",
+  ],
+  [
+    "play",
+    "游乐世界",
+    15,
+    66,
+    "摩天轮转过一圈，游戏厅又亮起灯。休息一会儿，挑战一下自己的最高分。",
+    "挑选游戏",
+    "/games/",
+  ],
+  [
+    "roses",
+    "永恒花园",
+    50,
+    82,
+    "每次按下收藏，花园就多了一株玫瑰。在这里重温你留下的文章、网站和游戏。",
+    "打开收藏",
+    "/?realm=saved",
+  ],
+  [
+    "stars",
+    "星穹观测台",
+    85,
+    66,
+    "把望远镜转向远方。星图上标出的每一颗星，都通往另一个有趣的网站。",
+    "探索导航",
+    "/nav/",
+  ],
+] as const;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>往世乐土 · Lyrain Lab</title>
+    <meta
+      name="description"
+      content="穿过七座岛屿，探索 Lyrain 的手记、游戏、音乐和收藏，找到花园里的秘密。"
+    />
+    <link rel="canonical" href="https://lyrain.cn/realm/" />
+    <meta name="theme-color" content="#fff6fa" />
+  </head>
+  <body>
+    <header>
+      <a href="/" aria-label="返回首页">‹ <span>首页</span></a>
+      <h1><small>ELYSIAN REALM</small>往世乐土</h1>
+      <button id="light" aria-label="切换昼夜" aria-pressed="false"
+        >☾ <span>夜景</span></button
+      >
+    </header>
+    <main aria-label="乐土地图，可拖动探索" tabindex="0">
+      <div class="world">
+        <img
+          src="/elysia/realm.webp"
+          width="1586"
+          height="992"
+          alt="湖心的粉色水晶与六座由拱桥相连的岛屿"
+          fetchpriority="high"
+          draggable="false"
+        />
+        <div class="glints" aria-hidden="true">
+          {
+            Array.from({ length: 42 }, (_, i) => (
+              <i
+                style={`left:${(i * 37) % 99}%;top:${(i * i * 13 + 5) % 95}%;animation-delay:-${i * 0.17}s`}
+              >
+                ✦
+              </i>
+            ))
+          }
+        </div>
+        {
+          spots.map(([id, name, x, y, story, action, url]) => (
+            <a
+              class="pin"
+              id={id}
+              href={url}
+              style={`left:${x}%;top:${y}%`}
+              data-story={story}
+              data-action={action}
+            >
+              {name}
+            </a>
+          ))
+        }
+        <a
+          class="pin"
+          id="mail"
+          hidden
+          href="#mail"
+          style="left:69%;top:54%"
+          data-story="七枚花印拼成了一封信。谢谢你走过这里的每一座桥。想和 Lyrain 分享路上的风景吗？"
+          data-action="打开邮箱写信">时光信箱</a
+        >
+      </div>
+    </main>
+    <footer>
+      <div id="hint">↔ 拖动地图 · 点击地标</div>
+      <button id="progress" aria-haspopup="dialog"
+        >✧ <span>图鉴</span> <output>0 / 7</output></button
+      >
+      <button id="next">下一站 →</button>
+      <button id="zoom" aria-label="放大地图" aria-pressed="false">＋</button>
+    </footer>
+    <dialog aria-labelledby="title">
+      <button class="close" aria-label="关闭">×</button>
+      <small id="serial"></small>
+      <h2 id="title"></h2>
+      <p></p>
+      <nav aria-label="地标列表"></nav>
+      <a id="enter"></a>
+    </dialog>
+    <script>
+      import { profileIdentity } from "@/core/data/profile";
+      const main = document.querySelector("main")!;
+      const dialog = document.querySelector("dialog")!;
+      const pins = Array.from(
+        document.querySelectorAll<HTMLAnchorElement>(".pin"),
+      );
+      const islands = pins.slice(0, -1),
+        mail = pins[pins.length - 1];
+      mail.href = "mailto:" + profileIdentity.email;
+      const count = document.querySelector("output")!;
+      const next = document.querySelector<HTMLButtonElement>("#next")!;
+      const nav = dialog.querySelector("nav")!;
+      const enter = dialog.querySelector("a")!;
+      const note = dialog.querySelector("p")!;
+      const light = document.querySelector<HTMLButtonElement>("#light")!;
+      const zoom = document.querySelector<HTMLButtonElement>("#zoom")!;
+      const key = "lyrain-realm-v1";
+      const seen = new Set<string>();
+      let saved = true;
+      let night = new Date().getHours() >= 19 || new Date().getHours() < 6;
+      try {
+        const state = JSON.parse(localStorage.getItem(key) || "{}");
+        for (const pin of islands)
+          if (state.seen?.includes(pin.id)) seen.add(pin.id);
+        if (typeof state.night === "boolean") night = state.night;
+      } catch {
+        saved = false;
+      }
+      function save() {
+        try {
+          localStorage.setItem(key, JSON.stringify({ seen: [...seen], night }));
+        } catch {
+          saved = false;
+        }
+      }
+      function render() {
+        document.body.classList.toggle("night", night);
+        light.setAttribute("aria-pressed", String(night));
+        light.innerHTML = night
+          ? "☀ <span>日景</span>"
+          : "☾ <span>夜景</span>";
+        count.textContent = seen.size + " / " + islands.length;
+        islands.forEach((pin) =>
+          pin.classList.toggle("seen", seen.has(pin.id)),
+        );
+        mail.hidden = seen.size < islands.length;
+        next.textContent = mail.hidden ? "下一站 →" : "✉ 时光信箱";
+      }
+      function center(pin: HTMLElement, smooth = false) {
+        main.scrollTo({
+          left: pin.offsetLeft - main.clientWidth / 2,
+          top: pin.offsetTop - main.clientHeight / 2,
+          behavior:
+            smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "smooth"
+              : "instant",
+        });
+      }
+      let current = pins[0];
+      function show(title: string, sub: string, text: string) {
+        document.querySelector("#title")!.textContent = title;
+        document.querySelector("#serial")!.textContent = sub;
+        note.textContent = text;
+        if (!dialog.open) dialog.showModal();
+        dialog.querySelector("button")!.focus();
+      }
+      function visit(pin: HTMLAnchorElement) {
+        current = pin;
+        const unlock = mail.hidden;
+        if (pin !== mail) seen.add(pin.id);
+        save();
+        render();
+        center(pin, true);
+        nav.hidden = true;
+        enter.hidden = false;
+        enter.href = pin.href;
+        enter.textContent = pin.dataset.action + " ↗";
+        show(
+          pin.textContent!,
+          pin === mail
+            ? "SECRET  •  08"
+            : "ISLAND  •  0" + (pins.indexOf(pin) + 1),
+          pin.dataset.story! +
+            (unlock && !mail.hidden
+              ? " 你已集齐花印，湖上的时光信箱出现了！"
+              : ""),
+        );
+      }
+      pins.forEach(
+        (pin) =>
+          (pin.onclick = (e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            visit(pin);
+          }),
+      );
+      next.onclick = () => visit(islands.find((p) => !seen.has(p.id)) || mail);
+      light.onclick = () => {
+        night = !night;
+        save();
+        render();
+      };
+      zoom.onclick = () => {
+        const x = (main.scrollLeft + main.clientWidth / 2) / main.scrollWidth;
+        const y = (main.scrollTop + main.clientHeight / 2) / main.scrollHeight;
+        const big = main.classList.toggle("big");
+        zoom.textContent = big ? "−" : "＋";
+        zoom.setAttribute("aria-label", big ? "缩小地图" : "放大地图");
+        zoom.setAttribute("aria-pressed", String(big));
+        main.scrollLeft = x * main.scrollWidth - main.clientWidth / 2;
+        main.scrollTop = y * main.scrollHeight - main.clientHeight / 2;
+      };
+      document.querySelector<HTMLButtonElement>("#progress")!.onclick = () => {
+        nav.hidden = false;
+        enter.hidden = true;
+        nav.replaceChildren(
+          ...pins
+            .filter((p) => !p.hidden)
+            .map((pin) => {
+              const button = document.createElement("button");
+              button.textContent =
+                (seen.has(pin.id) ? "✿ " : "◇ ") + pin.textContent;
+              button.onclick = () => visit(pin);
+              return button;
+            }),
+        );
+        show(
+          "乐土图鉴",
+          "TRAVEL LOG  •  " + count.textContent,
+          (mail.hidden
+            ? "点亮七座地标，寻找隐藏的信箱。"
+            : "花印已集齐，时光信箱已开启。") +
+            (saved ? "进度保存在本机。" : "当前浏览器无法保存进度。"),
+        );
+      };
+      dialog.querySelector("button")!.onclick = () => dialog.close();
+      dialog.onclick = (e) => {
+        const rect = dialog.getBoundingClientRect();
+        if (
+          e.target === dialog &&
+          (e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom)
+        )
+          dialog.close();
+      };
+      window.addEventListener("pagehide", () => dialog.close());
+      render();
+      center(current);
+      window.addEventListener("pageshow", (e) => {
+        if (!e.persisted) requestAnimationFrame(() => center(current));
+      });
+      const hint = document.querySelector<HTMLElement>("#hint")!;
+      hint.hidden = seen.size > 0 || main.scrollWidth <= main.clientWidth + 1;
+      window.addEventListener("pointerdown", () => (hint.hidden = true), {
+        once: true,
+      });
+      setTimeout(() => (hint.hidden = true), 4600);
+      window.addEventListener("resize", () => center(current));
+      let drag: { x: number; y: number; left: number; top: number } | undefined;
+      main.onpointerdown = (e) => {
+        if (
+          e.pointerType !== "mouse" ||
+          e.button !== 0 ||
+          (e.target as Element).closest("a")
+        )
+          return;
+        main.setPointerCapture(e.pointerId);
+        drag = {
+          x: e.clientX,
+          y: e.clientY,
+          left: main.scrollLeft,
+          top: main.scrollTop,
+        };
+      };
+      main.onpointermove = (e) => {
+        if (drag)
+          main.scrollTo(
+            drag.left + drag.x - e.clientX,
+            drag.top + drag.y - e.clientY,
+          );
+      };
+      main.onlostpointercapture = () => {
+        drag = undefined;
+      };
+    </script>
+  </body>
+</html>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--paper);
+    color: var(--ink);
+    font:
+      15px system-ui,
+      sans-serif;
+    --ink: #602949;
+    --paper: #fff6f9;
+    --accent: #a63869;
+    --edge: #d6a3b866;
+  }
+  .night {
+    --ink: #fff0fa;
+    --paper: #211d40;
+    --edge: #958dc85c;
+    --accent: #ffabd6;
+  }
+  a,
+  button {
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  button,
+  header a {
+    border: 1px solid var(--edge);
+    background: transparent;
+    border-radius: 30px;
+    padding: 0 18px;
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  button:hover,
+  header a:hover {
+    background: #eb8bb628;
+  }
+  :focus-visible {
+    outline: 3px solid #3891cc;
+    outline-offset: 2px;
+  }
+  header,
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px
+      max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 22px #5a214b25;
+  }
+  header {
+    padding-top: max(9px, env(safe-area-inset-top));
+  }
+  footer {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    justify-content: center;
+    gap: 14px;
+  }
+  #hint {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    background: #381931d9;
+    color: white;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    border-radius: 25px;
+    padding: 6px 16px;
+    pointer-events: none;
+  }
+  h1,
+  h2 {
+    font:
+      700 23px/1.3 Georgia,
+      "Songti SC",
+      serif;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    text-align: center;
+    margin: 0;
+  }
+  small {
+    display: block;
+    font:
+      600 10px/1.6 Georgia,
+      serif;
+    letter-spacing: 0.24em;
+    color: var(--accent);
+  }
+  main {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    cursor: grab;
+    background: linear-gradient(#e2dafa, #89dcdf);
+    user-select: none;
+    container-type: size;
+    direction: ltr;
+  }
+  main:active {
+    cursor: grabbing;
+  }
+  main::-webkit-scrollbar {
+    display: none;
+  }
+  .world {
+    width: max(100%, 820px, 159.88cqh);
+    height: max(100%, 513px, 62.55cqw);
+    position: relative;
+    overflow: hidden;
+  }
+  .big .world {
+    width: max(150%, 1230px, 239.82cqh);
+    height: max(150%, 769px, 93.825cqw);
+  }
+  img,
+  .glints,
+  .world:after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .world:after {
+    content: "";
+    background: radial-gradient(ellipse at 50% 43%, #49358449, #20115b9e 80%, #120f45bd);
+    opacity: 0;
+    transition: opacity 0.7s;
+  }
+  .night .world:after {
+    opacity: 1;
+  }
+  .glints {
+    z-index: 1;
+    color: white;
+    text-shadow: 0 0 10px #ffda85;
+  }
+  i {
+    position: absolute;
+    animation: spark 3.8s ease-in-out infinite;
+    font: 22px Georgia;
+  }
+  @keyframes spark {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateY(8px) scale(0.4);
+    }
+    50% {
+      opacity: 1;
+      transform: translateY(-8px);
+    }
+  }
+  .pin {
+    position: absolute;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    background: var(--paper);
+    border: 2px solid #fff9;
+    box-shadow:
+      0 4px 14px #39133652,
+      inset 0 0 0 1px var(--edge);
+    padding: 0 17px;
+    min-height: 44px;
+    border-radius: 24px;
+    letter-spacing: 0.08em;
+    transition: margin 0.2s;
+  }
+  .pin:before {
+    content: "◇";
+    color: var(--accent);
+  }
+  .pin.seen:before {
+    content: "✿";
+  }
+  .pin:after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    transform: rotate(45deg);
+    position: absolute;
+    top: -8px;
+    left: calc(50% - 6px);
+    background: #cd5686;
+    border: 2px solid white;
+    box-shadow: 0 0 9px #ed8fbb;
+  }
+  .pin:hover,
+  .pin:focus-visible {
+    margin-top: -5px;
+  }
+  #heart,
+  #enter,
+  #next,
+  #mail {
+    color: white;
+    background: linear-gradient(115deg, #af386b, #804278);
+    --accent: #ffda9d;
+  }
+  #mail {
+    background: #704ea2;
+  }
+  #zoom,
+  .close {
+    padding: 0;
+    font-size: 22px;
+  }
+  dialog {
+    width: min(380px, 92vw);
+    padding: 32px 26px 26px;
+    border: 1px solid var(--edge);
+    border-radius: 26px;
+    background:
+      radial-gradient(ellipse at top, #e790b729, transparent 70%), var(--paper);
+    color: var(--ink);
+    text-align: center;
+    box-shadow: 0 20px 90px #34133440;
+  }
+  dialog::backdrop {
+    background: #29133652;
+  }
+  .close {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    border: 0;
+  }
+  h2 {
+    margin: 12px 0;
+  }
+  p {
+    line-height: 1.9;
+    text-align: left;
+    margin: 14px 0 20px;
+  }
+  #enter {
+    display: block;
+    padding: 13px;
+    border-radius: 24px;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  nav :global(button) {
+    color: var(--ink);
+    font: inherit;
+    padding: 10px 2px;
+    border: 1px solid var(--edge);
+    background: #ed91ac14;
+    border-radius: 16px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  @media (max-width: 580px) {
+    header,
+    footer {
+      padding-inline: 10px;
+      gap: 7px;
+    }
+    button,
+    header a {
+      padding-inline: 10px;
+      font-size: 14px;
+    }
+    h1 {
+      font-size: 19px;
+    }
+    small {
+      font-size: 9px;
+    }
+    #progress span {
+      display: none;
+    }
+    #next {
+      flex: 1;
+      max-width: 180px;
+    }
+    .pin {
+      font-size: 14px;
+      padding: 0 12px;
+    }
+  }
+  @media (max-height: 490px) {
+    header,
+    footer {
+      padding-block: 2px;
+    }
+    h1 small {
+      display: none;
+    }
+    .world {
+      width: max(100%, 760px);
+      height: max(475px, 62.55cqw);
+    }
+  }
+  body:has(dialog[open]) i {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    i {
+      animation: none;
+      opacity: 0.45;
+    }
+    .pin,
+    .world:after {
+      transition: none;
+    }
+  }
+</style>

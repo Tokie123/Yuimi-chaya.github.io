@@ -320,6 +320,21 @@ body[data-v="D"] .wall {
   color: var(--rose);
   gap: 11px;
 }
+.hero-copy .realm-entry {
+  display: inline-flex;
+  min-height: 36px;
+  text-decoration: none;
+}
+.realm-entry b {
+  border-radius: 40px;
+  padding: 5px 13px;
+  letter-spacing: .09em;
+  font: 600 13px/1.55 system-ui;
+  color: white;
+  background: linear-gradient(110deg,#a4386b,#853e76);
+  box-shadow: 0 3px 14px #a339722e, inset 0 0 0 1px #fff6;
+}
+.realm-entry:is(:hover,:focus-visible) b {background:#85295a}
 .kicker:before {
   content: "";
   height: 1px;

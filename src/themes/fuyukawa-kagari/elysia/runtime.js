@@ -2137,7 +2137,7 @@ document.addEventListener("visibilitychange", onReturn);
 
 const finder = $("#finder");
 let launchFinder;
-async function openFinder() {
+async function openFinder(tab = 0) {
   if ($("dialog[open]") && !finder.open) return;
   dismiss();
   const button = $(".seek-lab");
@@ -2160,12 +2160,12 @@ async function openFinder() {
         "界面设置": () => panel("settings"),
       }, tracks.slice(0, officialCount));
     }
-    launchFinder();
+    launchFinder(tab);
   } catch {
     toast("搜索加载失败，请刷新后重试");
   } finally { button.removeAttribute("aria-busy"); }
 }
-$(".seek-lab").onclick = openFinder;
+$(".seek-lab").onclick = () => openFinder();
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
@@ -2254,4 +2254,9 @@ function swipeClose(element, close) {
 }
 swipeClose(finder, () => finder.close());
 swipeClose($("#drawer"), dismiss);
+const realmTarget = new URLSearchParams(location.search).get("realm");
+if (!home.hidden && ["music", "saved", "history"].includes(realmTarget)) {
+  if (realmTarget === "music") panel("music", true);
+  else void openFinder(realmTarget === "saved" ? 1 : 2);
+}
 swipeClose($("dialog"), () => $("dialog").close());
