@@ -55,3 +55,37 @@ test("Built-in novel chapters and images are present", () => {
     }
   }
 });
+
+test("Web book indexes link only to chapters on their platform", () => {
+  const origins = new Set([
+    "https://www.linovelib.com",
+    "https://fanqienovel.com",
+    "https://www.ciweimao.com",
+    "https://book.sfacg.com",
+    "https://m.zongheng.com",
+    "https://www.17k.com",
+  ]);
+  for (const book of catalog("web")) {
+    const host = new URL(book.page).origin;
+    assert.ok(origins.has(host));
+    const rows = catalog(book.web.replace(".json", ""));
+    assert.equal(rows.length, book.size);
+    for (const [label, href] of rows) {
+      assert.ok(label.trim());
+      assert.equal(new URL(href).origin, host);
+    }
+  }
+});
+test("Comment cards resolve to the matching Bangumi subject", () => {
+  const comments = catalog("comments");
+  for (const item of catalog("shows").filter(
+    (i: { preview?: boolean }) => i.preview,
+  )) {
+    assert.ok(comments[item.id].length);
+    for (const [name, score, text, at] of comments[item.id]) {
+      assert.ok(
+        name && text && Number.isFinite(at) && score >= 0 && score <= 10,
+      );
+    }
+  }
+});

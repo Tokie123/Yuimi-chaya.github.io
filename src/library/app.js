@@ -55,6 +55,13 @@ const historyMap = read("history", {}),
     font: "serif",
   });
 const builtin = [
+  "红牛",
+  "Linovelib",
+  "菠萝包 SF",
+  "刺猬猫",
+  "番茄小说",
+  "纵横中文网",
+  "17K 小说网",
   "非凡",
   "电影天堂",
   "花庭文库",
@@ -101,12 +108,79 @@ function enabled(item) {
     (n) => !off.has(n) && (!$("#source").value || n === $("#source").value),
   );
 }
+let genre = "";
 function updateList() {
+  const tags =
+    tab === "anime"
+      ? [
+          "日韩",
+          "国创",
+          "TV",
+          "剧场版",
+          "OVA",
+          "网络动画",
+          "多线路",
+          "2026",
+          "2025",
+          "奇幻",
+          "校园",
+          "恋爱",
+          "日常",
+          "冒险",
+          "音乐",
+          "悬疑",
+          "科幻",
+          "战斗",
+          "治愈",
+          "搞笑",
+        ]
+      : tab === "book"
+        ? [
+            "日系轻小说",
+            "原创轻小说",
+            "网络小说",
+            "同人衍生",
+            "异世界",
+            "校园恋爱",
+            "悬疑推理",
+            "玄幻仙侠",
+            "科幻游戏",
+            "古风言情",
+            "中文经典",
+            "日文原著",
+            "站内阅读",
+            "本地导入",
+          ]
+        : ["番剧", "小说"];
+  if (!tags.includes(genre)) genre = "";
+  const bins = [
+    "",
+    ...tags.filter((t) => catalog.some((i) => i.tags.includes(t))),
+  ];
+  $("#genres").replaceChildren(
+    ...bins.map((t) => {
+      const b = button(t || "全部", () => {
+        genre = t;
+        $("#source").value = "";
+        updateList();
+        $("#genres [aria-pressed=true]")?.scrollIntoView({
+          inline: "nearest",
+          block: "nearest",
+        });
+      });
+      b.setAttribute("aria-pressed", String(t === genre));
+      return b;
+    }),
+  );
   const source = $("#source"),
     before = source.value;
   const names = new Set(
     catalog
-      .filter((i) => !["book", "anime"].includes(tab) || i.kind === tab)
+      .filter(
+        (i) =>
+          (!["book", "anime"].includes(tab) || i.kind === tab) &&
+          (!genre || i.tags.includes(genre)),
+      )
       .flatMap((i) => i.sources),
   );
   options(source, [
@@ -134,6 +208,7 @@ function search() {
         : tab === "recent"
           ? record(i).at
           : i.kind === tab) &&
+      (!genre || i.tags.includes(genre)) &&
       (!term || i.key.includes(term)) &&
       enabled(i).length,
   );
@@ -174,10 +249,12 @@ function paint(start) {
     }
     if (i.kind === "anime")
       cover.append(make("b", i.score ? "★ " + i.score.toFixed(1) : "暂无评分"));
+    else if (i.web)
+      cover.append(make("b", i.external ? "原站打开" : "原站预览"));
     const info = record(i),
       sub =
         i.kind === "book"
-          ? i.author
+          ? [i.author, i.web ? i.name : ""].filter(Boolean).join(" · ")
           : [
               i.year,
               i.size + " 集",
@@ -214,6 +291,7 @@ document.querySelectorAll("[data-tab]").forEach(
   (b) =>
     (b.onclick = () => {
       tab = b.dataset.tab;
+      genre = "";
       $("#q").value = "";
       $("#source").value = "";
       updateList();
@@ -224,14 +302,16 @@ document
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 let core = [];
 async function init() {
-  const [shows, books, ao] = await Promise.all(
-    ["shows", "books", "aozora"].map((k) =>
-      json("/library/" + k + ".json").catch(() => {
+  const [shows, books, ao, web] = await Promise.all(
+    ["shows", "books", "aozora", "web"].map((k) =>
+      json("/library/" + k + ".json?v=2").catch(() => {
         errors.push(k);
         return null;
       }),
     ),
   );
+  for (const item of web || [])
+    core.push({ ...item, kind: "book", sources: [item.name] });
   for (let b of books?.items || [])
     core.push({
       ...b,
@@ -270,7 +350,29 @@ async function merge() {
       x.custom.set(src.name, i.parts);
     }
   catalog = [...map.values()];
-  for (let i of catalog)
+  for (let i of catalog) {
+    i.tags =
+      i.kind === "anime"
+        ? [
+            "番剧",
+            i.area,
+            i.year,
+            i.sources.length > 1 ? "多线路" : "",
+            ...(i.tags || []),
+          ]
+        : [
+            "小说",
+            ...(i.tags || []),
+            i.category ||
+              (i.file
+                ? "日文原著"
+                : i.page
+                  ? "中文经典"
+                  : i.custom.size
+                    ? "本地导入"
+                    : "原创轻小说"),
+            i.web ? "" : "站内阅读",
+          ];
     i.key = key(
       i.title +
         " " +
@@ -279,8 +381,11 @@ async function merge() {
         (i.area || "") +
         " " +
         (i.year || "") +
+        i.tags.join(" ") +
+        (i.alias || "") +
         (i.title === "寄往晴空的第七封信" ? "轻小说 插画" : ""),
     );
+  }
   updateList();
   providers();
 }
@@ -337,6 +442,7 @@ async function add(load, replace) {
     off.delete(s.name);
     store("off", [...off]);
     tab = s.items[0].kind;
+    genre = "";
     $("#q").value = "";
     $("#source").value = "";
     await merge();
@@ -412,6 +518,7 @@ async function openWork(item) {
   if (routes.includes($("#source").value)) route.value = $("#source").value;
   else if (routes.includes(prev.source)) route.value = prev.source;
   work.showModal();
+  discussion(item);
   credits();
   loadSource(prev.index || 0, prev.pos || 0);
   if (item.id) {
@@ -444,6 +551,7 @@ function clean() {
   blobs.forEach((b) => URL.revokeObjectURL(b));
   blobs = [];
   article.replaceChildren();
+  message.replaceChildren();
   player.replaceChildren();
   $("#episodes").replaceChildren();
   $("progress").value = 0;
@@ -474,7 +582,14 @@ async function loadSource(n, pos = 0) {
   try {
     const item = current;
     let items = item.custom.get(activeSource) || item.parts;
-    if (item.volume && activeSource === "古典原典") {
+    const web = item.web && item.name === activeSource;
+    $("#settings").hidden = item.kind !== "book" || !!web;
+    if (web) {
+      items = (await json("/library/" + item.web)).map(([title, href]) => ({
+        title,
+        href,
+      }));
+    } else if (item.volume && activeSource === "古典原典") {
       items = await json(item.volume);
     } else if (activeSource === "语料库") {
       const text = await (
@@ -503,7 +618,9 @@ async function loadSource(n, pos = 0) {
         },
       ];
     } else if (!items) {
-      const data = await json("/library/routes-" + (item.index % 96) + ".json");
+      const data = await json(
+        "/library/routes-" + (item.index % 96) + ".json?v=2",
+      );
       items = data[item.index]
         .find(([name]) => name === activeSource)[1]
         .map(([title, url]) => ({ title, url }));
@@ -555,6 +672,7 @@ work.querySelector("[data-close]").onclick = () => {
 };
 work.oncancel = saveProgress;
 work.onclose = () => {
+  $("#replies").replaceChildren();
   clearTimeout(timer);
   clean();
   current = null;
@@ -584,6 +702,27 @@ async function select(n, pos = 0) {
   });
   try {
     if (book) {
+      if (part.href) {
+        message.textContent = "";
+        article.hidden = true;
+        const box = make("div");
+        box.className = "online-book";
+        box.append(
+          link("在" + activeSource + "阅读本章 ↗", part.href),
+          link("完整目录 ↗", current.page),
+        );
+        box.append(
+          make(
+            "p",
+            current.external
+              ? "该平台仅支持原站阅读。选好章节后点击上方链接，本站记住章节。"
+              : "原站预览 · 如遇空白、登录或付费章节，请在原站继续阅读。",
+          ),
+        );
+        if (!current.external) box.append(frame(part.href, part.title));
+        message.append(box);
+        return;
+      }
       const blocks = part.blocks || [await (await resource(part.url)).text()];
       if (serial !== token) return;
       message.textContent = "";
@@ -675,7 +814,11 @@ async function select(n, pos = 0) {
       const src = url(part.url);
       if (
         /\.m3u8($|[?#])/i.test(src) &&
-        !video.canPlayType("application/vnd.apple.mpegurl")
+        (!video.canPlayType("application/vnd.apple.mpegurl") ||
+          (activeSource === "红牛" &&
+            window.MediaSource?.isTypeSupported(
+              'video/mp4; codecs="avc1.42E01E"',
+            )))
       ) {
         const { default: Hls } = await import("hls.js/dist/hls.light.mjs");
         if (serial !== token) return;
@@ -775,4 +918,68 @@ function rateCard(item, card) {
   });
   observers.add(observer);
   observer.observe(card);
+}
+function frame(address, title) {
+  const f = make("iframe");
+  f.title = title;
+  f.sandbox = "allow-scripts allow-same-origin";
+  f.referrerPolicy = "no-referrer";
+  f.src = url(address);
+  return f;
+}
+function discussion(item) {
+  const box = $("#discuss"),
+    pane = $("#replies");
+  pane.replaceChildren();
+  box.hidden = item.kind !== "anime" || !item.id;
+  box.open = false;
+  if (box.hidden) return;
+  const path = "/subject/" + item.id + "/comments";
+  const lines = make("div"),
+    live = make("div"),
+    bar = make("div");
+  bar.className = "discussion-controls";
+  const home = "https://bangumi.tv" + path;
+  function show(host) {
+    live.replaceChildren(
+      frame("https://" + host + path + "#comment_box", "Bangumi 原站短评"),
+    );
+    for (const b of bar.querySelectorAll("button"))
+      b.setAttribute("aria-pressed", String(b.textContent === host));
+  }
+  bar.append(
+    ...["bangumi.tv", "bgm.tv"].map((host) => button(host, () => show(host))),
+    link("原站 ↗", home),
+  );
+  pane.append(lines, bar, live);
+  box.ontoggle = async () => {
+    if (!box.open || current !== item || lines.hasChildNodes()) return;
+    if (item.preview) {
+      lines.append(make("p", "近期短评节选 · 可能含剧透"));
+      try {
+        const reviews = (await json("/library/comments.json"))[item.id];
+        if (!reviews?.length) throw Error();
+        for (const [name, rating, text, date] of reviews) {
+          const block = make("blockquote");
+          block.append(
+            make(
+              "strong",
+              name +
+                (rating ? "　★ " + rating : "") +
+                "　·　" +
+                new Date(date * 1000).toISOString().slice(0, 10),
+            ),
+            make("p", text),
+          );
+          lines.append(block);
+        }
+        lines.append(make("p", "查看实时短评，任选下方站点。"));
+        return;
+      } catch {
+        lines.replaceChildren();
+      }
+    }
+    lines.append(make("p", "实时短评 · 如果加载缓慢，可切换下方站点。"));
+    show("bangumi.tv");
+  };
 }

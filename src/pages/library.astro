@@ -41,7 +41,8 @@ import "../library/style.css";
           <button data-tab="anime">番剧</button><button data-tab="book"
             >小说</button
           ><button data-tab="shelf">书架</button><button data-tab="recent"
-            >足迹</button>
+            >足迹</button
+          >
         </nav>
         <div class="options">
           <select id="source" aria-label="筛选来源"></select><select
@@ -51,9 +52,11 @@ import "../library/style.css";
               >评分优先</option
             ><option value="count">评价人数</option><option value="year"
               >最新年份</option
-            ></select>
+            ></select
+          >
         </div>
       </div>
+      <div id="genres" role="group" aria-label="分类"></div>
       <div id="stats" role="status">正在打开书影馆…</div>
       <div id="cards"></div>
       <button id="more" hidden>再看一些 ↓</button>
@@ -102,18 +105,24 @@ import "../library/style.css";
     <dialog id="work">
       <div class="bar">
         <button data-close>‹ 返回</button><strong id="title"></strong><button
-          id="save">收藏</button>
+          id="save">收藏</button
+        >
       </div>
       <section id="detail">
         <div id="credits"></div>
         <div class="switch">
           <label>来源<select id="route"></select></label><label
-            >目录<select id="chapter"></select></label>
+            >目录<select id="chapter"></select></label
+          >
         </div>
         <div id="view">
           <div id="player" hidden></div><article hidden></article>
         </div>
         <div id="message" role="status"></div>
+        <details id="discuss" hidden>
+          <summary>Bangumi 短评</summary>
+          <div id="replies"></div>
+        </details>
         <div id="episodes"></div>
       </section>
       <div class="bar bottom">
@@ -145,7 +154,8 @@ import "../library/style.css";
           ><option value="serif">宋体</option><option value="sans-serif"
             >黑体</option
           ></select
-        ></label>
+        ></label
+      >
     </dialog>
     <dialog id="zoom">
       <button data-close>关闭</button><img alt="章节插图" />
