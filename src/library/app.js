@@ -7,6 +7,7 @@ import {
   database,
   splitText,
 } from "./sources";
+import { checkEndpoint, sameEpisode } from "./connections";
 const $ = (s) => document.querySelector(s);
 const make = (tag, text) => {
   const n = document.createElement(tag);
@@ -55,6 +56,8 @@ const historyMap = read("history", {}),
     font: "serif",
   });
 const builtin = [
+  "魔都",
+  "优质资源",
   "红牛",
   "Linovelib",
   "菠萝包 SF",
@@ -68,6 +71,7 @@ const builtin = [
   "古典原典",
   "语料库",
   "青空文库",
+  "青空文库 CDN",
 ];
 let added = [],
   catalog = [],
@@ -110,6 +114,33 @@ function enabled(item) {
 }
 let genre = "";
 function updateList() {
+  $("#library-title").textContent = {
+    anime: "番剧放映厅",
+    book: "花庭书库",
+    shelf: "我的书架",
+    recent: "最近浏览",
+  }[tab];
+  const featured =
+    tab === "anime" || tab === "book"
+      ? catalog
+          .filter(
+            (i) =>
+              i.kind === tab && i.cover && i.sources.some((n) => !off.has(n)),
+          )
+          .slice(0, 3)
+      : [];
+  $("#highlights").replaceChildren(
+    ...featured.map((item) => {
+      const tile = button("", () => openWork(item));
+      const img = make("img");
+      img.onerror = () => img.remove();
+      img.src = url(item.cover);
+      img.alt = "";
+      img.decoding = "async";
+      tile.append(img, make("span", item.title));
+      return tile;
+    }),
+  );
   const tags =
     tab === "anime"
       ? [
@@ -195,12 +226,87 @@ function updateList() {
       b.setAttribute("aria-pressed", String(b.dataset.tab === tab)),
     );
   search();
+  if (tab === "book") inspectProviders();
 }
 function search() {
   clearTimeout(lastSearch);
   for (const ob of observers) ob.disconnect();
   observers.clear();
   const term = key($("#q").value);
+  const groups = $("#collections");
+  groups.replaceChildren();
+  const picks = $("#picks");
+  picks.replaceChildren();
+  if (
+    !term &&
+    !genre &&
+    !$("#source").value &&
+    ["anime", "book"].includes(tab)
+  ) {
+    const available = catalog.filter(
+      (i) => i.kind === tab && enabled(i).length,
+    );
+    const resume = available
+      .filter((i) => record(i).at)
+      .sort((a, b) => record(b).at - record(a).at);
+    const anime = tab === "anime";
+    const list = resume.length
+      ? resume
+      : anime
+        ? available
+            .filter((i) => i.count >= 5000)
+            .sort((a, b) => b.score - a.score || b.count - a.count)
+        : ["日系轻小说", "网络小说", "原创轻小说", "中文经典"]
+            .map((t) => available.find((i) => i.tags.includes(t) && !i.cover))
+            .filter(Boolean);
+    if (list.length) {
+      picks.append(
+        make(
+          "h2",
+          resume.length
+            ? anime
+              ? "继续观看"
+              : "接着读"
+            : anime
+              ? "高分口碑 · 5,000 人以上评分"
+              : "书单 · 换个口味",
+        ),
+      );
+      for (const [i, item] of list.slice(0, 4).entries()) {
+        const tile = button("", () => openWork(item));
+        tile.append(
+          make("b", String(i + 1).padStart(2, "0")),
+          make("strong", item.title),
+          make(
+            "span",
+            resume.length
+              ? record(item).label
+              : anime
+                ? "★ " + item.score.toFixed(1) + " · " + item.year
+                : item.author,
+          ),
+        );
+        picks.append(tile);
+      }
+    }
+    const featured =
+      tab === "anime"
+        ? ["2026", "多线路", "剧场版", "音乐"]
+        : ["日系轻小说", "网络小说", "原创轻小说", "站内阅读"];
+    for (const name of featured) {
+      const set = catalog.filter(
+        (i) => i.kind === tab && i.tags.includes(name) && enabled(i).length,
+      );
+      if (!set.length) continue;
+      const card = button("", () => {
+        genre = name;
+        updateList();
+        $("#stats").scrollIntoView({ block: "start" });
+      });
+      card.append(make("strong", name), make("span", set.length + " 部作品 →"));
+      groups.append(card);
+    }
+  }
   results = catalog.filter(
     (i) =>
       (tab === "shelf"
@@ -304,7 +410,7 @@ let core = [];
 async function init() {
   const [shows, books, ao, web] = await Promise.all(
     ["shows", "books", "aozora", "web"].map((k) =>
-      json("/library/" + k + ".json?v=2").catch(() => {
+      json("/library/" + k + ".json?v=4").catch(() => {
         errors.push(k);
         return null;
       }),
@@ -323,7 +429,13 @@ async function init() {
     });
   for (let s of shows || []) core.push({ ...s, kind: "anime" });
   for (let [title, author, file] of ao || [])
-    core.push({ title, author, file, kind: "book", sources: ["青空文库"] });
+    core.push({
+      title,
+      author,
+      file,
+      kind: "book",
+      sources: ["青空文库", "青空文库 CDN"],
+    });
   await merge();
 }
 async function merge() {
@@ -386,8 +498,8 @@ async function merge() {
         (i.title === "寄往晴空的第七封信" ? "轻小说 插画" : ""),
     );
   }
-  updateList();
   providers();
+  updateList();
 }
 function providers() {
   const pane = $("#providers");
@@ -399,12 +511,15 @@ function providers() {
         "label",
         n + " · " + catalog.filter((i) => i.sources.includes(n)).length,
       );
+    row.dataset.source = n;
     check.type = "checkbox";
     check.checked = !off.has(n);
     check.onchange = () => {
       check.checked ? off.delete(n) : off.add(n);
       store("off", [...off]);
       updateList();
+      if (!check.checked) row.querySelector(".source-health")?.remove();
+      else inspectProviders();
     };
     label.prepend(check);
     row.append(label);
@@ -457,7 +572,54 @@ async function add(load, replace) {
 $("#manage").onclick = () => {
   $("#notice").textContent = "";
   $("#sources").showModal();
+  inspectProviders();
 };
+function bookEndpoint(book, name) {
+  if (name === "青空文库 CDN")
+    return (
+      "https://fastly.jsdelivr.net/gh/aozorahack/aozorabunko_text@master/cards/" +
+      book.file
+    );
+  if (name === "青空文库")
+    return (
+      "https://raw.githubusercontent.com/aozorahack/aozorabunko_text/master/cards/" +
+      book.file
+    );
+  if (name === "语料库")
+    return (
+      "https://raw.githubusercontent.com/tennessine/corpus/master/" +
+      book.title +
+      ".txt"
+    );
+  if (book.custom.has(name)) return book.custom.get(name)[0]?.url;
+  return book.volume || book.parts?.[0]?.url || (book.web && book.page);
+}
+function inspectProviders() {
+  for (const row of $("#providers").children) {
+    const name = row.dataset.source;
+    const book = catalog.find(
+      (i) => i.kind === "book" && i.sources.includes(name),
+    );
+    if (!book || off.has(name)) continue;
+    row.querySelector(".source-health")?.remove();
+    const badge = make("small", "检测中…");
+    badge.className = "source-health";
+    row.append(badge);
+    const address = bookEndpoint(book, name);
+    if (!address) {
+      badge.textContent = "本地内容";
+      continue;
+    }
+    void checkEndpoint(address, { opaque: !!book.web }).then((r) => {
+      badge.textContent = {
+        ok: "样本已响应",
+        failed: "样本请求失败",
+        opaque: "已连接 · 正文待确认",
+        unknown: "暂无法确认",
+      }[r.status];
+    });
+  }
+}
 $("#subscribe").onsubmit = (e) => {
   e.preventDefault();
   const address = $("#address").value;
@@ -505,6 +667,10 @@ function credits() {
 }
 async function openWork(item) {
   current = item;
+  $("#connections p").hidden = item.kind === "book";
+  connectionPanel.hidden = true;
+  connectionPanel.open = false;
+  resultList.replaceChildren();
   const prev = record(item);
   work.classList.toggle("reader", item.kind === "book");
   $("#title").textContent = item.title;
@@ -537,6 +703,7 @@ $("#save").onclick = () => {
   $("#save").textContent = record(current).saved ? "已收藏" : "收藏";
 };
 function clean() {
+  clearTimeout(playTimeout);
   ready = false;
   token++;
   engine?.destroy();
@@ -570,7 +737,7 @@ function failure(err) {
       }),
     );
 }
-async function loadSource(n, pos = 0) {
+async function loadSource(n, pos = 0, switching = false) {
   clean();
   const serial = token;
   activeSource = route.value;
@@ -592,19 +759,11 @@ async function loadSource(n, pos = 0) {
     } else if (item.volume && activeSource === "古典原典") {
       items = await json(item.volume);
     } else if (activeSource === "语料库") {
-      const text = await (
-        await resource(
-          "https://raw.githubusercontent.com/tennessine/corpus/master/" +
-            item.title +
-            ".txt",
-        )
-      ).text();
-      items = splitText(text);
-    } else if (activeSource === "青空文库") {
-      const res = await resource(
-        "https://raw.githubusercontent.com/aozorahack/aozorabunko_text/master/cards/" +
-          item.file,
+      items = splitText(
+        await (await resource(bookEndpoint(item, activeSource))).text(),
       );
+    } else if (activeSource === "青空文库" || activeSource === "青空文库 CDN") {
+      const res = await resource(bookEndpoint(item, activeSource));
       const text = new TextDecoder("shift_jis").decode(await res.arrayBuffer());
       items = [
         {
@@ -618,20 +777,22 @@ async function loadSource(n, pos = 0) {
         },
       ];
     } else if (!items) {
-      const data = await json(
-        "/library/routes-" + (item.index % 96) + ".json?v=2",
-      );
-      items = data[item.index]
+      if (!item.episodeRoutes)
+        item.episodeRoutes = (
+          await json("/library/routes-" + (item.index % 96) + ".json?v=4")
+        )[item.index];
+      items = item.episodeRoutes
         .find(([name]) => name === activeSource)[1]
         .map(([title, url]) => ({ title, url }));
     }
     if (serial !== token) return;
     parts = items;
+    if (current.kind === "book") $("#connections").hidden = false;
     options(
       chapter,
       parts.map((p, i) => [i, p.title]),
     );
-    await select(Math.min(n, parts.length - 1), pos);
+    await select(Math.min(n, parts.length - 1), pos, switching);
   } catch {
     if (serial === token) failure("目录暂时不可用，请重试或换源。");
   }
@@ -672,13 +833,84 @@ work.querySelector("[data-close]").onclick = () => {
 };
 work.oncancel = saveProgress;
 work.onclose = () => {
+  checking++;
   $("#replies").replaceChildren();
   clearTimeout(timer);
   clean();
   current = null;
   search();
 };
-async function select(n, pos = 0) {
+let playTimeout,
+  checkedRoutes = [],
+  attempted = new Set(),
+  checking = 0;
+const connectionPanel = $("#connections");
+const resultList = $("#connection-results");
+function statusRow(name, check) {
+  const row = make("li", name + " · 检测中…");
+  resultList.append(row);
+  return check.then((result) => {
+    const label = {
+      ok: result.latency + " ms · 已响应",
+      failed: "请求失败",
+      opaque: "可连接 · 正文需在原站确认",
+      unknown: "暂无法确认",
+    }[result.status];
+    row.textContent = name + " · " + label;
+    return result;
+  });
+}
+async function inspectRoutes(item, title, fresh = false) {
+  const generation = ++checking;
+  connectionPanel.hidden = false;
+  resultList.replaceChildren();
+  let urls = item.episodeRoutes || [];
+  if (item.index != null && !item.episodeRoutes) {
+    item.episodeRoutes = (
+      await json("/library/routes-" + (item.index % 96) + ".json?v=4")
+    )[item.index];
+    urls = item.episodeRoutes;
+  }
+  if (generation !== checking || current !== item) return [];
+  checkedRoutes = Array.from(route.options, ({ value: name }) => {
+    const list =
+      item.custom.get(name) ||
+      urls
+        ?.find(([source]) => source === name)?.[1]
+        .map(([title, url]) => ({ title, url }));
+    if (!list) return null;
+    const episode = sameEpisode(list, title);
+    if (episode < 0) return null;
+    const candidate = { name, episode };
+    candidate.check = statusRow(
+      name,
+      checkEndpoint(list[episode].url, { fresh }),
+    ).then((r) => {
+      candidate.result = r;
+      return r;
+    });
+    return candidate;
+  }).filter(Boolean);
+  return checkedRoutes;
+}
+function inspectBook(part, fresh = false) {
+  connectionPanel.hidden = false;
+  resultList.replaceChildren();
+  const address = part.href || part.url;
+  if (address)
+    void statusRow(
+      activeSource,
+      checkEndpoint(address, { fresh, opaque: !!part.href }),
+    );
+  else resultList.append(make("li", activeSource + " · 正文已加载"));
+}
+$("#recheck").onclick = () => {
+  if (!current || !parts[index]) return;
+  if (current.kind === "book") inspectBook(parts[index], true);
+  else void inspectRoutes(current, parts[index].title, true).catch(() => {});
+};
+let selectedEpisode;
+async function select(n, pos = 0, switching = false) {
   if (!parts[n]) return;
   clean();
   const serial = token;
@@ -686,6 +918,11 @@ async function select(n, pos = 0) {
   chapter.value = String(n);
   const part = parts[n],
     book = current.kind === "book";
+  if (!switching) {
+    attempted = new Set();
+    selectedEpisode = part.title;
+    if (book) inspectBook(part);
+  }
   article.hidden = !book;
   player.hidden = book;
   $("#prev").disabled = n === 0;
@@ -776,6 +1013,10 @@ async function select(n, pos = 0) {
       ready = true;
       updateProgress();
     } else {
+      attempted.add(activeSource);
+      const checks = switching
+        ? Promise.resolve(checkedRoutes)
+        : inspectRoutes(current, selectedEpisode).catch(() => []);
       for (let [i, p] of parts.entries()) {
         const b = button(p.title, () => select(i));
         b.setAttribute("aria-pressed", String(i === n));
@@ -786,12 +1027,49 @@ async function select(n, pos = 0) {
       video.playsInline = true;
       video.preload = "auto";
       player.append(video);
-      const failed = () => {
-        if (serial === token)
-          failure("当前线路播放失败，可能受网络或地区限制。");
+      let switchingNow = false;
+      const failed = async () => {
+        if (serial !== token || switchingNow) return;
+        switchingNow = true;
+        clearTimeout(playTimeout);
+        const offset = video.currentTime || pos;
+        message.textContent = "线路异常，正在寻找同一集的备用线路…";
+        const candidates = (await checks).filter((c) => !attempted.has(c.name));
+        if (candidates.length > 1)
+          await Promise.race([
+            Promise.all(candidates.map((c) => c.check)),
+            new Promise((resolve) => setTimeout(resolve, 1200)),
+          ]);
+        const latency = (c) =>
+          c.result?.status === "ok"
+            ? c.result.latency
+            : c.result?.status === "failed"
+              ? Infinity
+              : 7000;
+        candidates.sort((a, b) => latency(a) - latency(b));
+        if (serial !== token) return;
+        if (!candidates.length) {
+          clean();
+          return failure("当前集的可切换线路已尝试完，请重试或手动换源。");
+        }
+        const next = candidates[0];
+        route.value = next.name;
+        void loadSource(next.episode, offset, true);
+      };
+      playTimeout = setTimeout(failed, 15000);
+      video.onplaying = () => {
+        if (serial === token) clearTimeout(playTimeout);
+      };
+      video.onwaiting = () => {
+        if (serial === token && !switchingNow && !video.paused) {
+          clearTimeout(playTimeout);
+          playTimeout = setTimeout(failed, 15000);
+        }
       };
       video.onloadedmetadata = () => {
         if (serial !== token) return;
+        if (switchingNow) return;
+        if (video.paused) clearTimeout(playTimeout);
         message.textContent = "";
         if (pos && pos < video.duration - 3) video.currentTime = pos;
         ready = true;
@@ -805,7 +1083,10 @@ async function select(n, pos = 0) {
           saveProgress();
       };
       video.onpause = () => {
-        if (serial === token) saveProgress();
+        if (serial === token) {
+          if (ready) clearTimeout(playTimeout);
+          saveProgress();
+        }
       };
       video.onended = () => {
         if (serial === token && parts[n + 1]) select(n + 1);
@@ -815,7 +1096,7 @@ async function select(n, pos = 0) {
       if (
         /\.m3u8($|[?#])/i.test(src) &&
         (!video.canPlayType("application/vnd.apple.mpegurl") ||
-          (activeSource === "红牛" &&
+          (["红牛", "魔都", "优质资源"].includes(activeSource) &&
             window.MediaSource?.isTypeSupported(
               'video/mp4; codecs="avc1.42E01E"',
             )))

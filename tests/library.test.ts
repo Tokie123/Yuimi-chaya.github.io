@@ -89,3 +89,14 @@ test("Comment cards resolve to the matching Bangumi subject", () => {
     }
   }
 });
+
+import { sameEpisode } from "../src/library/connections.js";
+
+test("Failover matches the same episode even if a special changed the order", () => {
+  const parts = ["SP", "第1集", "第2集", "第10集"].map((title) => ({ title }));
+  assert.equal(sameEpisode(parts, "第０１话"), 1);
+  assert.equal(sameEpisode(parts, "EP. 02"), 2);
+  assert.equal(sameEpisode(parts, "SP"), 0);
+  assert.equal(sameEpisode(parts, "第3集"), -1);
+  assert.equal(sameEpisode(parts, "SP 01"), -1);
+});

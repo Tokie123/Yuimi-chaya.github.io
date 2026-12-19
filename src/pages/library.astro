@@ -25,8 +25,8 @@ import "../library/style.css";
     </header>
     <main>
       <section class="hero">
-        <small>LYRAIN　 /　 STORY GARDEN</small>
-        <h1>花庭书影</h1>
+        <h1 id="library-title">花庭书影</h1>
+        <div id="highlights" class="highlights" aria-label="精选作品"></div>
         <div class="search">
           <input
             id="q"
@@ -57,6 +57,8 @@ import "../library/style.css";
         </div>
       </div>
       <div id="genres" role="group" aria-label="分类"></div>
+      <section id="collections" aria-label="精选分类"></section>
+      <section id="picks" aria-label="推荐与进度"></section>
       <div id="stats" role="status">正在打开书影馆…</div>
       <div id="cards"></div>
       <button id="more" hidden>再看一些 ↓</button>
@@ -110,6 +112,12 @@ import "../library/style.css";
       </div>
       <section id="detail">
         <div id="credits"></div>
+        <details id="connections" hidden>
+          <summary>线路检测</summary>
+          <p>毫秒数为当前网络的请求响应时间。播放失败时会自动尝试同一集的其他线路。</p>
+          <ul id="connection-results" aria-live="polite"></ul>
+          <button id="recheck">重新检测</button>
+        </details>
         <div class="switch">
           <label>来源<select id="route"></select></label><label
             >目录<select id="chapter"></select></label
