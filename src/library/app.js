@@ -59,6 +59,10 @@ const builtin = [
   "魔都",
   "优质资源",
   "红牛",
+  "豪华",
+  "光速",
+  "极速",
+  "360资源",
   "Linovelib",
   "小説家になろう",
   "古文岛",
@@ -70,6 +74,7 @@ const builtin = [
   "非凡",
   "电影天堂",
   "花庭文库",
+  "插图原典",
   "古典原典",
   "语料库",
   "青空文库",
@@ -180,7 +185,8 @@ function updateList() {
       : tab === "book"
         ? [
             "插画轻小说",
-            "内嵌阅读",
+            "在线提取",
+            "插图经典",
             "日系轻小说",
             "原创轻小说",
             "网络小说",
@@ -306,7 +312,7 @@ function search() {
     const featured =
       tab === "anime"
         ? ["2026", "多线路", "剧场版", "音乐"]
-        : ["插画轻小说", "内嵌阅读", "网络小说", "站内阅读"];
+        : ["插画轻小说", "在线提取", "网络小说", "站内阅读"];
     for (const name of featured) {
       const set = catalog.filter(
         (i) => i.kind === tab && i.tags.includes(name) && enabled(i).length,
@@ -375,7 +381,12 @@ function paint(start) {
     if (i.kind === "anime")
       cover.append(make("b", i.score ? "★ " + i.score.toFixed(1) : "暂无评分"));
     else if (i.web)
-      cover.append(make("b", i.external ? "原站打开" : "内嵌阅读"));
+      cover.append(
+        make(
+          "b",
+          i.native ? "站内阅读" : i.supported ? "在线提取" : "原站阅读",
+        ),
+      );
     const info = record(i),
       sub =
         i.kind === "book"
@@ -443,7 +454,11 @@ document
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 let core = [];
 function bookRow(item) {
-  return { ...item, kind: "book", sources: [item.name] };
+  const native = ["web-104.json", "web-105.json", "web-107.json"].includes(
+    item.web,
+  );
+  const supported = !["番茄小说", "刺猬猫"].includes(item.name);
+  return { ...item, native, supported, kind: "book", sources: [item.name] };
 }
 const shards = new Map();
 async function readCatalog() {
@@ -454,9 +469,9 @@ async function readCatalog() {
     while (queue.length) {
       const i = queue.shift();
       try {
-        const path = "/library/catalog-" + i + ".bin?v=5";
+        const path = "/library/catalog-" + i + ".bin?v=6";
         const cache = await window.caches
-          ?.open("lyrain-catalog-v5")
+          ?.open("lyrain-catalog-v6")
           .catch(() => null);
         const response = await resource(path, AbortSignal.timeout(4200)).catch(
           async () => cache?.match(path),
@@ -546,7 +561,7 @@ async function loadCatalog(kind) {
           ? readCatalog()
           : !anime && k !== "shows"
             ? json(
-                "/library/" + k + ".json?v=5",
+                "/library/" + k + ".json?v=6",
                 AbortSignal.timeout(8000),
               ).catch(() => {
                 if (!errors.includes(k)) errors.push(k);
@@ -586,6 +601,18 @@ async function loadCatalog(kind) {
   }
   const rows = [];
   for (const item of web || []) rows.push(bookRow(item));
+  rows.push({
+    title: "爱丽丝漫游奇境记（英文插图版）",
+    author: "Lewis Carroll · 插画 Gordon Robinson",
+    page: "https://www.gutenberg.org/ebooks/19033",
+    volume: "/library/wonderland.json",
+    cover: "/library/wonderland/i002.jpg",
+    size: 10,
+    kind: "book",
+    sources: ["插图原典"],
+    category: "插图经典",
+    tags: ["奇幻"],
+  });
   for (let b of books?.items || [])
     rows.push({
       ...b,
@@ -660,7 +687,11 @@ async function merge(reload = true) {
                   : i.custom.size
                     ? "本地导入"
                     : "原创轻小说"),
-            i.web ? (i.external ? "" : "内嵌阅读") : "站内阅读",
+            i.web && !i.native
+              ? i.supported
+                ? "在线提取"
+                : "原站阅读"
+              : "站内阅读",
           ];
     i.key = key(
       i.title +
@@ -773,6 +804,7 @@ function bookEndpoint(book, name) {
       book.title +
       ".txt"
     );
+  if (book.native) return "/library/" + book.web.replace("web-", "text-");
   if (book.custom.has(name)) return book.custom.get(name)[0]?.url;
   return book.volume || book.parts?.[0]?.url || (book.web && book.page);
 }
@@ -849,7 +881,6 @@ function credits() {
   }
 }
 async function openWork(item) {
-  work.classList.remove("embedded");
   if (current) {
     saveProgress();
     clean();
@@ -941,7 +972,7 @@ function failure(err) {
 async function routeFile(item) {
   const path = "/library/routes-" + (item.index % 96) + ".json";
   try {
-    return (await json(path + "?v=5", AbortSignal.timeout(4500)))[item.index];
+    return (await json(path + "?v=6", AbortSignal.timeout(4500)))[item.index];
   } catch {
     return (await json(path, AbortSignal.timeout(7000)))[item.index];
   }
@@ -960,12 +991,14 @@ async function loadSource(n, pos = 0, switching = false) {
     let items = item.custom.get(activeSource) || item.parts;
     const web = item.web && item.name === activeSource;
     $("#settings").hidden = item.kind !== "book" || !!web;
-    if (web) {
+    if (web && item.native) {
+      items = await json("/library/" + item.web.replace("web-", "text-"));
+    } else if (web) {
       items = (await json("/library/" + item.web)).map(([title, href]) => ({
         title,
         href,
       }));
-    } else if (item.volume && activeSource === "古典原典") {
+    } else if (item.volume && ["古典原典", "插图原典"].includes(activeSource)) {
       items = await json(item.volume);
     } else if (activeSource === "语料库") {
       items = splitText(
@@ -1043,7 +1076,7 @@ work.onclose = () => {
   $("#replies").replaceChildren();
   clearTimeout(timer);
   clean();
-  work.classList.remove("wide", "embedded");
+  work.classList.remove("wide");
   current = null;
   search();
 };
@@ -1151,59 +1184,99 @@ async function select(n, pos = 0, switching = false) {
   });
   try {
     if (book) {
-      if (part.href) {
-        message.textContent = "";
+      if (part.href && !part.blocks) {
+        const item = current;
+        $("#settings").hidden = true;
         article.hidden = true;
-        const box = make("div");
-        box.className = "online-book";
-        box.append(
-          link("在" + activeSource + "阅读本章 ↗", part.href),
-          link("完整目录 ↗", current.page),
-        );
-        box.append(
-          make(
-            "p",
-            current.external
-              ? "该平台仅支持原站阅读。选好章节后点击上方链接，本站记住章节。"
-              : "原站预览 · 如遇空白、登录或付费章节，请在原站继续阅读。",
-          ),
-        );
-        if (!current.external) {
-          const reader = frame(part.href, part.title);
-          const gallery = parts.flatMap((p, j) =>
-            /插图|彩页|彩插|插画/.test(p.title) ? [j] : [],
+        try {
+          if (!item.supported) throw Error();
+          message.textContent = "正在提取本章正文和插画…";
+          const bookId = item.web.match(/^web-(\d+)\.json$/)[1];
+          const data = await json(
+            "/library/api/read/" + bookId + "/" + n,
+            AbortSignal.timeout(20000),
           );
-          if (gallery.length) {
-            const picker = make("select");
-            picker.ariaLabel = "插画目录";
-            options(picker, [
-              ["", "插画目录 · " + gallery.length + " 组"],
-              ...gallery.map((j, k) => [
-                String(j),
-                "第 " + (k + 1) + " 组 · " + parts[j].title,
-              ]),
-            ]);
-            picker.onchange = () => {
-              if (picker.value !== "") select(+picker.value);
-            };
-            tools.append(picker);
-            if (gallery.includes(n) && parts[n + 1])
-              tools.append(button("读正文 →", () => select(n + 1)));
-          }
-          tools.append(
-            button("沉浸阅读", () => work.classList.toggle("embedded")),
-          );
-          box.replaceChildren(
-            reader,
+          if (token !== serial) return;
+          if (
+            data.href !== part.href ||
+            !data.blocks?.length ||
+            !Array.isArray(data.blocks) ||
+            !data.blocks.every(
+              (v) =>
+                typeof v === "string" ||
+                (typeof v?.image === "string" &&
+                  url(v.image).startsWith("https://")),
+            )
+          )
+            throw Error();
+          part.blocks = data.blocks;
+        } catch {
+          if (token !== serial) return;
+          message.replaceChildren(
             make(
               "p",
-              "内容由 " + activeSource + " 嵌入提供。加载异常时可在原站查看。",
+              item.supported
+                ? "本章暂未取得完整正文。可以重试，或在原站查看。"
+                : "此书暂无可读取的公开正文，可在原站查看或导入自己的 EPUB。",
             ),
-            link("原站备用 ↗", part.href),
           );
+          if (item.supported)
+            message.append(button("重新提取", () => select(n, pos)));
+          const file = make("input"),
+            notice = make("p");
+          file.type = "file";
+          file.accept = ".html,.htm,.txt";
+          file.hidden = true;
+          file.onchange = async () => {
+            try {
+              const f = file.files[0];
+              if (!f || f.size > 4e6) throw Error("请选择 4 MB 内的章节");
+              const source = await f.text();
+              const { savedChapter } = await import("./chapter.js");
+              if (token !== serial) return;
+              const blocks = /\.txt$/i.test(f.name)
+                ? [source.trim()].filter(Boolean)
+                : savedChapter(source, part.href);
+              if (!blocks.length) throw Error("未找到内容");
+              part.blocks = blocks;
+              select(n, pos);
+            } catch (e) {
+              notice.textContent = e.message;
+            }
+          };
+          message.append(
+            button("读取本章 HTML / TXT", () => file.click()),
+            file,
+            notice,
+            link("原站本章 ↗", part.href),
+            link("完整目录 ↗", item.page),
+          );
+          return;
         }
-        message.append(box);
-        return;
+      }
+      article.hidden = false;
+      $("#settings").hidden = false;
+      if (current.web || activeSource === "插图原典")
+        tools.append(link("来源 ↗", part.href || current.page));
+      const illustrations = parts.flatMap((p, j) =>
+        /插图|彩页|彩插|插画/.test(p.title) ? [j] : [],
+      );
+      if (illustrations.length) {
+        const picker = make("select");
+        picker.ariaLabel = "插画目录";
+        options(picker, [
+          ["", "插画目录 · " + illustrations.length + " 组"],
+          ...illustrations.map((j, k) => [
+            String(j),
+            "第 " + (k + 1) + " 组 · " + parts[j].title,
+          ]),
+        ]);
+        picker.onchange = () => {
+          if (picker.value !== "") select(+picker.value);
+        };
+        tools.append(picker);
+        if (illustrations.includes(n) && parts[n + 1])
+          tools.append(button("读正文 →", () => select(n + 1)));
       }
       const blocks = part.blocks || [await (await resource(part.url)).text()];
       if (serial !== token) return;
@@ -1233,7 +1306,8 @@ async function select(n, pos = 0, switching = false) {
             if (e.key === "Enter") img.click();
           };
           img.onerror = () => {
-            fig.textContent = "插图加载失败";
+            fig.textContent = "插图暂不可用　";
+            if (part.href) fig.append(link("原章查看 ↗", part.href));
           };
           fig.append(img);
           if (b.caption) fig.append(make("figcaption", b.caption));
@@ -1364,7 +1438,15 @@ async function select(n, pos = 0, switching = false) {
       if (
         /\.m3u8($|[?#])/i.test(src) &&
         (!video.canPlayType("application/vnd.apple.mpegurl") ||
-          (["红牛", "魔都", "优质资源"].includes(activeSource) &&
+          ([
+            "红牛",
+            "豪华",
+            "光速",
+            "极速",
+            "360资源",
+            "魔都",
+            "优质资源",
+          ].includes(activeSource) &&
             window.MediaSource?.isTypeSupported(
               'video/mp4; codecs="avc1.42E01E"',
             )))
@@ -1917,16 +1999,27 @@ function videoTools(video) {
   const layer = make("div");
   layer.id = "bullets";
   player.append(layer);
-  let request = 0;
+  let request = 0,
+    segment = -1,
+    qqLink = "",
+    serialPart = 0;
+  const prefKey =
+    identity(current) + "|" + (selectedEpisode || parts[index].title);
+  const choices = read("danmaku", {}),
+    saved = choices[prefKey] || {};
+  let preferred = saved.source || "auto";
   const toggle = button("在线弹幕", () => {
-    if (comments.length || toggle.dataset.busy) {
+    if (comments.length || toggle.dataset.busy || qqLink) {
       stopOnline();
-    } else loadOnline();
+    } else loadOnline(saved.id || "");
   });
   toggle.id = "online-dm";
   tools.insertBefore(toggle, lights);
   function stopOnline() {
     request++;
+    qqLink = "";
+    segment = -1;
+    serialPart++;
     comments = [];
     cursor = 0;
     layer.replaceChildren();
@@ -1935,8 +2028,10 @@ function videoTools(video) {
     playerPrefs.online = false;
     store("player", playerPrefs);
   }
-  async function loadOnline(value = "") {
+  async function loadOnline(value = saved.id || "", remember = false) {
     const currentRequest = ++request;
+    qqLink = "";
+    serialPart++;
     toggle.dataset.busy = "1";
     toggle.textContent = "弹幕加载中…";
     const address = parts[index].url;
@@ -1946,16 +2041,31 @@ function videoTools(video) {
       );
       if (media !== video || request !== currentRequest) return;
       const id = value ? platformId(value) : videoId(address);
-      const list = await onlineComments(id);
+      const sec = video.currentTime;
+      const list = await onlineComments(id, preferred, sec);
       if (media !== video || request !== currentRequest) return;
       comments = list;
+      if (remember) {
+        saved.id = value ? id : "";
+        saved.source = preferred;
+        choices[prefKey] = saved;
+        const entries = Object.entries(choices);
+        store("danmaku", Object.fromEntries(entries.slice(-200)));
+      }
+      if (
+        id.startsWith("https://v.qq.com/") &&
+        ["auto", "qq"].includes(preferred)
+      ) {
+        qqLink = id;
+        segment = Math.floor(sec / 30);
+      }
       layer.replaceChildren();
       cursor = comments.findIndex((i) => i[0] >= video.currentTime);
       if (cursor < 0) cursor = comments.length;
       toggle.textContent = list.length
         ? "弹幕 " + list.length + " · 关"
         : "暂无弹幕";
-      if (!value && current.index != null) {
+      if (current.index != null) {
         playerPrefs.online = true;
         store("player", playerPrefs);
       }
@@ -1977,12 +2087,35 @@ function videoTools(video) {
   video.addEventListener("pause", () => layer.classList.add("paused"));
   video.addEventListener("playing", () => layer.classList.remove("paused"));
 
+  async function readSegment() {
+    if (
+      !qqLink ||
+      media !== video ||
+      Math.floor(video.currentTime / 30) === segment
+    )
+      return;
+    segment = Math.floor(video.currentTime / 30);
+    const ticket = ++serialPart;
+    try {
+      const { onlineComments } = await import("./danmaku.js");
+      const data = await onlineComments(qqLink, "qq", video.currentTime);
+      if (ticket !== serialPart || media !== video) return;
+      comments = data;
+      cursor = comments.findIndex(([s]) => s >= video.currentTime - 0.25);
+      if (cursor < 0) cursor = comments.length;
+      toggle.textContent = "腾讯弹幕 · 关";
+    } catch {
+      if (ticket === serialPart && media === video)
+        toggle.textContent = "分段暂不可用";
+    }
+  }
   video.addEventListener("seeked", () => {
     cursor = comments.findIndex((i) => i[0] >= video.currentTime);
     if (cursor < 0) cursor = comments.length;
     layer.replaceChildren();
   });
   video.addEventListener("timeupdate", () => {
+    if (qqLink) void readSegment();
     while (
       cursor < comments.length &&
       comments[cursor][0] <= video.currentTime
@@ -2014,19 +2147,40 @@ function videoTools(video) {
         '导入有权使用的 JSON 文件，格式为 [[秒数,"文字"]]。左右轻扫视频可快退或快进 10 秒。',
       ),
     );
+    const provider = make("select");
+    provider.ariaLabel = "弹幕来源";
+    provider.id = "dm-provider";
+    options(provider, [
+      ["auto", "自动匹配"],
+      ["247", "247 看"],
+      ["qq", "腾讯视频"],
+      ["zxz", "ZXZ 公共弹幕库"],
+    ]);
+    provider.value = preferred;
     const idInput = make("input");
+    idInput.value = saved.id || "";
     idInput.placeholder = "本集的腾讯视频、爱奇艺、芒果、优酷网址或弹幕 ID";
     idInput.ariaLabel = idInput.placeholder;
     box.append(
-      link("ZXZ 公共弹幕库 ↗", "https://danmu.zxz.ee/"),
+      provider,
       make(
         "p",
-        "按当前线路的视频标识匹配。切换线路可能得到不同弹幕。可指定公开单集链接或 32 位弹幕 ID。",
+        "自动匹配会查询 247 看和 ZXZ。腾讯视频需填本集公开链接，按播放进度加载。成功后仅记住本集的选择。",
       ),
       idInput,
       button("加载在线弹幕", () => {
+        preferred = provider.value;
+        if (
+          preferred === "qq" &&
+          !/^https:\/\/v\.qq\.com\/.*\/\w{11}\.html/.test(idInput.value.trim())
+        ) {
+          idInput.setCustomValidity("请填写腾讯视频公开单集地址");
+          idInput.reportValidity();
+          idInput.oninput = () => idInput.setCustomValidity("");
+          return;
+        }
         panel.close();
-        loadOnline(idInput.value.trim());
+        loadOnline(idInput.value.trim(), true);
       }),
       button("关闭在线弹幕", () => {
         stopOnline();
@@ -2147,7 +2301,8 @@ function turns() {
 }
 function readerTools(n) {
   if (
-    ["古典原典", "花庭文库"].includes(activeSource) &&
+    (["古典原典", "花庭文库", "插图原典"].includes(activeSource) ||
+      current.native) &&
     "serviceWorker" in navigator
   )
     tools.append(button("存为离线", (e) => cacheReading(e.currentTarget)));
@@ -2527,7 +2682,7 @@ async function cacheReading(btn) {
   try {
     const assets = new Set([
       "/library/",
-      ...["books", "web", "aozora"].map((k) => "/library/" + k + ".json?v=5"),
+      ...["books", "web", "aozora"].map((k) => "/library/" + k + ".json?v=6"),
       ...Array.from(
         document.querySelectorAll(
           "script[src],link[rel=stylesheet],link[rel=modulepreload]",
@@ -2536,6 +2691,8 @@ async function cacheReading(btn) {
       ),
     ]);
     if (current.volume) assets.add(current.volume);
+    if (current.native)
+      assets.add("/library/" + current.web.replace("web-", "text-"));
     const part = parts[index];
     if (part.url) assets.add(part.url);
     for (const b of part.blocks || []) if (b.image) assets.add(b.image);

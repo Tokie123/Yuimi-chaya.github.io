@@ -640,8 +640,7 @@ progress {
   margin-top: 10px;
 }
 #replies strong,
-#replies > div > p,
-.online-book p {
+#replies > div > p {
   color: var(--soft);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -663,25 +662,14 @@ progress {
   padding: 6px 10px;
   font-size: 13px;
 }
-#replies iframe,
-.online-book iframe {
+#replies iframe {
   width: 100%;
   height: 64dvh;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: white;
 }
-.online-book a {
-  font-size: 14px;
-  display: inline-block;
-  padding: 10px 14px;
-  border-radius: 15px;
-  background: var(--line);
-  margin: 0 8px 6px 0;
-}
-.online-book p {
-  margin: 5px 0 10px;
-}
+
 @media (min-width: 850px) {
   #genres {
     flex-wrap: wrap;
@@ -1158,35 +1146,19 @@ body:has([data-tab="book"][aria-pressed="true"]) .highlights button {
 #online-dm {
   min-width: 6em;
 }
-#work.embedded.reader #detail {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+#message a {
+  display: inline-block;
+  padding: 12px;
 }
-#work.embedded.reader #detail > *:not(#media-tools, #message) {
-  display: none;
+#message button {
+  background: var(--line);
 }
-#work.embedded.reader #message {
-  padding: 0;
-  min-height: 0;
-  flex: 1;
-}
-#work.embedded.reader .online-book,
-#work.embedded.reader .online-book iframe {
-  height: 100%;
-  border: none;
-  border-radius: 0;
-}
-#work.embedded.reader .online-book > *:not(iframe) {
-  display: none;
-}
-#work.embedded.reader #media-tools {
-  max-width: 95%;
-  margin: 4px auto;
-}
-#work.reader .online-book iframe {
+#dm-provider {
   display: block;
+  margin-top: 10px;
+}
+#media-tools a {
+  font-size: 14px;
 }
 #media-tools select {
   min-width: 100px;

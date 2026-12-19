@@ -203,3 +203,57 @@ test("Illustrated light novel filter has an actual illustration entry in each bo
     );
   }
 });
+
+import { mergeComments } from "../src/library/danmaku.js";
+test("247 and Tencent use seconds after normalization and filter empty-library notices", () => {
+  assert.deepEqual(
+    parseDanmaku(
+      {
+        code: 23,
+        danmuku: [
+          [0, "top", "#fff", "", "请大家遵守弹幕礼仪，文明发送弹幕"],
+          [2, "right", "", 0, "晨光"],
+        ],
+      },
+      "247",
+    ),
+    [[2, "晨光"]],
+  );
+  assert.deepEqual(
+    parseDanmaku(
+      { barrage_list: [{ content: "晨光", time_offset: "2000" }] },
+      "qq",
+    ),
+    [[2, "晨光"]],
+  );
+  assert.deepEqual(
+    mergeComments(
+      [[2, "晨光"]],
+      [
+        [2.3, "晨光"],
+        [1, "早"],
+      ],
+    ),
+    [
+      [1, "早"],
+      [2, "晨光"],
+    ],
+  );
+});
+test("Native editions keep chapter order and include actual illustrations", () => {
+  for (const n of [104, 105, 107]) {
+    const list = catalog("web-" + n),
+      body = catalog("text-" + n);
+    assert.deepEqual(
+      body.map((i) => i.title),
+      list.map((i) => i[0]),
+    );
+    assert.ok(body.every((i) => i.blocks.length > 0));
+  }
+  const alice = catalog("wonderland");
+  assert.equal(alice.length, 10);
+  const pictures = alice.flatMap((i) => i.blocks).filter((i) => i.image);
+  assert.ok(pictures.length >= 20);
+  for (const i of pictures)
+    assert.ok(readFileSync("public" + i.image).length > 500);
+});
