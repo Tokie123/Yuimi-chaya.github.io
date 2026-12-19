@@ -101,7 +101,11 @@ const identity = (x) => [x.kind, key(x.title), x.year || ""].join(":");
 const record = (x) => historyMap[identity(x)] || {};
 function mark(data) {
   if (!current) return;
-  historyMap[identity(current)] = { ...record(current), ...data };
+  historyMap[identity(current)] = {
+    ...record(current),
+    ...data,
+    changed: Date.now(),
+  };
   store("history", historyMap);
 }
 function options(el, pairs) {
@@ -127,11 +131,12 @@ function updateList() {
             (i) =>
               i.kind === tab && i.cover && i.sources.some((n) => !off.has(n)),
           )
-          .slice(0, 3)
+          .slice(featureIndex, featureIndex + 3)
       : [];
+  spotlight(featured);
   $("#highlights").replaceChildren(
     ...featured.map((item) => {
-      const tile = button("", () => openWork(item));
+      const tile = button("", () => details(item));
       const img = make("img");
       img.onerror = () => img.remove();
       img.src = url(item.cover);
@@ -233,6 +238,7 @@ function search() {
   for (const ob of observers) ob.disconnect();
   observers.clear();
   const term = key($("#q").value);
+  renderDiscovery(!term && !genre && !$("#source").value);
   const groups = $("#collections");
   groups.replaceChildren();
   const picks = $("#picks");
@@ -318,6 +324,8 @@ function search() {
       (!term || i.key.includes(term)) &&
       enabled(i).length,
   );
+  if (tab === "shelf" && shelfFilter)
+    results = results.filter((i) => record(i).status === shelfFilter);
   const sort = $("#sort").value;
   if (tab === "recent") results.sort((a, b) => record(b).at - record(a).at);
   else if (tab === "anime" && sort)
@@ -373,7 +381,15 @@ function paint(start) {
       make("strong", (info.saved ? "♡ " : "") + i.title),
       make("span", sub),
     );
-    if (info.at) card.append(make("em", "续看 · " + info.label));
+    if (info.at)
+      card.append(
+        make(
+          "em",
+          (info.status || (i.kind === "book" ? "续读" : "续看")) +
+            " · " +
+            info.label,
+        ),
+      );
     $("#cards").append(card);
     if (i.id && !i.score) rateCard(i, card);
   }
@@ -395,11 +411,19 @@ $("#q").onkeydown = (e) => {
 $("#sort").onchange = $("#source").onchange = search;
 document.querySelectorAll("[data-tab]").forEach(
   (b) =>
-    (b.onclick = () => {
+    (b.onclick = async () => {
+      shelfFilter = "";
       tab = b.dataset.tab;
+      featureIndex = 0;
+      history.replaceState(
+        null,
+        "",
+        tab === "book" ? "?type=book" : location.pathname,
+      );
       genre = "";
       $("#q").value = "";
       $("#source").value = "";
+      await init(tab);
       updateList();
     }),
 );
@@ -407,15 +431,56 @@ document
   .querySelectorAll("[data-close]")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 let core = [];
-async function init() {
-  const [shows, books, ao, web] = await Promise.all(
-    ["shows", "books", "aozora", "web"].map((k) =>
-      json("/library/" + k + ".json?v=4").catch(() => {
-        errors.push(k);
-        return null;
-      }),
+const pending = new Map();
+async function init(which = tab) {
+  const kinds = ["anime", "book"].includes(which) ? [which] : ["anime", "book"];
+  await Promise.all(
+    kinds.map((kind) => {
+      if (!pending.has(kind)) pending.set(kind, loadCatalog(kind));
+      return pending.get(kind);
+    }),
+  );
+}
+async function loadCatalog(kind) {
+  const [shows, books, ao, web, calendar] = await Promise.all(
+    ["shows", "books", "aozora", "web", "schedule"].map((k) =>
+      ["shows", "schedule"].includes(k) === (kind === "anime")
+        ? json("/library/" + k + ".json?v=4").catch(() => {
+            errors.push(k);
+            return null;
+          })
+        : null,
     ),
   );
+  if (kind === "anime") {
+    const last = read("broadcast", null);
+    schedule = last?.date === todayKey() ? last.days : calendar || [];
+    if (last?.date !== todayKey() && navigator.onLine) {
+      json("https://api.bgm.tv/calendar")
+        .then((rows) => {
+          if (
+            !Array.isArray(rows) ||
+            rows.length !== 7 ||
+            !rows.every((d) => d.items?.length)
+          )
+            return;
+          const days = rows.map((d) =>
+            d.items
+              .filter(
+                (i) =>
+                  Number.isInteger(i.id) &&
+                  typeof (i.name_cn || i.name) === "string",
+              )
+              .map((i) => [i.id, i.name_cn || i.name]),
+          );
+          schedule = days;
+          store("broadcast", { date: todayKey(), days });
+          if (tab === "anime" && !$("#curate").hidden && catalog.length)
+            renderDiscovery(true);
+        })
+        .catch(() => {});
+    }
+  }
   for (const item of web || [])
     core.push({ ...item, kind: "book", sources: [item.name] });
   for (let b of books?.items || [])
@@ -569,7 +634,8 @@ async function add(load, replace) {
       "导入失败：" + e.message + "。请检查文件格式、网络和跨域权限。";
   }
 }
-$("#manage").onclick = () => {
+$("#manage").onclick = async () => {
+  await init("all");
   $("#notice").textContent = "";
   $("#sources").showModal();
   inspectProviders();
@@ -595,6 +661,7 @@ function bookEndpoint(book, name) {
   return book.volume || book.parts?.[0]?.url || (book.web && book.page);
 }
 function inspectProviders() {
+  if (!navigator.onLine) return;
   for (const row of $("#providers").children) {
     const name = row.dataset.source;
     const book = catalog.find(
@@ -666,7 +733,12 @@ function credits() {
   }
 }
 async function openWork(item) {
+  if (current) {
+    saveProgress();
+    clean();
+  }
   current = item;
+  setupTools(item);
   $("#connections p").hidden = item.kind === "book";
   connectionPanel.hidden = true;
   connectionPanel.open = false;
@@ -681,9 +753,16 @@ async function openWork(item) {
     route,
     routes.map((n) => [n, n]),
   );
+  if (item.kind === "anime" && !prev.source) {
+    const measured = routes.filter((n) => Date.now() - health[n]?.at < 1800000);
+    if (measured.length > 1)
+      route.value = measured.sort(
+        (a, b) => quality(a, health[a].ms) - quality(b, health[b].ms),
+      )[0];
+  }
   if (routes.includes($("#source").value)) route.value = $("#source").value;
   else if (routes.includes(prev.source)) route.value = prev.source;
-  work.showModal();
+  if (!work.open) work.showModal();
   discussion(item);
   credits();
   loadSource(prev.index || 0, prev.pos || 0);
@@ -699,10 +778,15 @@ async function openWork(item) {
   }
 }
 $("#save").onclick = () => {
-  mark({ saved: !record(current).saved });
+  mark({
+    saved: !record(current).saved,
+    status: record(current).saved ? "" : record(current).status,
+  });
+  setupTools(current);
   $("#save").textContent = record(current).saved ? "已收藏" : "收藏";
 };
 function clean() {
+  resetTools();
   clearTimeout(playTimeout);
   ready = false;
   token++;
@@ -837,6 +921,7 @@ work.onclose = () => {
   $("#replies").replaceChildren();
   clearTimeout(timer);
   clean();
+  work.classList.remove("wide");
   current = null;
   search();
 };
@@ -887,6 +972,12 @@ async function inspectRoutes(item, title, fresh = false) {
       checkEndpoint(list[episode].url, { fresh }),
     ).then((r) => {
       candidate.result = r;
+      if (r.status === "ok") {
+        const h = (health[name] ??= {});
+        h.ms = r.latency;
+        h.at = Date.now();
+        store("experience", health);
+      }
       return r;
     });
     return candidate;
@@ -1011,6 +1102,7 @@ async function select(n, pos = 0, switching = false) {
         main.scrollTop = pos * (main.scrollHeight - main.clientHeight);
       }
       ready = true;
+      readerTools(n);
       updateProgress();
     } else {
       attempted.add(activeSource);
@@ -1027,10 +1119,12 @@ async function select(n, pos = 0, switching = false) {
       video.playsInline = true;
       video.preload = "auto";
       player.append(video);
+      videoTools(video);
       let switchingNow = false;
       const failed = async () => {
         if (serial !== token || switchingNow) return;
         switchingNow = true;
+        experience(activeSource, "errors");
         clearTimeout(playTimeout);
         const offset = video.currentTime || pos;
         message.textContent = "线路异常，正在寻找同一集的备用线路…";
@@ -1042,7 +1136,7 @@ async function select(n, pos = 0, switching = false) {
           ]);
         const latency = (c) =>
           c.result?.status === "ok"
-            ? c.result.latency
+            ? quality(c.name, c.result.latency)
             : c.result?.status === "failed"
               ? Infinity
               : 7000;
@@ -1058,11 +1152,19 @@ async function select(n, pos = 0, switching = false) {
       };
       playTimeout = setTimeout(failed, 15000);
       video.onplaying = () => {
-        if (serial === token) clearTimeout(playTimeout);
+        if (serial === token) {
+          clearTimeout(playTimeout);
+          if (!video.dataset.started) {
+            video.dataset.started = "1";
+            experience(activeSource, "plays");
+          }
+        }
       };
       video.onwaiting = () => {
         if (serial === token && !switchingNow && !video.paused) {
           clearTimeout(playTimeout);
+          if (video.dataset.started && !video.seeking)
+            experience(activeSource, "waits");
           playTimeout = setTimeout(failed, 15000);
         }
       };
@@ -1071,10 +1173,22 @@ async function select(n, pos = 0, switching = false) {
         if (switchingNow) return;
         if (video.paused) clearTimeout(playTimeout);
         message.textContent = "";
-        if (pos && pos < video.duration - 3) video.currentTime = pos;
+        const start = pos || record(current).intro || 0;
+        if (start && start < video.duration - 3) video.currentTime = start;
         ready = true;
       };
       video.ontimeupdate = () => {
+        if (
+          serial === token &&
+          ready &&
+          record(current).outro &&
+          video.duration > record(current).outro + 30 &&
+          video.duration - video.currentTime <= record(current).outro &&
+          parts[n + 1]
+        ) {
+          select(n + 1);
+          return;
+        }
         if (
           serial === token &&
           ready &&
@@ -1155,7 +1269,6 @@ document.querySelectorAll("[data-paper]").forEach(
 );
 $("#settings").onclick = () => prefs.showModal();
 apply();
-init();
 
 // Resolve only cards actually viewed. An unavailable rating never blocks reading or playback.
 const observers = new Set(),
@@ -1264,3 +1377,942 @@ function discussion(item) {
     show("bangumi.tv");
   };
 }
+
+let featureIndex = 0,
+  shelfFilter = "",
+  schedule = [],
+  day = (new Date().getDay() + 6) % 7;
+const panel = $("#panel"),
+  tools = $("#media-tools"),
+  states = ["想看", "在看", "看过", "搁置", "弃番"],
+  reading = ["想读", "在读", "读完", "搁置", "弃读"];
+function sheet(title) {
+  $("#panel h2").textContent = title;
+  const body = $("#panel-body");
+  body.replaceChildren();
+  if (!panel.open) panel.showModal();
+  panel.scrollTop = 0;
+  return body;
+}
+function spotlight(items) {
+  const item = items[0],
+    anime = tab === "anime";
+  $("#edition").textContent = anime
+    ? "ELYSiA   /   SCREENING"
+    : tab === "book"
+      ? "ELYSiA   /   READING"
+      : "LYRAIN   /   COLLECTION";
+  $("#feature").textContent = item
+    ? [item.title, anime ? (item.score ? "★ " + item.score : "") : item.author]
+        .filter(Boolean)
+        .join("　")
+    : "";
+  $(".lead .flow").hidden = !item;
+  $("#launch").textContent = anime ? "▷  立即观看" : "翻开这本书";
+  $("#launch").onclick = () => openWork(item);
+  $("#rotate").onclick = () => {
+    featureIndex += 3;
+    if (
+      !catalog.filter(
+        (i) => i.kind === tab && i.cover && i.sources.some((n) => !off.has(n)),
+      )[featureIndex]
+    )
+      featureIndex = 0;
+    updateList();
+  };
+}
+function renderDiscovery(home) {
+  const moods = $("#moods"),
+    week = $("#week"),
+    daily = $("#daily");
+  while (daily.nextElementSibling) daily.nextElementSibling.remove();
+  for (const x of [moods, week, daily]) x.replaceChildren();
+  $("#curate").hidden = !home;
+  if (!home) return;
+  if (tab === "shelf") {
+    for (const t of ["", ...new Set([...states, ...reading])]) {
+      const b = button(t || "全部状态", () => {
+        shelfFilter = t;
+        search();
+      });
+      b.setAttribute("aria-pressed", String(shelfFilter === t));
+      moods.append(b);
+    }
+    return;
+  }
+  if (!["anime", "book"].includes(tab)) return;
+  const anime = tab === "anime",
+    a = catalog.filter((i) => i.kind === tab && enabled(i).length);
+  moods.append(make("strong", anime ? "今天看什么" : "今天读什么"));
+  for (const tag of [
+    "",
+    ...(anime
+      ? ["治愈", "搞笑", "恋爱", "战斗", "悬疑"]
+      : ["异世界", "校园恋爱", "悬疑推理", "玄幻仙侠"]),
+  ]) {
+    const pool = a.filter(
+      (i) =>
+        (!tag || i.tags.includes(tag)) &&
+        !["弃读", "弃番"].includes(record(i).status),
+    );
+    if (pool.length)
+      moods.append(
+        button(tag || "随心选", () => {
+          const item = pool[Math.floor(Math.random() * pool.length)];
+          details(item);
+        }),
+      );
+  }
+  if (anime && !schedule.length) return;
+  if (anime && schedule.length) {
+    week.append(make("strong", "放送日历"));
+    for (let i = 0; i < 7; i++) {
+      const b = button("一二三四五六日"[i], () => {
+        day = i;
+        renderDiscovery(true);
+      });
+      b.setAttribute("aria-pressed", String(i === day));
+      b.setAttribute("aria-label", "星期" + b.textContent);
+      if (i === (new Date().getDay() + 6) % 7) {
+        b.title = "今天";
+        b.textContent = "今";
+      }
+      week.append(b);
+    }
+    for (const [id, title] of schedule[day]) {
+      const item =
+        a.find((i) => i.id === id) ||
+        a.find((i) => key(i.title) === key(title));
+      const el = item
+        ? button(title, () => openWork(item))
+        : link(title, "https://bgm.tv/subject/" + id);
+      el.append(
+        make("span", item ? "收录 " + item.size + " 集" : "Bangumi ↗"),
+      );
+      daily.append(el);
+    }
+    const loved = a.filter(
+      (i) => record(i).saved || record(i).status === "看过",
+    );
+    if (loved.length) {
+      const tags = new Set(loved.flatMap((i) => i.tags.slice(4)));
+      const picks = a
+        .filter(
+          (i) =>
+            !record(i).at &&
+            i.score &&
+            i.tags.slice(4).some((t) => tags.has(t)),
+        )
+        .sort((x, y) => y.score - x.score)
+        .slice(0, 5);
+      if (picks.length) {
+        const tray = make("div");
+        tray.className = "rail";
+        for (const i of picks) {
+          const b = button(i.title, () => details(i));
+          b.append(make("span", "★ " + i.score + " · " + i.year));
+          tray.append(b);
+        }
+        daily.after(make("strong", "按你的追番推荐"), tray);
+      }
+    }
+  } else {
+    const favorites = a.filter((i) => record(i).saved || record(i).at);
+    const liked = new Set(
+      favorites.flatMap((i) => i.tags.slice(1)).filter((t) => t !== "站内阅读"),
+    );
+    const recs = a
+      .filter(
+        (i) =>
+          !record(i).at &&
+          i.web &&
+          (!liked.size || i.tags.some((t) => liked.has(t))),
+      )
+      .slice(0, 8);
+    if (recs.length)
+      week.append(
+        make("strong", liked.size ? "按你的书架推荐" : "轻小说与网文精选"),
+      );
+    for (const item of recs) {
+      const el = button(item.title, () => openWork(item));
+      el.append(make("span", item.author + " · " + item.size + " 章"));
+      daily.append(el);
+    }
+  }
+}
+function setupTools(item) {
+  const book = item.kind === "book",
+    list = book ? reading : states;
+  options($("#track"), [
+    ["", book ? "阅读状态" : "追番状态"],
+    ...list.map((t) => [t, t]),
+  ]);
+  $("#track").value = record(item).status || "";
+  $("#marks").hidden = !book;
+  $("#extras").hidden = book;
+}
+$("#track").onchange = (e) => {
+  const status = e.target.value;
+  mark({ status, saved: !!status || record(current).saved });
+  $("#save").textContent = record(current).saved ? "已收藏" : "收藏";
+};
+$("#about").onclick = () => details(current);
+function family(item) {
+  const t = key(item.title)
+    .replace("药师少女的独语", "药屋少女的呢喃")
+    .replace("败北女角太多了", "败犬女主太多了");
+  return t.replace(
+    /第[一二三四五六七八九十\d]+季.*$|(?:新编集版|冰结之绊|雪之回忆)$|到了异世界就拿出真本事.*$/,
+    "",
+  );
+}
+async function details(item) {
+  const body = sheet(item.title),
+    anime = item.kind === "anime",
+    intro = make("div");
+  intro.className = "synopsis";
+  if (item.cover) {
+    const img = make("img");
+    img.src = url(item.cover);
+    img.alt = "";
+    img.onerror = () => img.remove();
+    intro.append(img);
+  }
+  const meta = make("div");
+  meta.append(
+    make(
+      "strong",
+      [
+        item.author,
+        item.year,
+        item.score ? "★ " + item.score : null,
+        item.size ? item.size + (anime ? " 集" : " 章") : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+    make("p", item.tags.filter(Boolean).slice(1, 7).join(" / ")),
+    button(
+      current === item ? "返回作品" : anime ? "开始观看" : "开始阅读",
+      () => {
+        panel.close();
+        if (current !== item) openWork(item);
+      },
+    ),
+  );
+  intro.append(meta);
+  body.append(intro);
+  const desc = make("p", item.sources.join(" · "));
+  body.append(desc);
+  if (!anime && item.web) {
+    const info = make("p", "正在读取章节预览…");
+    body.append(info);
+    json("/library/" + item.web)
+      .then((rows) => {
+        info.textContent =
+          "目录预览　" +
+          rows
+            .slice(0, 3)
+            .map((row) => row[0])
+            .join(" / ") +
+          " …";
+      })
+      .catch(() => info.remove());
+  }
+  if (item.page) body.append(link("查看原站简介 ↗", item.page));
+  await init("all");
+  if (!intro.isConnected || !panel.open) return;
+  const related = catalog
+    .filter(
+      (i) =>
+        identity(i) !== identity(item) &&
+        family(i) === family(item) &&
+        i.sources.some((n) => !off.has(n)),
+    )
+    .sort((a, b) => (a.year || "").localeCompare(b.year || ""));
+  if (related.length) {
+    body.append(make("h3", "同系列 · 按年份"));
+    for (const i of related)
+      body.append(
+        button(
+          (i.kind === "book" ? "原著 / " : i.year + " / ") + i.title,
+          () => {
+            panel.close();
+            openWork(i);
+          },
+        ),
+      );
+  }
+  if (!anime || !item.id) return;
+  body.append(
+    link("Bangumi 条目与评论 ↗", "https://bgm.tv/subject/" + item.id),
+  );
+  const [info, cast] = await Promise.all(
+    ["", "/characters"].map((path) =>
+      json("https://api.bgm.tv/v0/subjects/" + item.id + path).catch(
+        () => null,
+      ),
+    ),
+  );
+  if (!intro.isConnected) return;
+  if (info?.summary) desc.textContent = info.summary;
+  const studio = info?.infobox?.find((v) => v.key === "动画制作")?.value;
+  if (typeof studio === "string")
+    body.append(make("p", "动画制作 · " + studio));
+  if (Array.isArray(cast))
+    for (const c of cast.slice(0, 5))
+      body.append(
+        make(
+          "p",
+          [c.name, c.actors?.map((a) => a.name).join(" / ")]
+            .filter(Boolean)
+            .join("　CV　"),
+        ),
+      );
+}
+
+const health = Object.assign(Object.create(null), read("experience", {})),
+  playerPrefs = read("player", { speed: 1, alpha: 0.85, seconds: 7 });
+function experience(name, k) {
+  const h = (health[name] ??= {});
+  h[k] = (h[k] || 0) + 1;
+  store("experience", health);
+}
+function quality(name, ms) {
+  const { errors = 0, plays = 0, waits = 0 } = health[name] || {};
+  return (
+    ms +
+    (2000 * errors) / (1 + plays + errors) +
+    400 * Math.min(4, waits / (plays + 1))
+  );
+}
+let speechTimer,
+  voiceSerial = 0,
+  comments = [],
+  cursor = 0;
+function silence() {
+  voiceSerial++;
+  clearTimeout(speechTimer);
+  window.speechSynthesis?.cancel();
+}
+function resetTools() {
+  silence();
+  excerpt = "";
+  comments = [];
+  cursor = 0;
+  tools.replaceChildren();
+  $("#turn").replaceChildren();
+  work.classList.remove("cinema");
+  delete work.dataset.paging;
+}
+function setting(box, label, key, min, max, step, object, save) {
+  const row = make("label", label),
+    input = make("input");
+  input.type = "number";
+  Object.assign(input, { min, max, step, value: object[key] ?? min });
+  input.onchange = () => {
+    object[key] = Math.min(max, Math.max(min, Number(input.value) || 0));
+    input.value = object[key];
+    save(object);
+  };
+  row.append(input);
+  box.append(row);
+}
+function videoTools(video) {
+  const speed = make("select");
+  speed.ariaLabel = "播放速度";
+  options(
+    speed,
+    [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3].map((n) => [n, n + "×"]),
+  );
+  speed.value = playerPrefs.speed;
+  speed.onchange = () => {
+    video.defaultPlaybackRate =
+      video.playbackRate =
+      playerPrefs.speed =
+        Number(speed.value);
+    store("player", playerPrefs);
+  };
+  speed.onchange();
+  const lights = button("关灯", () => {
+    lights.textContent = work.classList.toggle("cinema") ? "开灯" : "关灯";
+  });
+  tools.append(
+    speed,
+    lights,
+    button("网页全屏", () => work.classList.toggle("wide")),
+  );
+  if (document.pictureInPictureEnabled)
+    tools.append(
+      button("画中画", async (e) => {
+        try {
+          if (document.pictureInPictureElement)
+            await document.exitPictureInPicture();
+          else await video.requestPictureInPicture();
+        } catch {
+          e.target.textContent = "暂不可用";
+        }
+      }),
+    );
+  const layer = make("div");
+  layer.id = "bullets";
+  player.append(layer);
+  video.addEventListener("seeked", () => {
+    cursor = comments.findIndex((i) => i[0] >= video.currentTime);
+    if (cursor < 0) cursor = comments.length;
+    layer.replaceChildren();
+  });
+  video.addEventListener("timeupdate", () => {
+    while (
+      cursor < comments.length &&
+      comments[cursor][0] <= video.currentTime
+    ) {
+      const [time, text] = comments[cursor++];
+      if (video.currentTime - time > 1 || layer.childElementCount > 20)
+        continue;
+      const el = make("span", text);
+      el.style.top = 6 + (cursor % 6) * 11 + "%";
+      el.style.opacity = playerPrefs.alpha;
+      el.style.animationDuration = playerPrefs.seconds + "s";
+      el.onanimationend = () => el.remove();
+      layer.append(el);
+    }
+  });
+  $("#extras").onclick = () => {
+    const box = sheet("播放设置"),
+      obj = {
+        intro: record(current).intro || 0,
+        outro: record(current).outro || 0,
+      };
+    box.append(make("p", "跳过时间按作品保存。两项设为 0 即关闭。"));
+    setting(box, "片头秒数", "intro", 0, 600, 1, obj, mark);
+    setting(box, "片尾秒数", "outro", 0, 600, 1, obj, mark);
+    box.append(
+      make("h3", "本集弹幕"),
+      make(
+        "p",
+        '导入有权使用的 JSON 文件，格式为 [[秒数,"文字"]]。左右轻扫视频可快退或快进 10 秒。',
+      ),
+    );
+    const file = make("input"),
+      note = make("p");
+    file.type = "file";
+    file.accept = ".json";
+    file.onchange = async () => {
+      try {
+        const f = file.files[0];
+        if (f.size > 2e6) throw Error();
+        const list = JSON.parse(await f.text());
+        if (video !== media) return;
+        if (
+          !Array.isArray(list) ||
+          !list.every(
+            (i) =>
+              Array.isArray(i) &&
+              Number.isFinite(i[0]) &&
+              typeof i[1] === "string" &&
+              i[1].length < 160,
+          )
+        )
+          throw Error();
+        comments = list.sort((a, b) => a[0] - b[0]);
+        cursor = 0;
+        note.textContent = "已加载 " + list.length + " 条";
+      } catch {
+        note.textContent = "请检查弹幕格式或文件大小（上限 2 MB）";
+      }
+    };
+    box.append(
+      file,
+      note,
+      button("清空弹幕", () => {
+        comments = [];
+        layer.replaceChildren();
+        note.textContent = "已清空";
+      }),
+    );
+    for (const [label, k, min, max, step] of [
+      ["不透明度", "alpha", 0.1, 1, 0.1],
+      ["飘过秒数", "seconds", 3, 20, 1],
+    ])
+      setting(box, label, k, min, max, step, playerPrefs, () =>
+        store("player", playerPrefs),
+      );
+  };
+}
+function pageBy(dir) {
+  const distance = Math.max(
+    100,
+    main.clientHeight - ((Number(style.size) * style.leading) / 10) * 1.6,
+  );
+  if (dir > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 3) {
+    if (parts[index + 1]) select(index + 1);
+    return;
+  }
+  const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (style.paging === "cover" && motion)
+    article.animate(
+      [
+        { transform: "translateX(" + dir * 25 + "px)", opacity: 0.45 },
+        { transform: "none", opacity: 1 },
+      ],
+      180,
+    );
+  main.scrollBy({
+    top: distance * dir,
+    behavior: style.paging === "slide" && motion ? "smooth" : "instant",
+  });
+}
+let touch;
+$("#view").addEventListener(
+  "touchstart",
+  (e) => {
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+  },
+  { passive: true },
+);
+$("#view").addEventListener(
+  "touchend",
+  (e) => {
+    if (!touch || e.touches.length || getSelection()?.toString()) return;
+    const end = e.changedTouches[0],
+      dx = touch.clientX - end.clientX,
+      dy = touch.clientY - end.clientY;
+    touch = null;
+    if (Math.abs(dx) < 65 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    if (media && Number.isFinite(media.duration))
+      media.currentTime = Math.max(
+        0,
+        Math.min(media.duration, media.currentTime + Math.sign(dx) * 10),
+      );
+    else if (style.paging && style.paging !== "scroll" && ready)
+      pageBy(Math.sign(dx));
+  },
+  { passive: true },
+);
+$("#paging").value = style.paging || "scroll";
+$("#paging").onchange = (e) => {
+  style.paging = e.target.value;
+  store("style", style);
+  turns();
+};
+function turns() {
+  const bar = $("#turn");
+  bar.replaceChildren();
+  if (style.paging && style.paging !== "scroll")
+    bar.append(
+      button("‹ 上一页", () => pageBy(-1)),
+      button("下一页 ›", () => pageBy(1)),
+    );
+}
+function readerTools(n) {
+  if (
+    ["古典原典", "花庭文库"].includes(activeSource) &&
+    "serviceWorker" in navigator
+  )
+    tools.append(button("存为离线", (e) => cacheReading(e.currentTarget)));
+  turns();
+  const next = parts[n + 1]?.url;
+  if (next && url(next).startsWith(location.origin + "/library/"))
+    resource(next)
+      .then((r) => r.text())
+      .catch(() => {});
+  if (parts.some((p) => p.blocks?.some((b) => typeof b !== "string")))
+    tools.append(
+      button("插画馆", () => {
+        const box = sheet("本书插画");
+        for (const [i, p] of parts.entries())
+          for (const b of p.blocks || [])
+            if (typeof b !== "string") {
+              const img = make("img");
+              img.loading = "lazy";
+              img.alt = b.caption || p.title;
+              if (b.bytes) {
+                img.src = URL.createObjectURL(
+                  new Blob([b.bytes], { type: b.mime }),
+                );
+                blobs.push(img.src);
+              } else img.src = url(b.image);
+              img.onclick = () => {
+                $("#zoom img").src = img.src;
+                $("#zoom").showModal();
+              };
+              box.append(
+                img,
+                button("转到 " + p.title, () => {
+                  panel.close();
+                  select(i);
+                }),
+              );
+            }
+      }),
+    );
+  if (window.speechSynthesis)
+    tools.append(
+      button("听书", () => {
+        const box = sheet("听书"),
+          sel = make("select"),
+          syn = window.speechSynthesis,
+          pref = read("speech", { rate: 1, sleep: 0 });
+        const voices = syn.getVoices();
+        options(sel, [["", "系统默认"], ...voices.map((v, i) => [i, v.name])]);
+        box.append(sel);
+        setting(box, "语速", "rate", 0.5, 2, 0.1, pref, () =>
+          store("speech", pref),
+        );
+        setting(box, "定时停止（分钟）", "sleep", 0, 120, 1, pref, () =>
+          store("speech", pref),
+        );
+        box.append(
+          button("从当前段落朗读", () => {
+            silence();
+            panel.close();
+            const session = voiceSerial;
+            const lines = [...article.querySelectorAll("p")]
+              .filter(
+                (p) =>
+                  p.getBoundingClientRect().bottom >=
+                  main.getBoundingClientRect().top,
+              )
+              .flatMap((p) =>
+                (p.textContent.match(/[\s\S]{1,160}/gu) || []).map((t) => [
+                  p,
+                  t,
+                ]),
+              );
+            if (pref.sleep)
+              speechTimer = setTimeout(silence, pref.sleep * 60000);
+            let i = 0;
+            function speak() {
+              if (session !== voiceSerial || i >= lines.length) return;
+              const [p, t] = lines[i++];
+              const u = new SpeechSynthesisUtterance(t);
+              u.rate = pref.rate;
+              u.lang = current.file ? "ja-JP" : "zh-CN";
+              if (voices[sel.value]) u.voice = voices[sel.value];
+              u.onend = speak;
+              p.scrollIntoView({ block: "nearest" });
+              syn.speak(u);
+            }
+            speak();
+          }),
+          button("暂停 / 继续", () =>
+            syn.paused ? syn.resume() : syn.pause(),
+          ),
+          button("停止", silence),
+        );
+      }),
+    );
+}
+let excerpt = "";
+document.addEventListener("selectionchange", () => {
+  const s = getSelection();
+  if (s?.toString() && article.contains(s.anchorNode))
+    excerpt = s.toString().slice(0, 500);
+});
+$("#marks").onclick = () => {
+  const box = sheet("书签与笔记"),
+    notes = record(current).notes || [],
+    input = make("textarea");
+  input.placeholder = "添加感想或保存当前进度";
+  input.maxLength = 1000;
+  input.value = excerpt;
+  box.append(
+    input,
+    button("添加书签", () => {
+      mark({
+        notes: [
+          {
+            chapter: index,
+            pos: ready ? progress() : 0,
+            label: parts[index]?.title || "",
+            text: input.value,
+          },
+          ...notes,
+        ].slice(0, 100),
+      });
+      excerpt = "";
+      $("#marks").click();
+    }),
+  );
+  for (const [i, n] of notes.entries()) {
+    box.append(
+      make("p", n.text),
+      button(n.label, () => {
+        panel.close();
+        select(n.chapter, n.pos);
+      }),
+      button("删除", () => {
+        mark({ notes: notes.filter((_, j) => i !== j) });
+        $("#marks").click();
+      }),
+    );
+  }
+};
+
+import { pack, mergeRecords, syncDav } from "./records.js";
+const stats = read("stats", {}),
+  todayKey = () =>
+    new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+let lastInput = Date.now();
+for (const e of ["scroll", "touchstart", "keydown", "pointerdown"])
+  document.addEventListener(e, () => (lastInput = Date.now()), {
+    passive: true,
+    capture: true,
+  });
+setInterval(() => {
+  if (document.hidden || !current || !work.open || !ready) return;
+  const anime = current.kind === "anime";
+  if (
+    anime
+      ? !media || media.paused || media.readyState < 3
+      : Date.now() - lastInput > 120000 && !window.speechSynthesis?.speaking
+  )
+    return;
+  const day = (stats[todayKey()] ??= {
+    anime: 0,
+    book: 0,
+    items: {},
+    hours: {},
+  });
+  day[current.kind] += 10;
+  const hour = new Date().getHours();
+  day.hours[hour] = (day.hours[hour] || 0) + 10;
+  const id = identity(current),
+    item = (day.items[id] ??= {
+      title: current.title,
+      parts: {},
+      kind: current.kind,
+    });
+  item.parts[index] = anime
+    ? 1
+    : Math.max(
+        item.parts[index] || 0,
+        Math.round(article.innerText.length * progress()),
+      );
+  store("stats", stats);
+}, 10000);
+$("#personal").onclick = () => {
+  const box = sheet("我的花庭"),
+    year = todayKey().slice(0, 4),
+    days = Object.entries(stats).filter(([d]) => d.startsWith(year)),
+    hours = {},
+    titles = new Map(),
+    episodes = new Set(),
+    chars = new Map();
+  let film = 0,
+    book = 0;
+  for (const [, d] of days) {
+    film += d.anime;
+    book += d.book;
+    for (const [k, v] of Object.entries(d.hours))
+      hours[k] = (hours[k] || 0) + v;
+    for (const [id, v] of Object.entries(d.items)) {
+      titles.set(id, (titles.get(id) || 0) + 1);
+      for (const [n, value] of Object.entries(v.parts)) {
+        const k = id + "|" + n;
+        if (v.kind === "anime") episodes.add(k);
+        else chars.set(k, Math.max(chars.get(k) || 0, value));
+      }
+    }
+  }
+  const top = [...titles].sort((a, b) => b[1] - a[1])[0]?.[0],
+    hour = Object.keys(hours).sort((a, b) => hours[b] - hours[a])[0];
+  let streak = 0;
+  const date = new Date();
+  if (!stats[todayKey()]?.book) date.setDate(date.getDate() - 1);
+  while (
+    stats[
+      new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 10)
+    ]?.book
+  ) {
+    streak++;
+    date.setDate(date.getDate() - 1);
+  }
+  const report = make("section");
+  report.className = "report";
+  report.append(
+    make(
+      "strong",
+      year +
+        " · " +
+        (book + film === 0
+          ? "初见花庭"
+          : book > film
+            ? "卷中旅人"
+            : "光影收藏家"),
+    ),
+    make(
+      "p",
+      "活跃 " +
+        days.length +
+        " 天　·　观看 " +
+        episodes.size +
+        " 集　·　约 " +
+        [...chars.values()].reduce((a, b) => a + b, 0).toLocaleString() +
+        " 字",
+    ),
+    make(
+      "p",
+      "观影 " +
+        Math.floor(film / 60) +
+        " 分钟　·　阅读 " +
+        Math.floor(book / 60) +
+        " 分钟",
+    ),
+    make(
+      "p",
+      "今日阅读 " + Math.floor((stats[todayKey()]?.book || 0) / 60) + " 分钟",
+    ),
+  );
+  if (top)
+    report.append(
+      make(
+        "p",
+        "常在 " +
+          hour +
+          " 时相遇　·　" +
+          (catalog.find((i) => identity(i) === top)?.title || "已移除作品"),
+      ),
+    );
+  report.append(make("p", "连续阅读 " + streak + " 天"));
+  box.append(
+    report,
+    make(
+      "p",
+      "从本次升级起按本机活跃时间统计。字数按章节进度估算，外站阅读不计入。",
+    ),
+  );
+  const result = make("p");
+  result.role = "status";
+  const applyData = (data) => {
+    const merged = mergeRecords(historyMap, data);
+    localStorage.setItem("lyrain-library-history", JSON.stringify(merged));
+    Object.assign(historyMap, merged);
+    search();
+    result.textContent = "已合并 " + Object.keys(merged).length + " 条记录";
+  };
+  const choose = make("input");
+  choose.type = "file";
+  choose.accept = ".json";
+  choose.hidden = true;
+  choose.onchange = async () => {
+    try {
+      const f = choose.files[0];
+      if (f.size > 5e6) throw Error("文件过大");
+      applyData(JSON.parse(await f.text()));
+    } catch {
+      result.textContent = "合并失败，请检查文件或浏览器空间";
+    }
+    choose.value = "";
+  };
+  box.append(
+    make("h3", "跨设备同步"),
+    make(
+      "p",
+      "同步书架、进度、跳过设置和笔记，同一作品保留最近修改的记录。备份为明文，请保存在私人目录。",
+    ),
+    button("导出备份", () => {
+      const a = make("a");
+      a.download = "lyrain-history.json";
+      a.href = URL.createObjectURL(
+        new Blob([pack(historyMap)], { type: "application/json" }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    }),
+    choose,
+    button("合并备份", () => choose.click()),
+  );
+  const dav = make("details");
+  dav.append(
+    make("summary", "WebDAV 账户同步"),
+    make(
+      "p",
+      "使用你信任的个人 HTTPS 目录，需支持跨域和条件写入。仅点击同步时发送至所填服务器，不保存密码。",
+    ),
+  );
+  const inputs = ["https://…/个人目录/", "用户名", "应用专用密码"].map(
+    (label, i) => {
+      const input = make("input");
+      input.placeholder = label;
+      input.ariaLabel = label;
+      input.type = ["url", "text", "password"][i];
+      input.autocomplete = "off";
+      dav.append(input);
+      return input;
+    },
+  );
+  panel.addEventListener("close", () => (inputs[2].value = ""), { once: true });
+  dav.append(
+    button("立即双向同步", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      result.textContent = "同步中…";
+      try {
+        const merged = await syncDav(...inputs.map((i) => i.value), historyMap);
+        applyData(JSON.parse(pack(merged)));
+      } catch (err) {
+        result.textContent =
+          err instanceof TypeError
+            ? "连接失败，请检查地址和跨域设置"
+            : err.message;
+      } finally {
+        inputs[2].value = "";
+        btn.disabled = false;
+      }
+    }),
+  );
+  box.append(
+    dav,
+    result,
+    make("h3", "离线阅读"),
+    make(
+      "p",
+      "在花庭文库或古典原典的章节内选择「存为离线」，再用同一浏览器访问书库。",
+    ),
+    button("清除离线缓存", async () => {
+      await caches.delete("lyrain-reader-v1");
+      result.textContent = "已清除离线缓存";
+    }),
+  );
+};
+async function cacheReading(btn) {
+  btn.disabled = true;
+  btn.textContent = "正在缓存…";
+  try {
+    const assets = new Set([
+      "/library/",
+      ...["books", "web", "aozora", "shows", "schedule"].map(
+        (k) => "/library/" + k + ".json?v=4",
+      ),
+      ...Array.from(
+        document.querySelectorAll(
+          "script[src],link[rel=stylesheet],link[rel=modulepreload]",
+        ),
+        (el) => el.href || el.src,
+      ),
+    ]);
+    if (current.volume) assets.add(current.volume);
+    const part = parts[index];
+    if (part.url) assets.add(part.url);
+    for (const b of part.blocks || []) if (b.image) assets.add(b.image);
+    await navigator.serviceWorker.register("/library/offline.js", {
+      scope: "/library/",
+    });
+    await navigator.serviceWorker.ready;
+    const cache = await caches.open("lyrain-reader-v1");
+    await cache.addAll(
+      [...assets].filter((h) => url(h).startsWith(location.origin + "/")),
+    );
+    btn.textContent = "本章已离线";
+  } catch {
+    btn.disabled = false;
+    btn.textContent = "缓存失败 · 重试";
+  }
+}
+init();

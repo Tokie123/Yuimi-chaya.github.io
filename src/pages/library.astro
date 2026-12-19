@@ -21,11 +21,23 @@ import "../library/style.css";
   </head>
   <body>
     <header>
-      <a href="/">‹　Lyrain Lab</a><button id="manage">⚙　管理源</button>
+      <a href="/">‹　Lyrain Lab</a><div class="flow">
+        <button id="personal">我的花庭</button><button id="manage"
+          >管理源</button>
+      </div>
     </header>
     <main>
       <section class="hero">
-        <h1 id="library-title">花庭书影</h1>
+        <div class="lead">
+          <small id="edition"></small><h1 id="library-title">花庭书影</h1><p
+            id="feature"
+          >
+          </p><div class="flow">
+            <button id="launch"></button><button
+              id="rotate"
+              aria-label="下一组精选">换一组 ↻</button>
+          </div>
+        </div>
         <div id="highlights" class="highlights" aria-label="精选作品"></div>
         <div class="search">
           <input
@@ -59,13 +71,20 @@ import "../library/style.css";
       <div id="genres" role="group" aria-label="分类"></div>
       <section id="collections" aria-label="精选分类"></section>
       <section id="picks" aria-label="推荐与进度"></section>
+      <section id="curate">
+        <div class="flow" id="moods"></div><div id="week"></div><div
+          class="rail"
+          id="daily"
+        >
+        </div>
+      </section>
       <div id="stats" role="status">正在打开书影馆…</div>
       <div id="cards"></div>
       <button id="more" hidden>再看一些 ↓</button>
       <footer>
         评分来自 <a href="https://bgm.tv/" target="_blank" rel="noreferrer"
           >Bangumi</a
-        > · 目录为收录快照，外部媒体由来源站提供。书架和进度仅保存在此浏览器。
+        > · 目录为收录快照，外部媒体由来源站提供。书架和进度默认保存在此浏览器。
       </footer>
     </main>
     <dialog id="sources">
@@ -112,9 +131,18 @@ import "../library/style.css";
       </div>
       <section id="detail">
         <div id="credits"></div>
+        <div class="flow">
+          <button id="about">作品详情</button><select
+            aria-label="追踪状态"
+            id="track"></select><button id="extras">播放设置</button><button
+            id="marks">书签笔记</button>
+        </div>
+        <div id="media-tools" class="flow"></div>
         <details id="connections" hidden>
           <summary>线路检测</summary>
-          <p>毫秒数为当前网络的请求响应时间。播放失败时会自动尝试同一集的其他线路。</p>
+          <p>
+            毫秒数为当前网络的请求响应时间。播放失败时会自动尝试同一集的其他线路。
+          </p>
           <ul id="connection-results" aria-live="polite"></ul>
           <button id="recheck">重新检测</button>
         </details>
@@ -126,7 +154,7 @@ import "../library/style.css";
         <div id="view">
           <div id="player" hidden></div><article hidden></article>
         </div>
-        <div id="message" role="status"></div>
+        <div class="flow" id="turn"></div><div id="message" role="status"></div>
         <details id="discuss" hidden>
           <summary>Bangumi 短评</summary>
           <div id="replies"></div>
@@ -144,9 +172,21 @@ import "../library/style.css";
       <div id="papers">
         <button data-paper="rice">暖纸</button><button data-paper="green"
           >青瓷</button
-        ><button data-paper="night">夜读</button>
+        ><button data-paper="night">夜读</button><button data-paper="black"
+          >纯黑</button
+        ><button data-paper="pink">爱莉粉</button><button data-paper="gold"
+          >羊皮纸</button
+        >
       </div>
-      <label>字号<input id="size" type="range" min="16" max="32" /></label>
+      <label
+        >翻页<select id="paging"
+          ><option value="scroll">连续滚动</option><option value="slide"
+            >滑动翻页</option
+          ><option value="cover">覆盖翻页</option><option value="instant"
+            >即时翻页</option
+          ></select
+        ></label
+      ><label>字号<input id="size" type="range" min="16" max="32" /></label>
       <label>行距<input id="leading" type="range" min="16" max="27" /></label>
       <label
         >行宽<input
@@ -165,7 +205,12 @@ import "../library/style.css";
         ></label
       >
     </dialog>
-    <dialog id="zoom">
+    <dialog id="panel">
+      <div class="row"><h2></h2><button data-close>关闭</button></div><div
+        id="panel-body"
+      >
+      </div>
+    </dialog><dialog id="zoom">
       <button data-close>关闭</button><img alt="章节插图" />
     </dialog>
     <script>

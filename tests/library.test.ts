@@ -100,3 +100,69 @@ test("Failover matches the same episode even if a special changed the order", ()
   assert.equal(sameEpisode(parts, "第3集"), -1);
   assert.equal(sameEpisode(parts, "SP 01"), -1);
 });
+
+import { mergeRecords, pack, syncDav } from "../src/library/records.js";
+
+test("Cloud records merge by latest change without overwriting newer progress", () => {
+  const k = "book:晴空:",
+    r = {
+      at: 1,
+      index: 1,
+      label: "灯",
+      pos: 0.2,
+      source: "花庭",
+      changed: 100,
+      saved: true,
+    };
+  const local = { [k]: r };
+  assert.equal(
+    mergeRecords(
+      local,
+      JSON.parse(pack({ [k]: { ...r, changed: 90, pos: 0 } })),
+    )[k].pos,
+    0.2,
+  );
+  assert.equal(
+    mergeRecords(
+      local,
+      JSON.parse(pack({ [k]: { ...r, changed: 110, pos: 0.4 } })),
+    )[k].pos,
+    0.4,
+  );
+  assert.throws(() =>
+    mergeRecords(local, JSON.parse(pack({ [k]: { ...r, index: -1 } }))),
+  );
+  assert.throws(() => mergeRecords(local, {}));
+});
+test("Private sync refuses plaintext and protects concurrent changes", async (t) => {
+  const calls: RequestInit[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_: string, options: RequestInit) => {
+      calls.push(options);
+      if (options.method === "GET")
+        return new Response(pack({}), { headers: { etag: '"version1"' } });
+      return new Response("", { status: 412 });
+    },
+  );
+  await assert.rejects(
+    syncDav("http://example.invalid", "demo", "example", {}),
+  );
+  assert.equal(calls.length, 0);
+  await assert.rejects(
+    syncDav("https://example.invalid", "demo", "example", {}),
+    /文件已更新/,
+  );
+  assert.equal(new Headers(calls[1].headers).get("if-match"), '"version1"');
+  assert.equal(calls[0].redirect, "error");
+});
+test("Seven days of calendar data use Bangumi identifiers and text", () => {
+  const days = catalog("schedule");
+  assert.equal(days.length, 7);
+  for (const day of days)
+    for (const [id, name] of day)
+      assert.ok(
+        Number.isInteger(id) && id > 0 && typeof name === "string" && name,
+      );
+});
