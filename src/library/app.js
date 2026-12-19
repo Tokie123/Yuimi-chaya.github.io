@@ -60,6 +60,8 @@ const builtin = [
   "优质资源",
   "红牛",
   "Linovelib",
+  "小説家になろう",
+  "古文岛",
   "菠萝包 SF",
   "刺猬猫",
   "番茄小说",
@@ -97,7 +99,8 @@ const key = (s) =>
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[\s\p{P}\p{S}]/gu, "");
-const identity = (x) => [x.kind, key(x.title), x.year || ""].join(":");
+const identity = (x) =>
+  x.recordKey || [x.kind, key(x.title), x.year || ""].join(":");
 const record = (x) => historyMap[identity(x)] || {};
 function mark(data) {
   if (!current) return;
@@ -111,9 +114,10 @@ function mark(data) {
 function options(el, pairs) {
   el.replaceChildren(...pairs.map(([val, t]) => new Option(t, val)));
 }
+const filterSource = $("#source");
 function enabled(item) {
   return item.sources.filter(
-    (n) => !off.has(n) && (!$("#source").value || n === $("#source").value),
+    (n) => !off.has(n) && (!filterSource.value || n === filterSource.value),
   );
 }
 let genre = "";
@@ -129,7 +133,10 @@ function updateList() {
       ? catalog
           .filter(
             (i) =>
-              i.kind === tab && i.cover && i.sources.some((n) => !off.has(n)),
+              i.kind === tab &&
+              i.cover &&
+              !i.external &&
+              i.sources.some((n) => !off.has(n)),
           )
           .slice(featureIndex, featureIndex + 3)
       : [];
@@ -172,6 +179,8 @@ function updateList() {
         ]
       : tab === "book"
         ? [
+            "插画轻小说",
+            "内嵌阅读",
             "日系轻小说",
             "原创轻小说",
             "网络小说",
@@ -231,7 +240,6 @@ function updateList() {
       b.setAttribute("aria-pressed", String(b.dataset.tab === tab)),
     );
   search();
-  if (tab === "book") inspectProviders();
 }
 function search() {
   clearTimeout(lastSearch);
@@ -298,7 +306,7 @@ function search() {
     const featured =
       tab === "anime"
         ? ["2026", "多线路", "剧场版", "音乐"]
-        : ["日系轻小说", "网络小说", "原创轻小说", "站内阅读"];
+        : ["插画轻小说", "内嵌阅读", "网络小说", "站内阅读"];
     for (const name of featured) {
       const set = catalog.filter(
         (i) => i.kind === tab && i.tags.includes(name) && enabled(i).length,
@@ -326,6 +334,8 @@ function search() {
   );
   if (tab === "shelf" && shelfFilter)
     results = results.filter((i) => record(i).status === shelfFilter);
+  if (tab === "book")
+    results.sort((a, b) => Number(!!a.external) - Number(!!b.external));
   const sort = $("#sort").value;
   if (tab === "recent") results.sort((a, b) => record(b).at - record(a).at);
   else if (tab === "anime" && sort)
@@ -335,8 +345,9 @@ function search() {
   paint(0);
 }
 function paint(start) {
+  retryMissing();
   $("#stats").textContent =
-    (errors.length ? errors.join("、") + " 未加载 · " : "") +
+    (errors.length ? "部分目录暂不可用 · " : "") +
     results.length +
     " 部作品" +
     (results.length
@@ -364,7 +375,7 @@ function paint(start) {
     if (i.kind === "anime")
       cover.append(make("b", i.score ? "★ " + i.score.toFixed(1) : "暂无评分"));
     else if (i.web)
-      cover.append(make("b", i.external ? "原站打开" : "原站预览"));
+      cover.append(make("b", i.external ? "原站打开" : "内嵌阅读"));
     const info = record(i),
       sub =
         i.kind === "book"
@@ -391,7 +402,7 @@ function paint(start) {
         ),
       );
     $("#cards").append(card);
-    if (i.id && !i.score) rateCard(i, card);
+    if (i.id && !i.score && navigator.onLine) rateCard(i, card);
   }
   $("#more").hidden = shown >= results.length;
 }
@@ -423,14 +434,82 @@ document.querySelectorAll("[data-tab]").forEach(
       genre = "";
       $("#q").value = "";
       $("#source").value = "";
-      await init(tab);
       updateList();
+      void init(tab);
     }),
 );
 document
   .querySelectorAll("[data-close]")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 let core = [];
+function bookRow(item) {
+  return { ...item, kind: "book", sources: [item.name] };
+}
+const shards = new Map();
+async function readCatalog() {
+  const queue = Array.from({ length: 6 }, (_, i) => i).filter(
+    (i) => !shards.has(i),
+  );
+  async function worker() {
+    while (queue.length) {
+      const i = queue.shift();
+      try {
+        const path = "/library/catalog-" + i + ".bin?v=5";
+        const cache = await window.caches
+          ?.open("lyrain-catalog-v5")
+          .catch(() => null);
+        const response = await resource(path, AbortSignal.timeout(4200)).catch(
+          async () => cache?.match(path),
+        );
+        if (!response?.ok) continue;
+        const stored = response.clone();
+        const list = await new Response(
+          response.body.pipeThrough(new DecompressionStream("gzip")),
+        ).json();
+        if (
+          Array.isArray(list) &&
+          list.length &&
+          list.every(
+            (item) =>
+              typeof item.title === "string" && Array.isArray(item.sources),
+          )
+        ) {
+          shards.set(i, list);
+          if (cache) void cache.put(path, stored).catch(() => {});
+        }
+      } catch {}
+    }
+  }
+  if (window.DecompressionStream)
+    await Promise.all([worker(), worker(), worker()]);
+  if (shards.size < 6) {
+    try {
+      const list = await json("/library/shows.json", AbortSignal.timeout(5500));
+      if (Array.isArray(list) && list.length) return list;
+    } catch {}
+    errors.push("番剧完整目录");
+  }
+  return Array.from({ length: 6 }, (_, i) => shards.get(i) || []).flat();
+}
+function retryMissing() {
+  const target = $("#retry");
+  target.replaceChildren();
+  if (!errors.length) return;
+  target.append(
+    button("重新加载缺失目录", async (e) => {
+      e.currentTarget.disabled = true;
+      const categories = new Set(
+        errors.map((x) => (x === "番剧完整目录" ? "anime" : "book")),
+      );
+      errors = [];
+      for (const kind of categories) {
+        pending.delete(kind);
+        await init(kind);
+      }
+    }),
+  );
+}
+window.addEventListener("online", () => $("#retry button")?.click());
 const pending = new Map();
 async function init(which = tab) {
   const kinds = ["anime", "book"].includes(which) ? [which] : ["anime", "book"];
@@ -442,14 +521,38 @@ async function init(which = tab) {
   );
 }
 async function loadCatalog(kind) {
+  const initial = JSON.parse($("#initial").textContent);
+  const anime = kind === "anime";
+  const seed = anime
+    ? initial.shows.map((i) => ({ ...i, kind: "anime" }))
+    : [
+        ...initial.books.map((i) => ({
+          ...i,
+          kind: "book",
+          sources: ["花庭文库"],
+        })),
+        ...initial.web.map(bookRow),
+      ];
+  if (anime) schedule = initial.days;
+  if (!core.some((i) => i.kind === kind)) {
+    core.push(...seed);
+    await merge(false);
+  }
   const [shows, books, ao, web, calendar] = await Promise.all(
     ["shows", "books", "aozora", "web", "schedule"].map((k) =>
-      ["shows", "schedule"].includes(k) === (kind === "anime")
-        ? json("/library/" + k + ".json?v=4").catch(() => {
-            errors.push(k);
-            return null;
-          })
-        : null,
+      k === "schedule"
+        ? initial.days
+        : k === "shows" && anime
+          ? readCatalog()
+          : !anime && k !== "shows"
+            ? json(
+                "/library/" + k + ".json?v=5",
+                AbortSignal.timeout(8000),
+              ).catch(() => {
+                if (!errors.includes(k)) errors.push(k);
+                return null;
+              })
+            : null,
     ),
   );
   if (kind === "anime") {
@@ -481,10 +584,10 @@ async function loadCatalog(kind) {
         .catch(() => {});
     }
   }
-  for (const item of web || [])
-    core.push({ ...item, kind: "book", sources: [item.name] });
+  const rows = [];
+  for (const item of web || []) rows.push(bookRow(item));
   for (let b of books?.items || [])
-    core.push({
+    rows.push({
       ...b,
       sources: b.volume
         ? ["古典原典"]
@@ -492,19 +595,27 @@ async function loadCatalog(kind) {
           ? ["古典原典", "语料库"]
           : ["花庭文库"],
     });
-  for (let s of shows || []) core.push({ ...s, kind: "anime" });
+  for (let s of shows || []) rows.push({ ...s, kind: "anime" });
   for (let [title, author, file] of ao || [])
-    core.push({
+    rows.push({
       title,
       author,
       file,
       kind: "book",
       sources: ["青空文库", "青空文库 CDN"],
     });
+  const existing = core.filter((i) => i.kind === kind);
+  const ids = new Set(rows.map(identity));
+  core = core
+    .filter((i) => i.kind !== kind)
+    .concat(
+      rows,
+      existing.filter((i) => !ids.has(identity(i))),
+    );
   await merge();
 }
-async function merge() {
-  added = await database("get").catch(() => []);
+async function merge(reload = true) {
+  if (reload) added = await database("get").catch(() => []);
   const map = new Map();
   for (const item of core)
     map.set(identity(item), {
@@ -528,6 +639,7 @@ async function merge() {
     }
   catalog = [...map.values()];
   for (let i of catalog) {
+    i.recordKey = identity(i);
     i.tags =
       i.kind === "anime"
         ? [
@@ -548,7 +660,7 @@ async function merge() {
                   : i.custom.size
                     ? "本地导入"
                     : "原创轻小说"),
-            i.web ? "" : "站内阅读",
+            i.web ? (i.external ? "" : "内嵌阅读") : "站内阅读",
           ];
     i.key = key(
       i.title +
@@ -563,7 +675,10 @@ async function merge() {
         (i.title === "寄往晴空的第七封信" ? "轻小说 插画" : ""),
     );
   }
-  providers();
+  if ($("#sources").open) {
+    providers();
+    inspectProviders();
+  }
   updateList();
 }
 function providers() {
@@ -635,8 +750,9 @@ async function add(load, replace) {
   }
 }
 $("#manage").onclick = async () => {
-  await init("all");
+  void init("all");
   $("#notice").textContent = "";
+  providers();
   $("#sources").showModal();
   inspectProviders();
 };
@@ -733,6 +849,7 @@ function credits() {
   }
 }
 async function openWork(item) {
+  work.classList.remove("embedded");
   if (current) {
     saveProgress();
     clean();
@@ -821,6 +938,14 @@ function failure(err) {
       }),
     );
 }
+async function routeFile(item) {
+  const path = "/library/routes-" + (item.index % 96) + ".json";
+  try {
+    return (await json(path + "?v=5", AbortSignal.timeout(4500)))[item.index];
+  } catch {
+    return (await json(path, AbortSignal.timeout(7000)))[item.index];
+  }
+}
 async function loadSource(n, pos = 0, switching = false) {
   clean();
   const serial = token;
@@ -861,10 +986,7 @@ async function loadSource(n, pos = 0, switching = false) {
         },
       ];
     } else if (!items) {
-      if (!item.episodeRoutes)
-        item.episodeRoutes = (
-          await json("/library/routes-" + (item.index % 96) + ".json?v=4")
-        )[item.index];
+      if (!item.episodeRoutes) item.episodeRoutes = await routeFile(item);
       items = item.episodeRoutes
         .find(([name]) => name === activeSource)[1]
         .map(([title, url]) => ({ title, url }));
@@ -921,7 +1043,7 @@ work.onclose = () => {
   $("#replies").replaceChildren();
   clearTimeout(timer);
   clean();
-  work.classList.remove("wide");
+  work.classList.remove("wide", "embedded");
   current = null;
   search();
 };
@@ -951,9 +1073,7 @@ async function inspectRoutes(item, title, fresh = false) {
   resultList.replaceChildren();
   let urls = item.episodeRoutes || [];
   if (item.index != null && !item.episodeRoutes) {
-    item.episodeRoutes = (
-      await json("/library/routes-" + (item.index % 96) + ".json?v=4")
-    )[item.index];
+    item.episodeRoutes = await routeFile(item);
     urls = item.episodeRoutes;
   }
   if (generation !== checking || current !== item) return [];
@@ -1012,7 +1132,8 @@ async function select(n, pos = 0, switching = false) {
   if (!switching) {
     attempted = new Set();
     selectedEpisode = part.title;
-    if (book) inspectBook(part);
+    if (book && part.href) connectionPanel.hidden = true;
+    else if (book) inspectBook(part);
   }
   article.hidden = !book;
   player.hidden = book;
@@ -1047,7 +1168,40 @@ async function select(n, pos = 0, switching = false) {
               : "原站预览 · 如遇空白、登录或付费章节，请在原站继续阅读。",
           ),
         );
-        if (!current.external) box.append(frame(part.href, part.title));
+        if (!current.external) {
+          const reader = frame(part.href, part.title);
+          const gallery = parts.flatMap((p, j) =>
+            /插图|彩页|彩插|插画/.test(p.title) ? [j] : [],
+          );
+          if (gallery.length) {
+            const picker = make("select");
+            picker.ariaLabel = "插画目录";
+            options(picker, [
+              ["", "插画目录 · " + gallery.length + " 组"],
+              ...gallery.map((j, k) => [
+                String(j),
+                "第 " + (k + 1) + " 组 · " + parts[j].title,
+              ]),
+            ]);
+            picker.onchange = () => {
+              if (picker.value !== "") select(+picker.value);
+            };
+            tools.append(picker);
+            if (gallery.includes(n) && parts[n + 1])
+              tools.append(button("读正文 →", () => select(n + 1)));
+          }
+          tools.append(
+            button("沉浸阅读", () => work.classList.toggle("embedded")),
+          );
+          box.replaceChildren(
+            reader,
+            make(
+              "p",
+              "内容由 " + activeSource + " 嵌入提供。加载异常时可在原站查看。",
+            ),
+            link("原站备用 ↗", part.href),
+          );
+        }
         message.append(box);
         return;
       }
@@ -1414,7 +1568,11 @@ function spotlight(items) {
     featureIndex += 3;
     if (
       !catalog.filter(
-        (i) => i.kind === tab && i.cover && i.sources.some((n) => !off.has(n)),
+        (i) =>
+          i.kind === tab &&
+          i.cover &&
+          !i.external &&
+          i.sources.some((n) => !off.has(n)),
       )[featureIndex]
     )
       featureIndex = 0;
@@ -1526,6 +1684,7 @@ function renderDiscovery(home) {
         (i) =>
           !record(i).at &&
           i.web &&
+          !i.external &&
           (!liked.size || i.tags.some((t) => liked.has(t))),
       )
       .slice(0, 8);
@@ -1558,7 +1717,7 @@ $("#track").onchange = (e) => {
 };
 $("#about").onclick = () => details(current);
 function family(item) {
-  const t = key(item.title)
+  const t = key(item.title.replace("（日文网络版）", ""))
     .replace("药师少女的独语", "药屋少女的呢喃")
     .replace("败北女角太多了", "败犬女主太多了");
   return t.replace(
@@ -1620,29 +1779,30 @@ async function details(item) {
       .catch(() => info.remove());
   }
   if (item.page) body.append(link("查看原站简介 ↗", item.page));
-  await init("all");
-  if (!intro.isConnected || !panel.open) return;
-  const related = catalog
-    .filter(
-      (i) =>
-        identity(i) !== identity(item) &&
-        family(i) === family(item) &&
-        i.sources.some((n) => !off.has(n)),
-    )
-    .sort((a, b) => (a.year || "").localeCompare(b.year || ""));
-  if (related.length) {
-    body.append(make("h3", "同系列 · 按年份"));
-    for (const i of related)
-      body.append(
-        button(
-          (i.kind === "book" ? "原著 / " : i.year + " / ") + i.title,
-          () => {
-            panel.close();
-            openWork(i);
-          },
-        ),
-      );
-  }
+  void init("all").then(() => {
+    if (!intro.isConnected || !panel.open) return;
+    const related = catalog
+      .filter(
+        (i) =>
+          identity(i) !== identity(item) &&
+          family(i) === family(item) &&
+          i.sources.some((n) => !off.has(n)),
+      )
+      .sort((a, b) => (a.year || "").localeCompare(b.year || ""));
+    if (related.length) {
+      body.append(make("h3", "同系列 · 按年份"));
+      for (const i of related)
+        body.append(
+          button(
+            (i.kind === "book" ? "原著 / " : i.year + " / ") + i.title,
+            () => {
+              panel.close();
+              openWork(i);
+            },
+          ),
+        );
+    }
+  });
   if (!anime || !item.id) return;
   body.append(
     link("Bangumi 条目与评论 ↗", "https://bgm.tv/subject/" + item.id),
@@ -1757,6 +1917,66 @@ function videoTools(video) {
   const layer = make("div");
   layer.id = "bullets";
   player.append(layer);
+  let request = 0;
+  const toggle = button("在线弹幕", () => {
+    if (comments.length || toggle.dataset.busy) {
+      stopOnline();
+    } else loadOnline();
+  });
+  toggle.id = "online-dm";
+  tools.insertBefore(toggle, lights);
+  function stopOnline() {
+    request++;
+    comments = [];
+    cursor = 0;
+    layer.replaceChildren();
+    delete toggle.dataset.busy;
+    toggle.textContent = "在线弹幕";
+    playerPrefs.online = false;
+    store("player", playerPrefs);
+  }
+  async function loadOnline(value = "") {
+    const currentRequest = ++request;
+    toggle.dataset.busy = "1";
+    toggle.textContent = "弹幕加载中…";
+    const address = parts[index].url;
+    try {
+      const { onlineComments, videoId, platformId } = await import(
+        "./danmaku.js"
+      );
+      if (media !== video || request !== currentRequest) return;
+      const id = value ? platformId(value) : videoId(address);
+      const list = await onlineComments(id);
+      if (media !== video || request !== currentRequest) return;
+      comments = list;
+      layer.replaceChildren();
+      cursor = comments.findIndex((i) => i[0] >= video.currentTime);
+      if (cursor < 0) cursor = comments.length;
+      toggle.textContent = list.length
+        ? "弹幕 " + list.length + " · 关"
+        : "暂无弹幕";
+      if (!value && current.index != null) {
+        playerPrefs.online = true;
+        store("player", playerPrefs);
+      }
+    } catch {
+      if (media === video && request === currentRequest)
+        toggle.textContent = "弹幕失败 · 重试";
+    } finally {
+      if (currentRequest === request) delete toggle.dataset.busy;
+    }
+  }
+  if (playerPrefs.online && current.index != null)
+    video.addEventListener(
+      "playing",
+      () => {
+        if (!request) loadOnline();
+      },
+      { once: true },
+    );
+  video.addEventListener("pause", () => layer.classList.add("paused"));
+  video.addEventListener("playing", () => layer.classList.remove("paused"));
+
   video.addEventListener("seeked", () => {
     cursor = comments.findIndex((i) => i[0] >= video.currentTime);
     if (cursor < 0) cursor = comments.length;
@@ -1794,6 +2014,25 @@ function videoTools(video) {
         '导入有权使用的 JSON 文件，格式为 [[秒数,"文字"]]。左右轻扫视频可快退或快进 10 秒。',
       ),
     );
+    const idInput = make("input");
+    idInput.placeholder = "本集的腾讯视频、爱奇艺、芒果、优酷网址或弹幕 ID";
+    idInput.ariaLabel = idInput.placeholder;
+    box.append(
+      link("ZXZ 公共弹幕库 ↗", "https://danmu.zxz.ee/"),
+      make(
+        "p",
+        "按当前线路的视频标识匹配。切换线路可能得到不同弹幕。可指定公开单集链接或 32 位弹幕 ID。",
+      ),
+      idInput,
+      button("加载在线弹幕", () => {
+        panel.close();
+        loadOnline(idInput.value.trim());
+      }),
+      button("关闭在线弹幕", () => {
+        stopOnline();
+        panel.close();
+      }),
+    );
     const file = make("input"),
       note = make("p");
     file.type = "file";
@@ -1815,6 +2054,8 @@ function videoTools(video) {
           )
         )
           throw Error();
+        stopOnline();
+        toggle.textContent = "本地弹幕 · 关";
         comments = list.sort((a, b) => a[0] - b[0]);
         cursor = 0;
         note.textContent = "已加载 " + list.length + " 条";
@@ -1826,8 +2067,7 @@ function videoTools(video) {
       file,
       note,
       button("清空弹幕", () => {
-        comments = [];
-        layer.replaceChildren();
+        stopOnline();
         note.textContent = "已清空";
       }),
     );
@@ -2287,9 +2527,7 @@ async function cacheReading(btn) {
   try {
     const assets = new Set([
       "/library/",
-      ...["books", "web", "aozora", "shows", "schedule"].map(
-        (k) => "/library/" + k + ".json?v=4",
-      ),
+      ...["books", "web", "aozora"].map((k) => "/library/" + k + ".json?v=5"),
       ...Array.from(
         document.querySelectorAll(
           "script[src],link[rel=stylesheet],link[rel=modulepreload]",

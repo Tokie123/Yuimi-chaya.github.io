@@ -59,6 +59,8 @@ test("Built-in novel chapters and images are present", () => {
 test("Web book indexes link only to chapters on their platform", () => {
   const origins = new Set([
     "https://www.linovelib.com",
+    "https://ncode.syosetu.com",
+    "https://www.gushiwen.cn",
     "https://fanqienovel.com",
     "https://www.ciweimao.com",
     "https://book.sfacg.com",
@@ -165,4 +167,39 @@ test("Seven days of calendar data use Bangumi identifiers and text", () => {
       assert.ok(
         Number.isInteger(id) && id > 0 && typeof name === "string" && name,
       );
+});
+
+import { parseDanmaku, platformId, videoId } from "../src/library/danmaku.js";
+test("Online danmaku keeps timing, filters service banners and rejects unrelated links", () => {
+  const rows = [
+    { time: 10, text: "后" },
+    { time: 1, text: "请遵守弹幕礼仪，祝您观影愉快~" },
+    { time: 0.2, text: "前" },
+    { time: -1, text: "错" },
+    { time: 10, text: "后" },
+  ];
+  assert.deepEqual(parseDanmaku({ code: 200, danmuku: rows }), [
+    [0.2, "前"],
+    [10, "后"],
+  ]);
+  assert.match(videoId("https://video.example/a.m3u8"), /^[a-f0-9]{32}$/);
+  assert.throws(() => platformId("https://example.net/episode.html"));
+  assert.equal(
+    platformId("https://v.qq.com/x/cover/episode.html?tracking=1"),
+    "https://v.qq.com/x/cover/episode.html",
+  );
+});
+test("Illustrated light novel filter has an actual illustration entry in each book", () => {
+  const entries = catalog("web").filter((i: { tags?: string[] }) =>
+    i.tags?.includes("插画轻小说"),
+  );
+  assert.ok(entries.length >= 19);
+  for (const b of entries) {
+    assert.equal(b.external, false);
+    assert.ok(
+      catalog(b.web.slice(0, -5)).some(([t]: string[]) =>
+        /插图|彩插|彩页/.test(t),
+      ),
+    );
+  }
 });

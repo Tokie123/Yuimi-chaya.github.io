@@ -1148,3 +1148,62 @@ body:has([data-tab="book"][aria-pressed="true"]) .highlights button {
     padding: 16px;
   }
 }
+
+#retry:not(:empty) {
+  margin: 10px 0;
+}
+#bullets.paused span {
+  animation-play-state: paused;
+}
+#online-dm {
+  min-width: 6em;
+}
+#work.embedded.reader #detail {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#work.embedded.reader #detail > *:not(#media-tools, #message) {
+  display: none;
+}
+#work.embedded.reader #message {
+  padding: 0;
+  min-height: 0;
+  flex: 1;
+}
+#work.embedded.reader .online-book,
+#work.embedded.reader .online-book iframe {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+}
+#work.embedded.reader .online-book > *:not(iframe) {
+  display: none;
+}
+#work.embedded.reader #media-tools {
+  max-width: 95%;
+  margin: 4px auto;
+}
+#work.reader .online-book iframe {
+  display: block;
+}
+#media-tools select {
+  min-width: 100px;
+  max-width: 52vw;
+  background: var(--paper);
+  color: var(--text);
+}
+.highlights button {
+  background: linear-gradient(145deg, #965676, #522e50);
+}
+.highlights button:nth-child(2) {
+  background: linear-gradient(145deg, #94799d, #59446b);
+}
+.highlights button:nth-child(3) {
+  background: linear-gradient(145deg, #955765, #542c42);
+}
+#cards button {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 275px;
+}

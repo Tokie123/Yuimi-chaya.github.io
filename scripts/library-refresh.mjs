@@ -117,3 +117,15 @@ await Promise.all([run(), run()]);
 write("web", books);
 write("shows", shows);
 console.log("Updated listings:", total);
+
+// Independent compressed parts let the browser keep useful results on a slow connection.
+import { gzipSync } from "node:zlib";
+for (let i = 0; i < 6; i++) {
+  const stride = Math.ceil(shows.length / 6);
+  fs.writeFileSync(
+    root + "/catalog-" + i + ".bin",
+    gzipSync(JSON.stringify(shows.slice(stride * i, stride * (i + 1))), {
+      level: 9,
+    }),
+  );
+}

@@ -1,5 +1,16 @@
 ---
 import "../library/style.css";
+import { readFileSync } from "node:fs";
+const listing = (file: string) =>
+  JSON.parse(readFileSync("public/library/" + file + ".json", "utf8"));
+const initial = JSON.stringify({
+  shows: listing("shows").slice(0, 60),
+  days: listing("schedule"),
+  books: listing("books").items.filter((i: { page?: string }) => !i.page),
+  web: listing("web")
+    .filter((b: { external: boolean }) => !b.external)
+    .slice(0, 18),
+}).replaceAll("<", "\\u003c");
 ---
 
 <!doctype html>
@@ -20,10 +31,12 @@ import "../library/style.css";
     <link rel="canonical" href="https://lyrain.cn/library/" />
   </head>
   <body>
+    <script is:inline type="application/json" id="initial" set:html={initial} />
     <header>
       <a href="/">‹　Lyrain Lab</a><div class="flow">
         <button id="personal">我的花庭</button><button id="manage"
-          >管理源</button>
+          >管理源</button
+        >
       </div>
     </header>
     <main>
@@ -35,7 +48,8 @@ import "../library/style.css";
           </p><div class="flow">
             <button id="launch"></button><button
               id="rotate"
-              aria-label="下一组精选">换一组 ↻</button>
+              aria-label="下一组精选">换一组 ↻</button
+            >
           </div>
         </div>
         <div id="highlights" class="highlights" aria-label="精选作品"></div>
@@ -78,7 +92,9 @@ import "../library/style.css";
         >
         </div>
       </section>
-      <div id="stats" role="status">正在打开书影馆…</div>
+      <div class="flow" id="retry"></div><div id="stats" role="status">
+        正在打开书影馆…
+      </div>
       <div id="cards"></div>
       <button id="more" hidden>再看一些 ↓</button>
       <footer>
@@ -135,7 +151,8 @@ import "../library/style.css";
           <button id="about">作品详情</button><select
             aria-label="追踪状态"
             id="track"></select><button id="extras">播放设置</button><button
-            id="marks">书签笔记</button>
+            id="marks">书签笔记</button
+          >
         </div>
         <div id="media-tools" class="flow"></div>
         <details id="connections" hidden>
