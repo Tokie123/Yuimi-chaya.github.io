@@ -1,5 +1,12 @@
 import { normalize as key, calendarRows, chinaDay, orderDay } from "./catalog";
-import { showSubject, chooseSource } from "./subject";
+import { loadArt } from "./art.js";
+import {
+  showSubject,
+  chooseSource,
+  bgm,
+  reviews,
+  subjectInfo,
+} from "./subject";
 import { createWatch } from "./watch.js";
 import {
   roadsFor,
@@ -386,8 +393,11 @@ function paint(start) {
       const img = make("img");
       img.alt = "";
       img.loading = "lazy";
-      img.onerror = () => img.remove();
-      img.src = url(i.cover);
+      if (i.kind === "anime") loadArt(img, url(i.cover), () => img.remove());
+      else {
+        img.onerror = () => img.remove();
+        img.src = url(i.cover);
+      }
       cover.append(img);
     }
     if (i.kind === "anime")
@@ -497,14 +507,30 @@ async function readCatalog() {
         const cache = await window.caches
           ?.open("lyrain-catalog-v8")
           .catch(() => null);
-        const response = await resource(path, AbortSignal.timeout(4200)).catch(
-          async () => cache?.match(path.split("?")[0]),
-        );
-        if (!response?.ok) continue;
-        const stored = response.clone();
-        const list = await new Response(
-          response.body.pipeThrough(new DecompressionStream("gzip")),
-        ).json();
+        const key = path.split("?")[0];
+        const saved = await cache?.match(key).catch(() => null);
+        const decode = async (response) => {
+          if (!response?.ok) throw Error();
+          return new Response(
+            response.body.pipeThrough(new DecompressionStream("gzip")),
+          ).json();
+        };
+        let list, stored;
+        if (saved?.headers.get("x-catalog-edition") === edition)
+          list = await decode(saved.clone()).catch(() => null);
+        if (!list) {
+          try {
+            const response = await resource(
+              path,
+              AbortSignal.timeout(saved ? 2600 : 6000),
+            );
+            stored = response.clone();
+            list = await decode(response);
+          } catch {
+            stored = null;
+            list = await decode(saved);
+          }
+        }
         if (
           Array.isArray(list) &&
           list.length &&
@@ -514,13 +540,21 @@ async function readCatalog() {
           )
         ) {
           shards.set(i, list);
-          if (cache) void cache.put(path.split("?")[0], stored).catch(() => {});
+          if (cache && stored)
+            void cache
+              .put(
+                key,
+                new Response(stored.body, {
+                  headers: { "x-catalog-edition": edition },
+                }),
+              )
+              .catch(() => {});
         }
       } catch {}
     }
   }
   if (window.DecompressionStream)
-    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all(Array.from({ length: 6 }, worker));
   if (shards.size < 6) {
     try {
       const list = await json(
@@ -580,7 +614,7 @@ async function loadCatalog(kind) {
     schedule = fresh ? last.days : initial.days;
     trackWeek(schedule);
     if (!fresh && navigator.onLine) {
-      json("https://api.bgm.tv/calendar", AbortSignal.timeout(6500))
+      json(bgm + "calendar", AbortSignal.timeout(6500))
         .then((data) => {
           const days = calendarRows(data, initial.days);
           if (days === initial.days) return;
@@ -1044,8 +1078,8 @@ async function openWork(item, preferred) {
   }
   if (item.id) {
     try {
-      const v = await json("https://api.bgm.tv/v0/subjects/" + item.id);
-      if (v.rating?.total && v.date?.startsWith(item.year)) {
+      const v = await subjectInfo(item.id);
+      if (v?.rating?.total && v.date?.startsWith(item.year)) {
         item.score = v.rating.score;
         item.count = v.rating.total;
         if (current === item) credits();
@@ -1792,25 +1826,24 @@ apply();
 // Resolve only cards actually viewed. An unavailable rating never blocks reading or playback.
 const observers = new Set(),
   scores = new Map();
-let queue = Promise.resolve();
+const ratingLanes = Array.from({ length: 3 }, () => Promise.resolve());
+let ratingIndex = 0;
 function rateCard(item, card) {
   const observer = new IntersectionObserver((entries) => {
     if (!entries[0].isIntersecting) return;
     observer.disconnect();
     observers.delete(observer);
-    queue = queue
+    const lane = ratingIndex++ % ratingLanes.length;
+    ratingLanes[lane] = ratingLanes[lane]
       .then(async () => {
         if (!card.isConnected || item.score) return;
         let v = scores.get(item.id);
         if (!scores.has(item.id)) {
-          await new Promise((resolve) => setTimeout(resolve, 420));
+          await new Promise((resolve) => setTimeout(resolve, 180));
           if (!card.isConnected) return;
           try {
-            const res = await resource(
-              "https://api.bgm.tv/v0/subjects/" + item.id,
-              AbortSignal.timeout(5500),
-            );
-            const j = await res.json();
+            const j = await subjectInfo(item.id);
+            if (!j) return;
             if (j.rating?.total && j.date?.startsWith(item.year)) v = j.rating;
           } catch {}
           scores.set(item.id, v);
@@ -1832,68 +1865,48 @@ function rateCard(item, card) {
   observers.add(observer);
   observer.observe(card);
 }
-function frame(address, title) {
-  const f = make("iframe");
-  f.title = title;
-  f.sandbox = "allow-scripts allow-same-origin";
-  f.referrerPolicy = "no-referrer";
-  f.src = url(address);
-  return f;
-}
 function discussion(item) {
   const box = $("#discuss"),
     pane = $("#replies");
   pane.replaceChildren();
+  box.ontoggle = null;
   box.hidden = item.kind !== "anime" || !item.id;
   box.open = false;
   if (box.hidden) return;
-  const path = "/subject/" + item.id + "/comments";
-  const lines = make("div"),
-    live = make("div"),
-    bar = make("div");
-  bar.className = "discussion-controls";
-  const home = "https://bangumi.tv" + path;
-  function show(host) {
-    live.replaceChildren(
-      frame("https://" + host + path + "#comment_box", "Bangumi 原站短评"),
+  async function show() {
+    pane.replaceChildren(make("p", "正在加载短评…"));
+    const rows = await reviews(item.id, item.preview);
+    if (current !== item || !work.open) return;
+    pane.replaceChildren(
+      make(
+        "p",
+        rows.length ? "Bangumi 短评 · 可能含剧透" : "暂时没有可显示的短评。",
+      ),
     );
-    for (const b of bar.querySelectorAll("button"))
-      b.setAttribute("aria-pressed", String(b.textContent === host));
-  }
-  bar.append(
-    ...["bangumi.tv", "bgm.tv"].map((host) => button(host, () => show(host))),
-    link("原站 ↗", home),
-  );
-  pane.append(lines, bar, live);
-  box.ontoggle = async () => {
-    if (!box.open || current !== item || lines.hasChildNodes()) return;
-    if (item.preview) {
-      lines.append(make("p", "近期短评节选 · 可能含剧透"));
-      try {
-        const reviews = (await json("/library/comments.json"))[item.id];
-        if (!reviews?.length) throw Error();
-        for (const [name, rating, text, date] of reviews) {
-          const block = make("blockquote");
-          block.append(
-            make(
-              "strong",
-              name +
-                (rating ? "　★ " + rating : "") +
-                "　·　" +
-                new Date(date * 1000).toISOString().slice(0, 10),
-            ),
-            make("p", text),
-          );
-          lines.append(block);
-        }
-        lines.append(make("p", "查看实时短评，任选下方站点。"));
-        return;
-      } catch {
-        lines.replaceChildren();
-      }
+    for (const [name, rating, body, date] of rows) {
+      const block = make("blockquote");
+      block.append(
+        make(
+          "strong",
+          name +
+            (rating ? "　★ " + rating : "") +
+            "　·　" +
+            new Date(date * 1000).toISOString().slice(0, 10),
+        ),
+        make("p", body),
+      );
+      pane.append(block);
     }
-    lines.append(make("p", "实时短评 · 如果加载缓慢，可切换下方站点。"));
-    show("bangumi.tv");
+    if (!rows.length) pane.append(button("重新加载", show));
+    pane.append(
+      link(
+        "更多短评 ↗",
+        "https://bangumi.tv/subject/" + item.id + "/comments",
+      ),
+    );
+  }
+  box.ontoggle = () => {
+    if (box.open && current === item && !pane.hasChildNodes()) void show();
   };
 }
 
@@ -2078,14 +2091,13 @@ function renderCalendar(term) {
     const pic = make("div");
     pic.className = "cal-art";
     const img = make("img");
-    img.src = cover || "/library/unannounced.svg";
+    loadArt(img, cover, () => {
+      img.src = "/library/unannounced.svg";
+    });
     img.alt = "";
     img.loading = "lazy";
     img.decoding = "async";
-    img.onerror = () => {
-      img.onerror = null;
-      img.src = "/library/unannounced.svg";
-    };
+
     pic.append(img);
     const info = make("div"),
       score = data.score || item?.score,
@@ -2179,6 +2191,7 @@ async function details(item) {
     const actual = catalog.find((i) => identity(i) === identity(item)) || item;
     return showSubject(actual, {
       pick,
+      hasProfile: initial.profiles.includes(actual.id),
       history: record(actual),
       play() {
         $("#subject").close();

@@ -1,3 +1,4 @@
+import { loadArt, releaseArt } from "./art.js";
 import { json, url } from "./sources";
 import { checkStream } from "./stream-check.js";
 import { sameEpisode } from "./connections";
@@ -21,34 +22,84 @@ function external(label, href) {
   a.rel = "noopener noreferrer";
   return a;
 }
-function picture(src) {
+function picture(src, deferred = false) {
   const i = node("img");
   i.alt = "";
   i.loading = "lazy";
   i.decoding = "async";
-  i.onerror = () => {
-    i.onerror = null;
+  const fallback = () => {
     i.src = "/library/unannounced.svg";
   };
   try {
-    i.src = url(src);
+    loadArt(i, src ? url(src) : null, fallback, deferred);
   } catch {
-    i.onerror();
+    fallback();
   }
   return i;
 }
 const local = new Map();
+// Reuse the last successful metadata response if the network stalls.
+async function metadata(path) {
+  const cache = await window.caches
+    ?.open("lyrain-metadata-v1")
+    .catch(() => null);
+  const saved = await cache?.match(path).catch(() => null);
+  let previous;
+  try {
+    if (saved) previous = await saved.json();
+  } catch {}
+  const age = Date.now() - Number(saved?.headers.get("x-saved-at"));
+  if (previous && age < 1800000) return previous;
+  async function request() {
+    const value = await json(path, AbortSignal.timeout(7500));
+    if (value && cache)
+      void cache
+        .put(
+          path,
+          Response.json(value, {
+            headers: { "x-saved-at": String(Date.now()) },
+          }),
+        )
+        .catch(() => {});
+    return value;
+  }
+  if (previous) {
+    void request()
+      .then((value) => local.set(path, Promise.resolve(value)))
+      .catch(() => {});
+    return previous;
+  }
+  return request().catch(request);
+}
 function once(path) {
   if (!local.has(path))
     local.set(
       path,
-      json(path, AbortSignal.timeout(6500)).catch(() => {
+      (path.startsWith("/library/api/read/bgm/")
+        ? metadata(path)
+        : json(path, AbortSignal.timeout(6500))
+      ).catch(() => {
         local.delete(path);
         return null;
       }),
     );
   return local.get(path);
 }
+export const bgm = "/library/api/read/bgm/";
+export async function reviews(id, preview) {
+  if (!id) return [];
+  const snapshot = async () =>
+    (await once("/library/comments.json?v=8"))?.[id] || [];
+  if (preview) {
+    const stored = await snapshot();
+    if (stored.length) return stored;
+  }
+  const rows = await once(bgm + id + "/comments");
+  if (!rows?.length) local.delete(bgm + id + "/comments");
+  if (Array.isArray(rows) && rows.length) return rows;
+  return snapshot();
+}
+export const subjectInfo = (id) => once(bgm + id);
 const relatedURL = (id) => "https://bgm.tv/subject/" + id;
 
 function histogram(rating) {
@@ -136,15 +187,19 @@ export function showSubject(item, ui) {
   } else if (item.sources.length || item.sites || ui.disabled)
     footer.append(btn("管理播放源", ui.manage));
   else footer.append(node("span", "本期目录暂未匹配"));
+  releaseArt(root);
+  dialog.onclose = () => releaseArt(root);
   root.replaceChildren(hero, nav, content, footer);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
-  const base = "https://api.bgm.tv/v0/subjects/" + id;
+  const base = bgm + id;
   const active = () => dialog.open && hero.isConnected;
   const detail = id
-    ? once("/library/profile-" + (id % 12) + ".json?v=8").then(
-        (p) => p?.[id] || once(base),
-      )
+    ? !ui.hasProfile
+      ? subjectInfo(id)
+      : once("/library/profile-" + (id % 12) + ".json?v=8").then(
+          (p) => p?.[id] || once(base),
+        )
     : Promise.resolve(null);
   const tabs = [
     ["summary", "概览"],
@@ -157,6 +212,7 @@ export function showSubject(item, ui) {
     for (const b of nav.children)
       b.setAttribute("aria-pressed", String(b.dataset.key === key));
     const page = node("div");
+    releaseArt(content);
     content.replaceChildren(page);
     const present = () => active() && page.isConnected;
     if (key === "summary") {
@@ -184,15 +240,22 @@ export function showSubject(item, ui) {
             .join(" / ") ||
           "暂无简介";
         display(info);
+        if (!info && id)
+          page.append(
+            btn("重新加载简介", () => {
+              local.delete(bgm + id);
+              showSubject(item, ui);
+            }),
+          );
       });
       return;
     }
     page.textContent = "正在加载…";
     if (key === "comments") {
-      once("/library/comments.json?v=8").then((list) => {
+      reviews(id, item.preview).then((comments) => {
         if (!present()) return;
         page.replaceChildren();
-        const comments = list?.[id] || [];
+
         for (const [user, score, body, time] of comments) {
           const row = node("div", null, "note-row");
           row.append(
@@ -204,7 +267,10 @@ export function showSubject(item, ui) {
           page.append(row);
         }
         if (!comments.length)
-          page.append(node("p", "这部作品还没有本地短评。"));
+          page.append(
+            node("p", "暂时没有可显示的短评。"),
+            btn("重新加载", () => show(key)),
+          );
         if (id)
           page.append(
             external("查看 Bangumi 最新吐槽 ↗", relatedURL(id) + "/comments"),
@@ -235,7 +301,7 @@ export function showSubject(item, ui) {
               if (ui.visit(row.id)) e.preventDefault();
             };
           el.className = "credit-row";
-          if (row.images?.small) el.append(picture(row.images.small));
+          if (row.images?.small) el.append(picture(row.images.small, true));
           el.append(
             node("strong", name),
             node(

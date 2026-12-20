@@ -1,3 +1,4 @@
+import { animeResponse } from "./anime.js";
 import { programResponse } from "./programs.js";
 // The build injects fixed chapter and calendar manifests.
 const books = /*MANIFEST*/ {};
@@ -200,7 +201,7 @@ async function directory(page) {
   return rows;
 }
 export default {
-  async fetch(req) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (
       req.method !== "GET" ||
@@ -208,6 +209,8 @@ export default {
       !["lyrain.cn", "localhost"].includes(u.hostname)
     )
       return response({}, 404);
+    if (/^\/library\/api\/read\/(?:art|bgm)\//.test(u.pathname))
+      return animeResponse(u.pathname, ctx);
     const airing = u.pathname.match(
       /^\/library\/api\/read\/airing\/(\d{1,9}|c[0-9a-f]{1,8})$/,
     );

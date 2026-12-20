@@ -19,6 +19,7 @@ const airing = new Set(days.flat().map(([id]: [number]) => id));
 const initial = JSON.stringify({
   edition: Date.now().toString(36),
   counts,
+  profiles: Array.from({length:12},(_,i)=>Object.keys(listing("profile-"+i)).map(Number)).flat(),
   shows: shows.filter(
     (s: { id: number }, i: number) =>
       i < 30 || airing.has(s.id) || s.id === 27364,
