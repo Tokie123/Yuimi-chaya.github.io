@@ -1,5 +1,6 @@
 import { json, url } from "./sources";
-import { checkEndpoint, sameEpisode } from "./connections";
+import { checkStream } from "./stream-check.js";
+import { sameEpisode } from "./connections";
 
 const $ = (s) => document.querySelector(s);
 function node(tag, text, cls) {
@@ -356,7 +357,7 @@ export async function chooseSource(item, config, checked = null) {
       play.append(status);
       list.append(play);
       if (n >= 0 && kind === "direct")
-        void checkEndpoint(parts[n].url).then((r) => {
+        void checkStream(parts[n].url).then((r) => {
           status.textContent =
             count +
             " · " +

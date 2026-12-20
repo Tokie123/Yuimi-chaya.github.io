@@ -24,6 +24,7 @@ import {
   database,
   splitText,
 } from "./sources";
+import { checkStream, bestStream } from "./stream-check.js";
 import { checkEndpoint, sameEpisode } from "./connections";
 const $ = (s) => document.querySelector(s);
 const make = (tag, text) => {
@@ -1029,7 +1030,7 @@ async function openWork(item, preferred) {
       );
       return;
     }
-    void loadSource(choice.index, choice.pos);
+    void loadSource(choice.index, choice.pos, false, !!preferred);
   } else {
     const routes = item.sources.filter((n) => !off.has(n));
     options(
@@ -1113,7 +1114,7 @@ async function routeFile(item) {
     return (await json(path, AbortSignal.timeout(7000)))[item.index];
   }
 }
-async function loadSource(n, pos = 0, switching = false) {
+async function loadSource(n, pos = 0, switching = false, manual = false) {
   clean();
   const serial = token;
   activeSource = route.value;
@@ -1168,7 +1169,7 @@ async function loadSource(n, pos = 0, switching = false) {
         parts.map((p, i) => [i, p.title]),
       );
     }
-    await select(Math.min(n, parts.length - 1), pos, switching);
+    await select(Math.min(n, parts.length - 1), pos, switching, manual);
   } catch {
     if (serial === token) {
       failure("目录暂时不可用，请重试或换源。");
@@ -1220,7 +1221,7 @@ function switchRoad(name, n) {
         );
   saveProgress();
   route.value = name;
-  void loadSource(n, target.kind === "direct" ? pos : 0);
+  void loadSource(n, target.kind === "direct" ? pos : 0, false, true);
 }
 route.onchange = () =>
   loadSource(index, ready ? progress() : record(current).pos || 0);
@@ -1283,16 +1284,27 @@ function statusRow(name, check) {
     return result;
   });
 }
-async function inspectRoutes(item, title, fresh = false) {
+function routeScore(c) {
+  const h = health[c.name];
+  const penalty = Date.now() - h?.failedAt < 300000 ? 6000 : 0;
+  const bonus = Date.now() - h?.playedAt < 1800000 ? 300 : 0;
+  return (
+    quality(c.name, c.result?.latency ?? 1500) +
+    penalty -
+    bonus -
+    (c.name === activeSource ? 100 : 0)
+  );
+}
+async function inspectRoutes(item, title, fresh = false, pos = 0) {
   const generation = ++checking;
   checkedRoutes = roads
     .map(({ name, kind, parts: list }) => {
       if (kind !== "direct") return null;
       const episode = sameEpisode(list, title);
       if (episode < 0) return null;
-      const candidate = { name, episode };
+      const candidate = { name, episode, address: list[episode].url };
       watch.status(name);
-      candidate.check = checkEndpoint(list[episode].url, { fresh }).then(
+      candidate.check = checkStream(candidate.address, { fresh, pos }).then(
         (r) => {
           candidate.result = r;
           if (generation === checking && current === item)
@@ -1327,8 +1339,8 @@ $("#recheck").onclick = () => {
   if (current.kind === "book") inspectBook(parts[index], true);
   else void inspectRoutes(current, parts[index].title, true).catch(() => {});
 };
-let selectedEpisode;
-async function select(n, pos, switching = false) {
+let selectedEpisode, refreshed;
+async function select(n, pos, switching = false, manual = false) {
   if (!parts[n]) return;
   if (media && ready) saveProgress();
   if (pos == null)
@@ -1347,6 +1359,7 @@ async function select(n, pos, switching = false) {
     book = current.kind === "book";
   if (!switching) {
     attempted = new Set();
+    refreshed = false;
     selectedEpisode = part.title;
     if (book && part.href) connectionPanel.hidden = true;
     else if (book) inspectBook(part);
@@ -1516,9 +1529,10 @@ async function select(n, pos, switching = false) {
       readerTools(n);
       updateProgress();
     } else {
-      attempted.add(activeSource);
       watch.render(roads, activeSource, n, record(current));
-      const checks = inspectRoutes(current, selectedEpisode).catch(() => []);
+      const checks = inspectRoutes(current, selectedEpisode, false, pos).catch(
+        () => [],
+      );
       $("#extras").hidden = !!part.frame;
       if (part.frame) {
         const frame = make("iframe");
@@ -1538,6 +1552,19 @@ async function select(n, pos, switching = false) {
         ready = true;
         return;
       }
+      const pool = await checks;
+      if (serial !== token) return;
+      if (!manual && !switching && pool.length > 1) {
+        message.textContent = "正在检测本集播放列表和视频分片…";
+        const best = await bestStream(pool, routeScore);
+        if (serial !== token) return;
+        if (best && best.name !== activeSource) {
+          route.value = best.name;
+          return loadSource(best.episode, pos, true);
+        }
+      }
+      attempted.add(part.url);
+      message.textContent = "正在连接 " + activeSource + "…";
       const video = (media = make("video"));
       video.controls = true;
       video.playsInline = true;
@@ -1552,21 +1579,56 @@ async function select(n, pos, switching = false) {
         clearTimeout(playTimeout);
         const offset = ready ? video.currentTime : pos;
         message.textContent = "线路异常，正在寻找同一集的备用线路…";
-        const candidates = (await checks).filter((c) => !attempted.has(c.name));
-        if (candidates.length > 1)
-          await Promise.race([
-            Promise.all(candidates.map((c) => c.check)),
-            new Promise((resolve) => setTimeout(resolve, 1200)),
-          ]);
-        const latency = (c) =>
-          c.result?.status === "ok"
-            ? quality(c.name, c.result.latency)
-            : c.result?.status === "failed"
-              ? Infinity
-              : 7000;
-        candidates.sort((a, b) => latency(a) - latency(b));
+        const available = (rows) =>
+          rows.filter(
+            (c) => !attempted.has(c.address) && c.result?.status !== "failed",
+          );
+        let candidates = available(pool);
+        let next = await bestStream(candidates, routeScore, 1100);
         if (serial !== token) return;
-        if (!candidates.length) {
+        if (!next || next.result?.status === "failed") {
+          next = null;
+          if (
+            !refreshed &&
+            lookupKey(current) &&
+            routeNames.some((n) => !off.has(n))
+          ) {
+            refreshed = true;
+            message.textContent = "正在查找本集的更新线路…";
+            const item = current;
+            const rows = await refreshProgram(item).catch(() => null);
+            if (serial !== token) return;
+            if (rows) {
+              const updated = await getRoads(item);
+              if (serial !== token) return;
+              // Keep the current episode list intact for retry and manual switching.
+              for (const r of updated) {
+                if (r.kind !== "direct") continue;
+                const ep = sameEpisode(r.parts, selectedEpisode);
+                if (
+                  ep < 0 ||
+                  attempted.has(r.parts[ep].url) ||
+                  pool.some((c) => c.address === r.parts[ep].url)
+                )
+                  continue;
+                const i = roads.findIndex((old) => old.name === r.name);
+                if (i < 0) roads.push(r);
+                else roads[i] = r;
+              }
+              setRoads(roads);
+              route.value = activeSource;
+              const fresh = await inspectRoutes(
+                item,
+                selectedEpisode,
+                false,
+                offset,
+              );
+              next = await bestStream(available(fresh), routeScore, 1500);
+              if (serial !== token) return;
+            }
+          }
+        }
+        if (!next || next.result?.status === "failed") {
           if (ready) saveProgress();
           clean();
           work.classList.remove("wide");
@@ -1575,13 +1637,13 @@ async function select(n, pos, switching = false) {
           for (const c of checkedRoutes) watch.status(c.name, c.result);
           return failure("本集直连线路均未能播放，可重试或手动选源。");
         }
-        const next = candidates[0];
         route.value = next.name;
         void loadSource(next.episode, offset, true);
       };
-      playTimeout = setTimeout(failed, 15000);
+      playTimeout = setTimeout(failed, pool.length > 1 ? 8500 : 14000);
       video.onplaying = () => {
-        if (serial === token) {
+        if (serial === token && !switchingNow) {
+          if (!video.videoWidth) return;
           clearTimeout(playTimeout);
           message.replaceChildren();
           if (!video.dataset.started) {
@@ -1591,11 +1653,16 @@ async function select(n, pos, switching = false) {
         }
       };
       video.onwaiting = () => {
-        if (serial === token && !switchingNow && !video.paused) {
+        if (
+          serial === token &&
+          !switchingNow &&
+          !video.paused &&
+          video.dataset.started
+        ) {
           clearTimeout(playTimeout);
           if (video.dataset.started && !video.seeking)
             experience(activeSource, "waits");
-          playTimeout = setTimeout(failed, 15000);
+          playTimeout = setTimeout(failed, pool.length > 1 ? 8500 : 14000);
         }
       };
       video.onloadedmetadata = () => {
@@ -2248,6 +2315,11 @@ const watch = createWatch({
 function experience(name, k) {
   const h = (health[name] ??= {});
   h[k] = (h[k] || 0) + 1;
+  if (k === "errors") h.failedAt = Date.now();
+  if (k === "plays") {
+    h.playedAt = Date.now();
+    delete h.failedAt;
+  }
   store("experience", health);
 }
 function quality(name, ms) {
