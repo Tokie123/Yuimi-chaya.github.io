@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
+import { catalogKey } from "../../src/library/airing.js";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const manifest = {};
 for (const book of JSON.parse(read("../../public/library/web.json"))) {
@@ -51,6 +52,16 @@ const programs = Object.fromEntries(
       [title, date, eps, original],
     ]),
 );
+for (const show of JSON.parse(read("../../public/library/shows.json"))) {
+  const key = catalogKey(show);
+  if (!key) continue;
+  if (
+    programs[key] &&
+    (programs[key][0] !== show.title || programs[key][1] !== show.year)
+  )
+    throw Error("Ambiguous series lookup");
+  programs[key] = [show.title, show.year, 0];
+}
 const source = read("index.js")
   .replace(/\/\*MANIFEST\*\/\s*\{\}/, () => JSON.stringify(manifest))
   .replace(/\/\*PROGRAMS\*\/\s*\{\}/, () => JSON.stringify(programs));

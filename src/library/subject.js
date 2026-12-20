@@ -1,5 +1,5 @@
 import { json, url } from "./sources";
-import { checkEndpoint } from "./connections";
+import { checkEndpoint, sameEpisode } from "./connections";
 
 const $ = (s) => document.querySelector(s);
 function node(tag, text, cls) {
@@ -111,19 +111,28 @@ export function showSubject(item, ui) {
   let chart = histogram();
   hero.append(bg, poster, meta, chart);
   if (id) footer.append(external("Bangumi ↗", relatedURL(id)));
-  if (ui.canPlay || ui.canSearch || item.official)
+  if (ui.canPlay) {
+    const resume = ui.history.label;
+    const label = resume
+      ? "续看 · " + resume
+      : item.official && !item.sources.length
+        ? "官方播放"
+        : "立即播放";
+    const play = btn("▶  " + label, ui.play, "accent");
+    play.title = label;
+    footer.append(
+      btn("选源", () => ui.pick(item), "choose"),
+      play,
+    );
+  } else if (ui.canSearch || ui.hasLinks) {
     footer.append(
       btn(
-        ui.canPlay
-          ? "▶　开始观看"
-          : item.official
-            ? "▶　官方视频"
-            : "查找播放源",
+        ui.canSearch ? "查找播放源" : "查看原站链接 ↗",
         () => ui.pick(item),
         "accent",
       ),
     );
-  else if (item.sources.length || item.sites || ui.disabled)
+  } else if (item.sources.length || item.sites || ui.disabled)
     footer.append(btn("管理播放源", ui.manage));
   else footer.append(node("span", "本期目录暂未匹配"));
   root.replaceChildren(hero, nav, content, footer);
@@ -290,214 +299,126 @@ export function showSubject(item, ui) {
   });
   show("summary");
 }
-const sites = {
-  DM84: (id) => "https://dm84.top/v/" + id + ".html",
-  aafun: (id) => "https://www.moonci.com/anime/" + id + ".html",
-};
-// Present the provider's own public episode page, never inject its markup into Lyrain.
-function sitePlayer(name, id, item) {
-  const modal = $("#site-player"),
-    screen = $("#site-screen"),
-    select = $("#site-episode");
-  $("#site-name").textContent = name + " · " + item.title;
-  const official = name === "YouTube";
-  select.replaceChildren(
-    ...(official
-      ? item.official.map(([label, video]) => new Option(label, video))
-      : Array.from(
-          { length: item.siteEpisodes?.[name] || item.size || 1 },
-          (_, i) => new Option("第 " + (i + 1) + " 集", String(i + 1)),
-        )),
-  );
-  const change = () => {
-    const href = official
-      ? "https://www.youtube.com/watch?v=" + select.value
-      : "https://dm84.top/p/" + id + "-1-" + select.value + ".html";
-    const frame = node("iframe");
-    frame.title = name + " · " + item.title;
-    frame.sandbox = "allow-scripts allow-same-origin allow-presentation";
-    frame.allow = "fullscreen; picture-in-picture";
-    frame.referrerPolicy = official
-      ? "strict-origin-when-cross-origin"
-      : "no-referrer";
-    frame.src = official
-      ? "https://www.youtube-nocookie.com/embed/" + select.value
-      : href;
-    $("#site-open").href = href;
-    screen.replaceChildren(frame);
-  };
-  select.onchange = change;
-  modal.onclose = () => screen.replaceChildren();
-  modal.showModal();
-  change();
-}
 export async function chooseSource(item, config, checked = null) {
-  const { names, prefer, start, routeFile, refresh } = config;
+  const { prefer, label, names, refresh, links, start } = config;
   const modal = $("#chooser"),
-    list = node("div");
-  $("#choice-list").replaceChildren(list);
-  const count = names.filter(
-    (n) => item.sources.includes(n) || item.sites?.[n],
-  ).length;
-  $("#choice-info").textContent = "「" + item.title + "」";
-  const report = node("div", null, "lookup-status");
+    list = node("div"),
+    report = node("div", null, "lookup-status");
+  const summary = node("span", "正在读取分集目录…");
   report.setAttribute("role", "status");
-  const failed = checked?.filter(([, parts]) => !parts).map(([n]) => n) || [];
-  const summary = node(
-    "span",
-    count
-      ? count + " 个来源匹配"
-      : item.official
-        ? "官方发布 · 需能访问 YouTube"
-        : "本地目录未匹配",
-  );
-  if (checked) {
-    const ok = checked.length - failed.length;
-    summary.textContent =
-      (ok ? "已查 " + ok + " 个源" : "本次查源未完成") +
-      (count ? " · 共 " + count + " 个匹配" : ok ? " · 未找到同季正片" : "") +
-      (failed.length ? " · " + failed.length + " 个源请求失败" : "");
-  }
   report.append(summary);
   list.append(report);
+  $("#choice-info").textContent =
+    "「" + item.title + "」" + (label ? " · " + label : "");
+  $("#choice-list").replaceChildren(list);
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+  const active = () => list.isConnected && modal.open;
+  const roads = await config.roads();
+  if (!active()) return;
+  const failed = new Set(
+    checked?.filter(([, parts]) => !parts).map(([name]) => name),
+  );
+  let matched = 0;
+  for (const kind of ["direct", "embed", "official"]) {
+    const group = roads
+      .filter((r) => r.kind === kind)
+      .sort((a, b) => Number(b.name === prefer) - Number(a.name === prefer));
+    if (!group.length) continue;
+    list.append(
+      node(
+        "h3",
+        { direct: "站内播放", embed: "内嵌播放", official: "官方播放器" }[kind],
+      ),
+    );
+    for (const road of group) {
+      const { name, parts } = road;
+      const n = label ? sameEpisode(parts, label) : 0;
+      const play = btn(
+        name,
+        () => {
+          modal.close();
+          start(name, roads);
+        },
+        "source-option",
+      );
+      play.disabled = n < 0;
+      if (n >= 0) matched++;
+      const count = parts.length + " 集";
+      const status = node(
+        "span",
+        n < 0
+          ? "本集缺失"
+          : kind === "direct"
+            ? count + " · 测速中…"
+            : count + " · 内嵌",
+      );
+      play.append(status);
+      list.append(play);
+      if (n >= 0 && kind === "direct")
+        void checkEndpoint(parts[n].url).then((r) => {
+          status.textContent =
+            count +
+            " · " +
+            (r.status === "ok"
+              ? r.latency + " ms"
+              : r.status === "failed"
+                ? "请求失败"
+                : "待验证");
+        });
+    }
+  }
+  summary.textContent =
+    (matched ? matched + " 条可选线路" : "未匹配到站内线路") +
+    (failed.size
+      ? " · " + failed.size + " 个源请求失败"
+      : checked
+        ? " · 已更新"
+        : "");
   const update = btn("更新线路", async () => {
     update.disabled = true;
-    update.textContent = "查询中…";
     summary.textContent = "正在核对来源目录和分季…";
     try {
       const rows = await refresh(item);
-      if (list.isConnected && modal.open) chooseSource(item, config, rows);
+      if (active()) void chooseSource(item, config, rows);
     } catch {
-      summary.textContent =
-        "查询暂时失败" + (count ? "，已保留原线路" : "，请稍后重试");
+      summary.textContent = matched
+        ? "查询失败，已保留原线路"
+        : "暂时无法查询，请稍后重试";
       update.disabled = false;
       update.textContent = "重试";
     }
   });
   if (refresh) report.append(update);
-  if (item.official?.length) {
-    const row = node("details"),
-      header = node("summary");
-    row.open = !count;
-    header.append(
-      node("strong", "官方视频"),
-      node("span", "YouTube · " + item.official.length + " 条"),
-    );
-    const play = btn(item.official[0][0], () =>
-      sitePlayer("YouTube", null, item),
-    );
-    play.append(node("span", "▶ 官方播放器"));
-    row.append(
-      header,
-      play,
-      external(
-        "在 YouTube 打开 ↗",
-        "https://www.youtube.com/watch?v=" + item.official[0][1],
-      ),
-    );
-    list.append(row);
-  }
-  if (!modal.open) modal.showModal();
-  modal.scrollTop = 0;
-  const picked =
-    names.includes(prefer) &&
-    (item.sources.includes(prefer) || item.sites?.[prefer])
-      ? prefer
-      : item.sources.find((n) => names.includes(n)) ||
-        names.find((n) => item.sites?.[n]);
-  const routes =
-    item.index != null || item.episodeRoutes
-      ? Promise.resolve(item.episodeRoutes || routeFile(item)).catch(() => null)
-      : null;
-  const matched = (n) => Number(!!item.sites?.[n] || item.sources.includes(n));
-  for (const name of [...names].sort((a, b) => matched(b) - matched(a))) {
-    const match = item.sites?.[name],
-      native = item.sources.includes(name);
-    const row = node("details"),
-      label = node("summary"),
-      status = node(
-        "span",
-        match || native
-          ? match && item.siteEpisodes?.[name]
-            ? item.siteEpisodes[name] + " 集"
-            : "1 条"
-          : failed.includes(name)
-            ? "请求失败"
-            : checked?.some(([n]) => n === name)
-              ? "无匹配"
-              : "目录未匹配",
-      );
-    if (failed.includes(name) && !native) row.dataset.error = "true";
-    label.append(node("strong", name), status);
-    row.append(label);
-    list.append(row);
-    row.open = name === picked;
-    if (match && sites[name] && /^\d+$/.test(match[0])) {
-      // Moonci relies on a same-origin top-level player and cannot run embedded.
-      const play =
-        name === "DM84"
-          ? btn(match[1], () => sitePlayer(name, match[0], item))
-          : external(
-              match[1],
-              "https://www.moonci.com/anime/" + match[0] + "/play/1-1.html",
-            );
-      play.append(
-        node("span", name === "DM84" ? "▶ 来源站播放" : "月之祠播放 ↗"),
-      );
-      const a = external(
-        name === "aafun" ? "月之祠 · 完整目录 ↗" : "DM84 · 完整目录 ↗",
-        sites[name](match[0]),
-      );
-      row.append(play, a);
-    } else if (native) {
-      const play = btn(item.title, () => {
-        modal.close();
-        start(name);
-      });
-      play.append(node("span", "▶ 站内播放"));
-      row.append(play);
-      void (async () => {
-        const data = await routes;
-        if (!list.isConnected || !modal.open) return;
-        const src =
-          item.custom?.get(name)?.[0]?.url ||
-          data?.find(([n]) => n === name)?.[1][0]?.[1];
-        if (!src) {
-          status.textContent = "检索失败";
-          row.dataset.error = "true";
-          play.replaceWith(
-            btn("重新检索", () =>
-              chooseSource(item, { ...config, prefer: name }),
-            ),
-          );
-          return;
-        }
-        const length =
-          item.custom?.get(name)?.length ||
-          data?.find(([n]) => n === name)?.[1].length;
-        const countLabel = length + " 集 · ";
-        status.textContent = countLabel + "检测中";
-        try {
-          const r = await checkEndpoint(src);
-          status.textContent =
-            r.status === "ok"
-              ? countLabel + r.latency + " ms"
-              : r.status === "failed"
-                ? countLabel + "检测失败"
-                : countLabel + "待验证";
-        } catch {
-          status.textContent = countLabel + "待验证";
-        }
-      })();
-    } else
+  const missing = names.filter(
+    (n) => !roads.some((r) => r.name === n) && !item.sites?.[n],
+  );
+  if (missing.length) {
+    const group = node("details");
+    group.append(node("summary", "其他来源 · " + missing.length));
+    for (const name of missing) {
+      const row = node("p", name);
       row.append(
         node(
-          "p",
-          failed.includes(name)
-            ? "本次未能连接该源，请稍后重试。"
-            : "此源已收录目录中没有同季条目。",
+          "span",
+          failed.has(name)
+            ? "请求失败"
+            : item.sources.includes(name)
+              ? "读取失败"
+              : "目录未匹配",
         ),
       );
+      group.append(row);
+    }
+    list.append(group);
   }
-  if (!count && !item.official && refresh && !checked) update.click();
+  if (links.length) {
+    const group = node("details");
+    group.open = !matched && !refresh;
+    group.append(node("summary", "原站链接 · 新窗口打开"));
+    for (const [title, href] of links)
+      group.append(external(title + " ↗", href));
+    list.append(group);
+  }
+  if (!matched && refresh && !checked) update.click();
 }

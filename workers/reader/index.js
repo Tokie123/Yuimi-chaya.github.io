@@ -209,7 +209,7 @@ export default {
     )
       return response({}, 404);
     const airing = u.pathname.match(
-      /^\/library\/api\/read\/airing\/(\d{1,9})$/,
+      /^\/library\/api\/read\/airing\/(\d{1,9}|c[0-9a-f]{1,8})$/,
     );
     if (airing) return programResponse(airing[1], programs);
     const match = u.pathname.match(

@@ -7,37 +7,6 @@
   color: var(--rose);
   background: var(--mist);
 }
-#site-player {
-  width: min(1150px, 98vw);
-  height: 94dvh;
-  max-height: 94dvh;
-  padding: 10px 14px;
-}
-#site-player[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 10px;
-}
-#site-player .row {
-  font-size: 13px;
-}
-#site-player .row strong {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#site-player .row a,
-#site-player .row button {
-  flex: none;
-}
-#site-player iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 14px;
-  background: white;
-}
 :root {
   --rail: 88px;
   --mist: #f8eff4;

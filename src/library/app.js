@@ -1,6 +1,20 @@
 import { normalize as key, calendarRows, chinaDay, orderDay } from "./catalog";
 import { showSubject, chooseSource } from "./subject";
-import { calendarLookup, namesFor, combineRoutes, releaseKey } from "./airing";
+import { createWatch } from "./watch.js";
+import {
+  roadsFor,
+  externalLinks,
+  initialSelection,
+  updateEpisodeLog,
+  episodeKey,
+} from "./playback.js";
+import {
+  calendarLookup,
+  namesFor,
+  combineRoutes,
+  releaseKey,
+  catalogKey,
+} from "./airing";
 import {
   url,
   resource,
@@ -210,7 +224,10 @@ function updateList() {
           !off.has(n) &&
           (builtin.includes(n) || added.some((s) => s.name === n)),
       )
-      .map((n) => [n, n + (siteNames.includes(n) ? " · 原站" : "")]),
+      .map((n) => [
+        n,
+        n + (n === "DM84" ? " · 内嵌" : n === "aafun" ? " · 原站" : ""),
+      ]),
   ]);
   if (names.has(before) && !off.has(before)) filterSource.value = before;
   $("#sort").hidden = tab !== "anime";
@@ -674,6 +691,12 @@ async function merge(reload = true) {
       x.custom.set(src.name, i.parts);
     }
   catalog = [...map.values()];
+  if (foundRoutes.size)
+    for (const i of catalog) {
+      if (i.kind !== "anime") continue;
+      const saved = foundRoutes.get(lookupKey(i));
+      if (saved) attachRoutes(i, saved);
+    }
   lookupAiring = calendarLookup(catalog);
   for (const [id, title, data] of broadcasts.values()) {
     let i = lookupAiring(id, title, data);
@@ -754,7 +777,7 @@ function providers() {
       label = make(
         "label",
         n +
-          (siteNames.includes(n) ? " · 原站" : "") +
+          (n === "DM84" ? " · 内嵌" : n === "aafun" ? " · 原站" : "") +
           " · " +
           (counts[n] ?? catalog.filter((i) => i.sources.includes(n)).length) +
           " 部",
@@ -923,6 +946,26 @@ function credits() {
 }
 const directoryPath = (i) =>
   i.serial ? "/library/api/read/" + i.serial + "/index" : "/library/" + i.web;
+let roads = [];
+async function getRoads(item) {
+  if (!item.episodeRoutes && item.index != null) {
+    const data = await routeFile(item).catch(() => null);
+    if (data) item.episodeRoutes ??= data;
+  }
+  return roadsFor(item, off);
+}
+function setRoads(list) {
+  roads = list;
+  options(
+    route,
+    list.map((r) => [r.name, r.name]),
+  );
+}
+function toggleWide() {
+  $("#top").textContent = work.classList.toggle("wide")
+    ? "显示选集"
+    : "收起选集";
+}
 async function openWork(item, preferred) {
   if (current) {
     saveProgress();
@@ -939,25 +982,65 @@ async function openWork(item, preferred) {
   $("#title").textContent = item.title;
   $("#save").textContent = prev.saved ? "已收藏" : "收藏";
   $("#settings").hidden = item.kind !== "book";
-  const routes = item.sources.filter((n) => !off.has(n));
-  options(
-    route,
-    routes.map((n) => [n, n]),
-  );
-  if (item.kind === "anime" && !prev.source) {
-    const measured = routes.filter((n) => Date.now() - health[n]?.at < 1800000);
-    if (measured.length > 1)
-      route.value = measured.sort(
-        (a, b) => quality(a, health[a].ms) - quality(b, health[b].ms),
-      )[0];
-  }
-  if (routes.includes($("#source").value)) route.value = $("#source").value;
-  else if (routes.includes(prev.source)) route.value = prev.source;
-  if (routes.includes(preferred)) route.value = preferred;
+  const anime = item.kind === "anime";
+  work.classList.remove("wide", "cinema");
+  $("#top").textContent = anime ? "收起选集" : "目录 ↑";
   if (!work.open) work.showModal();
   discussion(item);
   credits();
-  loadSource(prev.index || 0, prev.pos || 0);
+  if (anime) {
+    watch.reset(item);
+    const launch = ++token;
+    parts = [];
+    setRoads([]);
+    $("#next").disabled = $("#prev").disabled = true;
+    player.hidden = false;
+    article.hidden = true;
+    message.textContent = "正在匹配播放线路…";
+    const list = await getRoads(item);
+    if (current !== item || launch !== token || !work.open) return;
+    setRoads(list);
+    const choice = initialSelection(
+      preferred ? roads.filter((r) => r.name === preferred) : roads,
+      prev,
+      preferred || filterSource.value,
+      (name) =>
+        quality(
+          name,
+          Date.now() - health[name]?.at < 1800000 ? health[name].ms : 1500,
+        ),
+    );
+    if (!choice) {
+      watch.unavailable("暂无线路");
+      message.replaceChildren(
+        make("span", "暂时没有可用的站内线路。"),
+        button("重新加载", () => openWork(item)),
+        button("查找来源", () => pick(item)),
+      );
+      return;
+    }
+    route.value = choice.road.name;
+    if (choice.missing) {
+      watch.unavailable("需重新选集");
+      message.replaceChildren(
+        make("span", "未找到上次观看的「" + prev.label + "」，已保留记录。"),
+        button("从首集播放", () => loadSource(0)),
+        button("选择来源", () => pick(item)),
+      );
+      return;
+    }
+    void loadSource(choice.index, choice.pos);
+  } else {
+    const routes = item.sources.filter((n) => !off.has(n));
+    options(
+      route,
+      routes.map((n) => [n, n]),
+    );
+    route.value = [preferred, filterSource.value, prev.source, routes[0]].find(
+      (n) => routes.includes(n),
+    );
+    void loadSource(prev.index || 0, prev.pos || 0);
+  }
   if (item.id) {
     try {
       const v = await json("https://api.bgm.tv/v0/subjects/" + item.id);
@@ -1005,6 +1088,10 @@ function failure(err) {
     make("span", err),
     button("重试", () => loadSource(index, record(current).pos || 0)),
   );
+  if (current?.kind === "anime") {
+    watch.tab("roads");
+    return;
+  }
   if (route.options.length > 1)
     message.append(
       button("切换来源", () => {
@@ -1037,7 +1124,10 @@ async function loadSource(n, pos = 0, switching = false) {
   $("#next").disabled = $("#prev").disabled = true;
   try {
     const item = current;
-    let items = item.custom.get(activeSource) || item.parts;
+    let items =
+      item.kind === "anime"
+        ? roads.find((r) => r.name === activeSource)?.parts
+        : item.custom.get(activeSource) || item.parts;
     const web = item.web && item.name === activeSource;
     $("#settings").hidden = item.kind !== "book" || !!web;
     if (web && item.native) {
@@ -1067,19 +1157,17 @@ async function loadSource(n, pos = 0, switching = false) {
           ],
         },
       ];
-    } else if (!items) {
-      if (!item.episodeRoutes) item.episodeRoutes = await routeFile(item);
-      items = item.episodeRoutes
-        .find(([name]) => name === activeSource)[1]
-        .map(([title, url]) => ({ title, url }));
     }
     if (serial !== token) return;
+    if (!items?.length) throw Error();
     parts = items;
-    if (current.kind === "book") $("#connections").hidden = false;
-    options(
-      chapter,
-      parts.map((p, i) => [i, p.title]),
-    );
+    if (item.kind === "book") {
+      $("#connections").hidden = false;
+      options(
+        chapter,
+        parts.map((p, i) => [i, p.title]),
+      );
+    }
     await select(Math.min(n, parts.length - 1), pos, switching);
   } catch {
     if (serial === token) {
@@ -1091,11 +1179,48 @@ async function loadSource(n, pos = 0, switching = false) {
 }
 function progress() {
   return current?.kind === "anime"
-    ? media?.currentTime || record(current).pos || 0
+    ? (media?.currentTime ?? record(current).pos ?? 0)
     : main.scrollTop / Math.max(1, main.scrollHeight - main.clientHeight);
 }
 function saveProgress() {
-  if (ready && work.open) mark({ pos: progress() });
+  if (!ready || !work.open) return;
+  const pos = progress();
+  if (!media || !parts[index]) {
+    if (current.kind === "book") mark({ pos });
+    return;
+  }
+  const watched =
+    media.ended ||
+    (media.duration > 0 &&
+      media.duration - pos <= Math.min(media.duration * 0.04, 30));
+  mark({
+    pos: watched ? 0 : pos,
+    episodeLog: updateEpisodeLog(
+      record(current).episodeLog,
+      parts[index].title,
+      pos,
+      watched,
+    ),
+  });
+}
+function switchRoad(name, n) {
+  const target = roads.find((r) => r.name === name);
+  if (!target || n < 0 || !target.parts[n]) return;
+  if (name === activeSource && ready && parts === target.parts) {
+    watch.tab("episodes");
+    return;
+  }
+  const pos =
+    media && ready
+      ? progress()
+      : record(current).pos ||
+        Math.max(
+          0,
+          record(current).episodeLog?.[episodeKey(target.parts[n].title)] || 0,
+        );
+  saveProgress();
+  route.value = name;
+  void loadSource(n, target.kind === "direct" ? pos : 0);
 }
 route.onchange = () =>
   loadSource(index, ready ? progress() : record(current).pos || 0);
@@ -1103,6 +1228,7 @@ chapter.onchange = () => select(+chapter.value);
 $("#prev").onclick = () => select(index - 1);
 $("#next").onclick = () => select(index + 1);
 $("#top").onclick = () => {
+  if (current.kind === "anime") return toggleWide();
   main.scrollTop = 0;
   chapter.focus();
 };
@@ -1127,9 +1253,13 @@ work.oncancel = saveProgress;
 work.onclose = () => {
   checking++;
   $("#replies").replaceChildren();
+  $("#discuss").ontoggle = null;
   clearTimeout(timer);
   clean();
-  work.classList.remove("wide");
+  work.classList.remove("wide", "cinema");
+  roads = [];
+  parts = [];
+  checkedRoutes = [];
   current = null;
   search();
 };
@@ -1155,39 +1285,30 @@ function statusRow(name, check) {
 }
 async function inspectRoutes(item, title, fresh = false) {
   const generation = ++checking;
-  connectionPanel.hidden = false;
-  resultList.replaceChildren();
-  let urls = item.episodeRoutes || [];
-  if (item.index != null && !item.episodeRoutes) {
-    item.episodeRoutes = await routeFile(item);
-    urls = item.episodeRoutes;
-  }
-  if (generation !== checking || current !== item) return [];
-  checkedRoutes = Array.from(route.options, ({ value: name }) => {
-    const list =
-      item.custom.get(name) ||
-      urls
-        ?.find(([source]) => source === name)?.[1]
-        .map(([title, url]) => ({ title, url }));
-    if (!list) return null;
-    const episode = sameEpisode(list, title);
-    if (episode < 0) return null;
-    const candidate = { name, episode };
-    candidate.check = statusRow(
-      name,
-      checkEndpoint(list[episode].url, { fresh }),
-    ).then((r) => {
-      candidate.result = r;
-      if (r.status === "ok") {
-        const h = (health[name] ??= {});
-        h.ms = r.latency;
-        h.at = Date.now();
-        store("experience", health);
-      }
-      return r;
-    });
-    return candidate;
-  }).filter(Boolean);
+  checkedRoutes = roads
+    .map(({ name, kind, parts: list }) => {
+      if (kind !== "direct") return null;
+      const episode = sameEpisode(list, title);
+      if (episode < 0) return null;
+      const candidate = { name, episode };
+      watch.status(name);
+      candidate.check = checkEndpoint(list[episode].url, { fresh }).then(
+        (r) => {
+          candidate.result = r;
+          if (generation === checking && current === item)
+            watch.status(name, r);
+          if (r.status === "ok") {
+            const h = (health[name] ??= {});
+            h.ms = r.latency;
+            h.at = Date.now();
+            store("experience", health);
+          }
+          return r;
+        },
+      );
+      return candidate;
+    })
+    .filter(Boolean);
   return checkedRoutes;
 }
 function inspectBook(part, fresh = false) {
@@ -1207,8 +1328,17 @@ $("#recheck").onclick = () => {
   else void inspectRoutes(current, parts[index].title, true).catch(() => {});
 };
 let selectedEpisode;
-async function select(n, pos = 0, switching = false) {
+async function select(n, pos, switching = false) {
   if (!parts[n]) return;
+  if (media && ready) saveProgress();
+  if (pos == null)
+    pos =
+      current.kind === "anime"
+        ? Math.max(
+            0,
+            record(current).episodeLog?.[episodeKey(parts[n].title)] || 0,
+          )
+        : 0;
   clean();
   const serial = token;
   index = n;
@@ -1387,13 +1517,26 @@ async function select(n, pos = 0, switching = false) {
       updateProgress();
     } else {
       attempted.add(activeSource);
-      const checks = switching
-        ? Promise.resolve(checkedRoutes)
-        : inspectRoutes(current, selectedEpisode).catch(() => []);
-      for (let [i, p] of parts.entries()) {
-        const b = button(p.title, () => select(i));
-        b.setAttribute("aria-pressed", String(i === n));
-        $("#episodes").append(b);
+      watch.render(roads, activeSource, n, record(current));
+      const checks = inspectRoutes(current, selectedEpisode).catch(() => []);
+      $("#extras").hidden = !!part.frame;
+      if (part.frame) {
+        const frame = make("iframe");
+        frame.title = current.title + " · " + part.title + " · " + activeSource;
+        frame.sandbox = "allow-scripts allow-same-origin allow-presentation";
+        frame.allow = "fullscreen; picture-in-picture";
+        frame.referrerPolicy =
+          activeSource === "YouTube"
+            ? "strict-origin-when-cross-origin"
+            : "no-referrer";
+        frame.src = part.frame;
+        player.append(frame);
+        message.replaceChildren(
+          make("span", activeSource + " 内嵌播放 · 仅记录集数"),
+          button("切换线路", () => watch.tab("roads")),
+        );
+        ready = true;
+        return;
       }
       const video = (media = make("video"));
       video.controls = true;
@@ -1407,7 +1550,7 @@ async function select(n, pos = 0, switching = false) {
         switchingNow = true;
         experience(activeSource, "errors");
         clearTimeout(playTimeout);
-        const offset = video.currentTime || pos;
+        const offset = ready ? video.currentTime : pos;
         message.textContent = "线路异常，正在寻找同一集的备用线路…";
         const candidates = (await checks).filter((c) => !attempted.has(c.name));
         if (candidates.length > 1)
@@ -1424,8 +1567,13 @@ async function select(n, pos = 0, switching = false) {
         candidates.sort((a, b) => latency(a) - latency(b));
         if (serial !== token) return;
         if (!candidates.length) {
+          if (ready) saveProgress();
           clean();
-          return failure("当前集的可切换线路已尝试完，请重试或手动换源。");
+          work.classList.remove("wide");
+          $("#top").textContent = "收起选集";
+          watch.render(roads, activeSource, n, record(current));
+          for (const c of checkedRoutes) watch.status(c.name, c.result);
+          return failure("本集直连线路均未能播放，可重试或手动选源。");
         }
         const next = candidates[0];
         route.value = next.name;
@@ -1435,6 +1583,7 @@ async function select(n, pos = 0, switching = false) {
       video.onplaying = () => {
         if (serial === token) {
           clearTimeout(playTimeout);
+          message.replaceChildren();
           if (!video.dataset.started) {
             video.dataset.started = "1";
             experience(activeSource, "plays");
@@ -1453,29 +1602,43 @@ async function select(n, pos = 0, switching = false) {
         if (serial !== token) return;
         if (switchingNow) return;
         if (video.paused) clearTimeout(playTimeout);
-        message.textContent = "";
+        if (!message.querySelector("button")) message.textContent = "";
         const start = pos || record(current).intro || 0;
         if (start && start < video.duration - 3) video.currentTime = start;
         ready = true;
       };
+      let lastSaved = pos;
       video.ontimeupdate = () => {
         if (
           serial === token &&
           ready &&
+          playerPrefs.autoNext !== false &&
           record(current).outro &&
           video.duration > record(current).outro + 30 &&
           video.duration - video.currentTime <= record(current).outro &&
           parts[n + 1]
         ) {
-          select(n + 1);
+          mark({
+            pos: 0,
+            episodeLog: updateEpisodeLog(
+              record(current).episodeLog,
+              part.title,
+              0,
+              true,
+            ),
+          });
+          ready = false;
+          void select(n + 1);
           return;
         }
         if (
           serial === token &&
           ready &&
-          Math.abs(video.currentTime - (record(current).pos || 0)) > 4
-        )
+          Math.abs(video.currentTime - lastSaved) > 4
+        ) {
+          lastSaved = video.currentTime;
           saveProgress();
+        }
       };
       video.onpause = () => {
         if (serial === token) {
@@ -1484,7 +1647,9 @@ async function select(n, pos = 0, switching = false) {
         }
       };
       video.onended = () => {
-        if (serial === token && parts[n + 1]) select(n + 1);
+        if (serial !== token) return;
+        saveProgress();
+        if (playerPrefs.autoNext !== false && parts[n + 1]) void select(n + 1);
       };
       video.onerror = failed;
       const src = url(part.url);
@@ -1509,7 +1674,13 @@ async function select(n, pos = 0, switching = false) {
         h.loadSource(src);
         h.attachMedia(video);
       } else video.src = src;
-      video.play().catch(() => {});
+      video.play().catch((error) => {
+        if (serial !== token || error.name !== "NotAllowedError") return;
+        clearTimeout(playTimeout);
+        message.replaceChildren(
+          button("点击播放", () => video.play().catch(failed)),
+        );
+      });
     }
   } catch {
     if (serial === token) failure("内容加载失败，请检查来源或切换线路。");
@@ -1717,9 +1888,14 @@ function attachRoutes(item, rows) {
   item.sources = [...new Set([...rows.map(([n]) => n), ...item.sources])];
   item.size = Math.max(item.size || 0, rows[0]?.[1]?.length || 0);
 }
+function lookupKey(item) {
+  return broadcasts.has(item.id) ? item.id : catalogKey(item);
+}
 async function refreshProgram(item) {
+  const id = lookupKey(item);
+  if (!id) throw Error("未知条目");
   const [results, saved] = await Promise.all([
-    json("/library/api/read/airing/" + item.id, AbortSignal.timeout(8500)),
+    json("/library/api/read/airing/" + id, AbortSignal.timeout(8500)),
     routeFile(item).catch(() => null),
   ]);
   if (!Array.isArray(results)) throw Error("查询失败");
@@ -1728,7 +1904,7 @@ async function refreshProgram(item) {
   const routes = combineRoutes(saved, checked, names);
   if (routes.length) {
     attachRoutes(item, routes);
-    foundRoutes.set(item.id, routes);
+    foundRoutes.set(id, routes);
     if (!catalog.includes(item)) await merge(false);
     else if (tab === "calendar") renderCalendar(key($("#q").value));
   }
@@ -1774,7 +1950,9 @@ function renderCalendar(term) {
     const label = direct.length
       ? direct.length + " 条线路 · " + item.size + " 集"
       : available.length
-        ? available.join(" / ") + " · 原站"
+        ? available.includes("DM84")
+          ? "DM84 · 内嵌播放"
+          : available.join(" / ") + " · 原站"
         : row.data.official
           ? "官方视频 · YouTube"
           : item && sourcesFor(item).length
@@ -1874,7 +2052,7 @@ function setupTools(item) {
   $("#track").value = record(item).status || "";
   $("#pick-route").hidden = book;
   $("#marks").hidden = !book;
-  $("#extras").hidden = book;
+  $("#extras").hidden = book || !!parts[index]?.frame;
 }
 $("#track").onchange = (e) => {
   const status = e.target.value;
@@ -1892,26 +2070,38 @@ function family(item) {
   );
 }
 function pick(item) {
-  media?.pause();
   return chooseSource(item, {
     names: [
       ...siteNames.filter((n) => counts[n]),
       ...routeNames,
       ...item.sources.filter((n) => !builtin.includes(n)),
     ].filter((n) => !off.has(n)),
-    prefer: filterSource.value || record(item).source,
-    routeFile,
+    roads: () => getRoads(item),
+    links: externalLinks(item, off),
+    label: current === item ? parts[index]?.title : record(item).label,
+    prefer:
+      current === item
+        ? activeSource
+        : filterSource.value || record(item).source,
     refresh:
-      broadcasts.has(item.id) && routeNames.some((n) => !off.has(n))
+      lookupKey(item) && routeNames.some((n) => !off.has(n))
         ? refreshProgram
         : null,
-    start(name) {
+    start(name, list) {
       $("#subject").close();
-      if (current === item) {
-        if (route.value !== name) {
-          route.value = name;
-          route.onchange();
+      if (current === item && parts[index]) {
+        const selected = activeSource;
+        const match = sameEpisode(
+          list.find((r) => r.name === name).parts,
+          parts[index].title,
+        );
+        if (match < 0) {
+          watch.tab("roads");
+          return;
         }
+        setRoads(list);
+        route.value = selected;
+        switchRoad(name, match);
       } else openWork(item, name);
     },
   });
@@ -1922,6 +2112,11 @@ async function details(item) {
     const actual = catalog.find((i) => identity(i) === identity(item)) || item;
     return showSubject(actual, {
       pick,
+      history: record(actual),
+      play() {
+        $("#subject").close();
+        if (current !== actual) void openWork(actual);
+      },
       saved: () => record(actual).saved,
       favorite() {
         const next = !record(actual).saved;
@@ -1944,11 +2139,11 @@ async function details(item) {
         ),
       canPlay:
         actual.sources.some((n) => !off.has(n)) ||
-        Object.keys(actual.sites || {}).some((n) => counts[n] && !off.has(n)),
-      canSearch:
-        broadcasts.has(actual.id) && routeNames.some((n) => !off.has(n)),
-      disabled:
-        broadcasts.has(actual.id) && !routeNames.some((n) => !off.has(n)),
+        !!(actual.sites?.DM84 && !off.has("DM84")) ||
+        !!actual.official?.length,
+      hasLinks: externalLinks(actual, off).length > 0,
+      canSearch: lookupKey(actual) && routeNames.some((n) => !off.has(n)),
+      disabled: lookupKey(actual) && !routeNames.some((n) => !off.has(n)),
       manage() {
         $("#subject").close();
         $("#manage").click();
@@ -2042,6 +2237,14 @@ async function details(item) {
 
 const health = Object.assign(Object.create(null), read("experience", {})),
   playerPrefs = read("player", { speed: 1, alpha: 0.85, seconds: 7 });
+const watch = createWatch({
+  choose: select,
+  switchTo: switchRoad,
+  prefs: playerPrefs,
+  persist: () => store("player", playerPrefs),
+  probe: () => $("#recheck").click(),
+  lookup: () => pick(current),
+});
 function experience(name, k) {
   const h = (health[name] ??= {});
   h[k] = (h[k] || 0) + 1;
@@ -2071,7 +2274,6 @@ function resetTools() {
   cursor = 0;
   tools.replaceChildren();
   $("#turn").replaceChildren();
-  work.classList.remove("cinema");
   delete work.dataset.paging;
 }
 function setting(box, label, key, min, max, step, object, save) {
@@ -2103,14 +2305,13 @@ function videoTools(video) {
     store("player", playerPrefs);
   };
   speed.onchange();
-  const lights = button("关灯", () => {
-    lights.textContent = work.classList.toggle("cinema") ? "开灯" : "关灯";
-  });
-  tools.append(
-    speed,
-    lights,
-    button("网页全屏", () => work.classList.toggle("wide")),
+  const lights = button(
+    work.classList.contains("cinema") ? "开灯" : "关灯",
+    () => {
+      lights.textContent = work.classList.toggle("cinema") ? "开灯" : "关灯";
+    },
   );
+  tools.append(speed, lights);
   if (document.pictureInPictureEnabled)
     tools.append(
       button("画中画", async (e) => {

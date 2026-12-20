@@ -1,6 +1,7 @@
 ---
 import "../library/style.css";
 import "../library/screening.css";
+import "../library/watch.css";
 import { eligible } from "../library/catalog.js";
 import { Icon } from "astro-icon/components";
 import { readFileSync } from "node:fs";
@@ -191,20 +192,6 @@ const initial = JSON.stringify({
       </div>
       <p id="choice-info"></p><div id="choice-list"></div>
     </dialog>
-    <dialog id="site-player" aria-label="来源站播放">
-      <div class="row">
-        <button data-close>‹ 返回</button>
-        <strong id="site-name"></strong>
-        <a id="site-open" target="_blank" rel="noopener noreferrer"
-          >原站打开 ↗</a
-        >
-      </div>
-      <div id="site-screen"></div>
-      <div class="row">
-        <span>来源站播放器</span>
-        <select id="site-episode" aria-label="来源站选集"></select>
-      </div>
-    </dialog>
     <dialog id="sources">
       <div class="row"><h2>管理源</h2><button data-close>关闭</button></div>
       <p>
@@ -240,15 +227,15 @@ const initial = JSON.stringify({
       </details>
       <p id="notice" role="status"></p>
     </dialog>
-    <dialog id="work">
+    <dialog id="work" aria-labelledby="title">
       <div class="bar">
-        <button data-close>‹ 返回</button><strong id="title"></strong><button
+        <button data-close>‹ 返回</button><strong id="title"></strong><span id="watch-status"></span><button
           id="save">收藏</button
         >
       </div>
       <section id="detail">
         <div id="credits"></div>
-        <div class="flow">
+        <div class="flow" id="work-actions">
           <button id="about">作品详情</button><button id="pick-route"
             >切换播放源</button
           ><select aria-label="追踪状态" id="track"></select><button id="extras"
@@ -273,11 +260,38 @@ const initial = JSON.stringify({
           <div id="player" hidden></div><article hidden></article>
         </div>
         <div class="flow" id="turn"></div><div id="message" role="status"></div>
-        <details id="discuss" hidden>
-          <summary>Bangumi 短评</summary>
-          <div id="replies"></div>
-        </details>
-        <div id="episodes"></div>
+        <aside id="watch-panel" aria-label="播放面板">
+          <div class="watch-tabs" aria-label="播放内容">
+            <button data-watch-tab="episodes" aria-controls="watch-episodes">选集</button>
+            <button data-watch-tab="roads" aria-controls="watch-roads">线路 <span id="road-count"></span></button>
+            <button data-watch-tab="comments" aria-controls="discuss">短评</button>
+          </div>
+          <section id="watch-episodes">
+            <div class="episode-heading">
+              <button id="current-road" title="查看播放线路"><Icon name="tabler:route" /><strong></strong><Icon name="tabler:chevron-down" /></button>
+              <span id="episode-total"></span>
+              <button id="order-episodes" title="倒序排列" aria-label="倒序排列" aria-pressed="false"><Icon name="tabler:sort-descending" /></button>
+              <button id="episode-mode" title="切换列表视图" aria-label="切换列表视图" aria-pressed="false"><Icon name="tabler:list" /></button>
+            </div>
+            <div id="episode-ranges"></div>
+            <div id="episodes"></div>
+          </section>
+          <section id="watch-roads" hidden>
+            <div class="watch-section-title">
+              <strong>本集线路</strong><button id="probe-roads"><Icon name="tabler:refresh" />测速</button>
+            </div>
+            <div id="road-list"></div>
+            <button id="watch-lookup">查看全部来源</button>
+          </section>
+          <details id="discuss" hidden>
+            <summary>Bangumi 短评</summary>
+            <div id="replies"></div>
+          </details>
+          <div class="watch-foot">
+            <button id="locate-episode"><Icon name="tabler:current-location" />定位当前集</button>
+            <button id="auto-next" aria-pressed="true">自动连播<span></span></button>
+          </div>
+        </aside>
       </section>
       <div class="bar bottom">
         <button id="prev">上一章</button><button id="settings"

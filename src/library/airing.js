@@ -75,6 +75,16 @@ export function calendarLookup(items) {
   };
 }
 
+// Stable across catalog reordering. Different dubs or titles can share a
+// Bangumi id, so a non-calendar lookup uses the actual title and year.
+export function catalogKey({ title, year, index }) {
+  if (!Number.isInteger(index) || !title || !/^\d{4}$/.test(year)) return null;
+  let key = 2166136261;
+  for (const c of title + "|" + year)
+    key = Math.imul(key ^ c.codePointAt(0), 16777619);
+  return "c" + (key >>> 0).toString(16);
+}
+
 // Keep working snapshot routes when a catalog times out or lags behind.
 export function combineRoutes(saved, live, enabled) {
   const routes = new Map(saved || []);

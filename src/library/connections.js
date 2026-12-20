@@ -43,17 +43,22 @@ export function checkEndpoint(address, { fresh = false, opaque = false } = {}) {
   return result;
 }
 
+const normalize = (label) =>
+  label.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+function number(label) {
+  const match = normalize(label).match(
+    /^(?:第|ep\.?|episode)?0*(\d+)(?:集|话|話|期)?$/,
+  );
+  return match ? Number(match[1]) : null;
+}
+export function episodeKey(title) {
+  const n = number(title);
+  return n === null ? "title:" + normalize(title) : "ep:" + n;
+}
 export function sameEpisode(parts, title) {
-  const normalize = (label) =>
-    label.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
-  const exact = parts.findIndex((p) => normalize(p.title) === normalize(title));
+  const normalized = normalize(title);
+  const exact = parts.findIndex((p) => normalize(p.title) === normalized);
   if (exact >= 0) return exact;
-  const number = (label) => {
-    const match = normalize(label).match(
-      /^(?:第|ep\.?|episode)?0*(\d+)(?:集|话|期)?$/,
-    );
-    return match ? Number(match[1]) : null;
-  };
   const episode = number(title);
   return episode === null
     ? -1

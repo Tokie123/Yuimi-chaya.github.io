@@ -158,6 +158,10 @@ export default defineConfig({
       include: {
         tabler: [
           "calendar-week",
+          "route",
+          "sort-descending",
+          "list",
+          "current-location",
           "history",
           "adjustments-horizontal",
           "user-circle",

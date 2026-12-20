@@ -1,6 +1,6 @@
 import { releaseKey, namesFor } from "../../src/library/airing.js";
 
-// Fixed catalog endpoints only. The browser can request a calendar ID, never a
+// Fixed catalog endpoints only. The browser can request a catalog key, never a
 // remote URL. Only return episode labels and public HLS links, no upstream HTML.
 export const providers = {
   非凡: [
@@ -167,6 +167,7 @@ export async function programResponse(id, programs) {
   const cached = await caches.default.match(key);
   if (cached) return cached;
   if (!Object.hasOwn(programs, id)) {
+    if (id.startsWith("c")) return Response.json({}, { status: 404 });
     try {
       programs = await currentWeek();
     } catch {
@@ -176,7 +177,7 @@ export async function programResponse(id, programs) {
   if (!Object.hasOwn(programs, id)) return Response.json({}, { status: 404 });
   const [title, date, eps, original] = programs[id];
   const rows = await searchPrograms([
-    Number(id),
+    id.startsWith("c") ? 0 : Number(id),
     title,
     { date, eps, original },
   ]);

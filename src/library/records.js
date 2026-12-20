@@ -7,9 +7,19 @@ export function mergeRecords(local, data) {
   )
     throw Error("无法识别同步文件");
   const output = { ...local };
-  for (const [key, r] of Object.entries(data.history)) {
+  for (const [key, entry] of Object.entries(data.history)) {
+    let r = entry;
     if (!/^(anime|book):/.test(key) || !r || typeof r !== "object")
       throw Error("记录格式错误");
+    // A series followed from its detail page may not have been played yet.
+    if (
+      key.startsWith("anime:") &&
+      typeof r.saved === "boolean" &&
+      ["index", "pos", "label", "at", "source"].every(
+        (k) => !Object.hasOwn(r, k),
+      )
+    )
+      r = { ...r, index: 0, pos: 0, label: "", at: 0, source: "" };
     const n = (x) => Number.isFinite(x) && x >= 0;
     const time = r.changed ?? r.at;
     if (
@@ -37,6 +47,19 @@ export function mergeRecords(local, data) {
     for (const f of ["intro", "outro"])
       if (n(r[f]) && r[f] <= 600) clean[f] = r[f];
     if (typeof r.status === "string") clean.status = r.status;
+    if (
+      key.startsWith("anime:") &&
+      r.episodeLog &&
+      typeof r.episodeLog === "object"
+    )
+      clean.episodeLog = Object.fromEntries(
+        Object.entries(r.episodeLog)
+          .filter(
+            ([k, v]) =>
+              /^(?:ep:\d+|title:.{1,150})$/.test(k) && (v === -1 || n(v)),
+          )
+          .slice(-150),
+      );
     if (Array.isArray(r.notes))
       clean.notes = r.notes.slice(0, 100).map((i) => {
         if (
