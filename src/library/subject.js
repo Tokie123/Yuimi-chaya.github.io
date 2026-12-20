@@ -291,14 +291,7 @@ function sitePlayer(name, id, item) {
     ),
   );
   const change = () => {
-    const href =
-      name === "DM84"
-        ? "https://dm84.top/p/" + id + "-1-" + select.value + ".html"
-        : "https://www.moonci.com/anime/" +
-          id +
-          "/play/1-" +
-          select.value +
-          ".html";
+    const href = "https://dm84.top/p/" + id + "-1-" + select.value + ".html";
     const frame = node("iframe");
     frame.title = name + " · " + item.title;
     frame.sandbox = "allow-scripts allow-same-origin allow-presentation";
@@ -345,8 +338,17 @@ export async function chooseSource(item, { names, prefer, start, routeFile }) {
     list.append(row);
     row.open = name === picked;
     if (match && sites[name] && /^\d+$/.test(match[0])) {
-      const play = btn(match[1], () => sitePlayer(name, match[0], item));
-      play.append(node("span", "▶ 来源站播放"));
+      // Moonci relies on a same-origin top-level player and cannot run embedded.
+      const play =
+        name === "DM84"
+          ? btn(match[1], () => sitePlayer(name, match[0], item))
+          : external(
+              match[1],
+              "https://www.moonci.com/anime/" + match[0] + "/play/1-1.html",
+            );
+      play.append(
+        node("span", name === "DM84" ? "▶ 来源站播放" : "月之祠播放 ↗"),
+      );
       const a = external(
         name === "aafun" ? "月之祠 · 完整目录 ↗" : "DM84 · 完整目录 ↗",
         sites[name](match[0]),
