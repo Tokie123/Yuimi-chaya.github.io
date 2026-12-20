@@ -1,3 +1,4 @@
+import { indexPrograms, recentListings } from "./airing.mjs";
 // Refresh public listings in the Pages artifact. Never delete an existing chapter.
 import fs from "node:fs";
 import { calendarRows } from "../src/library/catalog.js";
@@ -26,59 +27,15 @@ try {
   console.warn("Using local calendar");
 }
 const shows = read("shows"),
-  books = read("web"),
-  today = new Set(days.flat().map(([id]) => id));
-let total = 0;
+  books = read("web");
+let total = indexPrograms({
+  shows,
+  days,
+  read,
+  write,
+  entries: await recentListings(fetchText),
+});
 const tasks = [];
-for (const s of shows.filter((s) => today.has(s.id))) {
-  const host = { 非凡: "api.ffzyapi.com", 电影天堂: "caiji.dyttzyapi.com" }[
-    s.sources[0]
-  ];
-  if (!host) continue;
-  tasks.push(async () => {
-    const data = JSON.parse(
-      await fetchText(
-        "https://" +
-          host +
-          "/api.php/provide/vod/?ac=detail&wd=" +
-          encodeURIComponent(s.title),
-      ),
-    );
-    const entry = data.list.find(
-      (v) =>
-        v.vod_name === s.title &&
-        v.vod_year === s.year &&
-        /动漫|动画/.test(v.type_name),
-    );
-    if (!entry) return;
-    const n = "routes-" + (s.index % 96),
-      all = read(n),
-      route = all[s.index][0],
-      old = route[1];
-    for (const group of entry.vod_play_url.split("$$$")) {
-      const parts = group.split("#").map((p) => p.split("$"));
-      if (
-        parts.length <= old.length ||
-        !old.every(([t, u], j) => parts[j][0] === t && parts[j][1] === u)
-      )
-        continue;
-      if (
-        !parts.every(
-          ([t, u]) =>
-            t &&
-            /^https:\/\/[\w.-]+\/[\w./-]+\.m3u8$/.test(u) &&
-            new URL(u).host === new URL(old[0][1]).host,
-        )
-      )
-        continue;
-      route[1] = parts;
-      s.size = parts.length;
-      write(n, all);
-      total++;
-      break;
-    }
-  });
-}
 for (const b of books.filter(
   (b) =>
     b.name === "番茄小说" && b.page.startsWith("https://fanqienovel.com/page/"),

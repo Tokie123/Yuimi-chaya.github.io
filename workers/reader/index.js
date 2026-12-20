@@ -1,5 +1,7 @@
-// Deploy as a small, read-only Worker. The build injects a fixed chapter manifest.
+import { programResponse } from "./programs.js";
+// The build injects fixed chapter and calendar manifests.
 const books = /*MANIFEST*/ {};
+const programs = /*PROGRAMS*/ {};
 const profiles = {
   "www.linovelib.com": ["#TextContent p", "#TextContent img"],
   "book.sfacg.com": ["#ChapterBody", "#ChapterBody img"],
@@ -206,6 +208,10 @@ export default {
       !["lyrain.cn", "localhost"].includes(u.hostname)
     )
       return response({}, 404);
+    const airing = u.pathname.match(
+      /^\/library\/api\/read\/airing\/(\d{1,9})$/,
+    );
+    if (airing) return programResponse(airing[1], programs);
     const match = u.pathname.match(
       /^\/library\/api\/read\/(\d+)\/(index|\d{1,5})$/,
     );

@@ -318,6 +318,61 @@ h1#library-title {
   margin-left: 1px;
   letter-spacing: 0;
 }
+#availability,
+#choice-list .lookup-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+#availability button,
+#choice-list .lookup-status button {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  width: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--rose);
+  font-size: 13px;
+}
+#choice-list .lookup-status span {
+  white-space: normal;
+  margin: 0;
+}
+#availability [aria-pressed="true"] {
+  color: white;
+  background: var(--rose);
+}
+#availability span {
+  margin-right: auto;
+}
+@media (max-width: 480px) {
+  #availability {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #availability span {
+    font-size: 12px;
+    flex: 1 1 110px;
+  }
+  #availability button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+#daily [data-match="stream"] em {
+  color: #85305a;
+  font-weight: 600;
+}
+#daily [data-match="official"] em {
+  color: #694694;
+}
 #daily {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -474,6 +529,12 @@ h1#library-title {
   object-fit: cover;
   box-shadow: 0 9px 24px #4923342b;
   border-radius: 14px;
+  background: #f4e5ed;
+}
+.subject-hero > img.landscape {
+  aspect-ratio: 16/9;
+  height: auto;
+  object-fit: contain;
 }
 .subject-meta {
   min-width: 0;

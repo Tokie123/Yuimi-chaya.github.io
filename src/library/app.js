@@ -1,5 +1,6 @@
 import { normalize as key, calendarRows, chinaDay, orderDay } from "./catalog";
 import { showSubject, chooseSource } from "./subject";
+import { calendarLookup, namesFor, combineRoutes, releaseKey } from "./airing";
 import {
   url,
   resource,
@@ -57,7 +58,14 @@ const historyMap = read("history", {}),
     measure: 700,
     font: "serif",
   });
-const counts = JSON.parse($("#initial").textContent).counts;
+const initial = JSON.parse($("#initial").textContent);
+const { counts, edition } = initial;
+const broadcasts = new Map(initial.days.flat().map((row) => [row[0], row]));
+function trackWeek(days) {
+  for (const row of days.flat()) broadcasts.set(row[0], row);
+}
+const foundRoutes = new Map();
+let lookupAiring = calendarLookup([]);
 const builtin = Object.keys(counts);
 const siteNames = ["DM84", "aafun"];
 const routeNames = builtin.filter((n) =>
@@ -295,10 +303,14 @@ function search() {
         : tab === "recent"
           ? record(i).at
           : i.kind === tab &&
-            (i.custom.size || i.sources.some((n) => builtin.includes(n)))) &&
+            (i.custom.size ||
+              sourcesFor(i).some((n) => builtin.includes(n)) ||
+              i.official)) &&
       (!genre || i.tags.includes(genre)) &&
-      (!term || i.key.includes(term)) &&
-      enabled(i).length,
+      (!term ||
+        i.key.includes(term) ||
+        (i.release && i.release.includes(releaseKey(term)))) &&
+      (enabled(i).length || (i.official && !filterSource.value)),
   );
   if (tab === "shelf" && shelfFilter)
     results = results.filter((i) => record(i).status === shelfFilter);
@@ -375,10 +387,12 @@ function paint(start) {
           ? [i.author, i.web ? i.name : ""].filter(Boolean).join(" · ")
           : [
               i.year,
-              i.size + " 集",
+              i.official ? "官方视频" : i.size ? i.size + " 集" : "原站选集",
               i.count
                 ? i.count.toLocaleString() + " 人评分"
-                : enabled(i).length + " 个源",
+                : i.official
+                  ? "YouTube"
+                  : enabled(i).length + " 个源",
             ].join(" · ");
     card.append(
       cover,
@@ -461,12 +475,12 @@ async function readCatalog() {
     while (queue.length) {
       const i = queue.shift();
       try {
-        const path = "/library/catalog-" + i + ".bin?v=7";
+        const path = "/library/catalog-" + i + ".bin?v=" + edition;
         const cache = await window.caches
-          ?.open("lyrain-catalog-v7")
+          ?.open("lyrain-catalog-v8")
           .catch(() => null);
         const response = await resource(path, AbortSignal.timeout(4200)).catch(
-          async () => cache?.match(path),
+          async () => cache?.match(path.split("?")[0]),
         );
         if (!response?.ok) continue;
         const stored = response.clone();
@@ -482,7 +496,7 @@ async function readCatalog() {
           )
         ) {
           shards.set(i, list);
-          if (cache) void cache.put(path, stored).catch(() => {});
+          if (cache) void cache.put(path.split("?")[0], stored).catch(() => {});
         }
       } catch {}
     }
@@ -491,7 +505,10 @@ async function readCatalog() {
     await Promise.all([worker(), worker(), worker()]);
   if (shards.size < 6) {
     try {
-      const list = await json("/library/shows.json", AbortSignal.timeout(5500));
+      const list = await json(
+        "/library/shows.json?v=" + edition,
+        AbortSignal.timeout(5500),
+      );
       if (Array.isArray(list) && list.length) return list;
     } catch {}
     errors.push("番剧完整目录");
@@ -529,7 +546,6 @@ async function init(which = tab) {
   );
 }
 async function loadCatalog(kind) {
-  const initial = JSON.parse($("#initial").textContent);
   const anime = kind === "anime";
   const seed = anime
     ? initial.shows.map((i) => ({ ...i, kind: "anime" }))
@@ -540,16 +556,19 @@ async function loadCatalog(kind) {
     await merge(false);
   }
   if (kind === "anime") {
-    const last = read("broadcast-v2", null);
+    const last = read("broadcast-v3", null);
     const dayKey = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
-    schedule = last?.date === dayKey ? last.days : initial.days;
-    if (last?.date !== dayKey && navigator.onLine) {
+    const fresh = last?.date === dayKey && last.edition === edition;
+    schedule = fresh ? last.days : initial.days;
+    trackWeek(schedule);
+    if (!fresh && navigator.onLine) {
       json("https://api.bgm.tv/calendar", AbortSignal.timeout(6500))
         .then((data) => {
           const days = calendarRows(data, initial.days);
           if (days === initial.days) return;
           schedule = days;
-          store("broadcast-v2", { date: dayKey, days });
+          trackWeek(days);
+          store("broadcast-v3", { date: dayKey, days, edition });
           if (tab === "calendar") renderCalendar(key($("#q").value));
         })
         .catch(() => {});
@@ -559,7 +578,13 @@ async function loadCatalog(kind) {
   if (anime) {
     for (const s of await readCatalog()) {
       const sources = s.sources.filter((n) => routeNames.includes(n));
-      if (sources.length) rows.push({ ...s, sources, kind: "anime" });
+      if (
+        sources.length ||
+        Object.keys(s.sites || {}).some(
+          (n) => siteNames.includes(n) && counts[n],
+        )
+      )
+        rows.push({ ...s, sources, kind: "anime" });
     }
   } else {
     const [books, ao, web, extra] = await Promise.all(
@@ -649,6 +674,23 @@ async function merge(reload = true) {
       x.custom.set(src.name, i.parts);
     }
   catalog = [...map.values()];
+  lookupAiring = calendarLookup(catalog);
+  for (const [id, title, data] of broadcasts.values()) {
+    let i = lookupAiring(id, title, data);
+    if (!i && (data.official || foundRoutes.has(id))) {
+      i = programItem(id, title, data);
+      catalog.push(i);
+    }
+    if (!i) continue;
+    if (foundRoutes.has(id)) attachRoutes(i, foundRoutes.get(id));
+    const names = namesFor(id, title, data).concat(
+      i.title,
+      Object.values(i.sites || {}).map((row) => row[1]),
+    );
+    i.release = names.map(releaseKey).join("|");
+    i.alias = [i.alias, ...names].join(" ");
+  }
+  lookupAiring = calendarLookup(catalog);
   for (let i of catalog) {
     i.recordKey = identity(i);
     i.tags =
@@ -972,9 +1014,14 @@ function failure(err) {
     );
 }
 async function routeFile(item) {
+  if (item.episodeRoutes) return item.episodeRoutes;
+  if (item.index == null || !item.sources.some((n) => routeNames.includes(n)))
+    return [];
   const path = "/library/routes-" + (item.index % 96) + ".json";
   try {
-    return (await json(path + "?v=7", AbortSignal.timeout(4500)))[item.index];
+    return (await json(path + "?v=" + edition, AbortSignal.timeout(4500)))[
+      item.index
+    ];
   } catch {
     return (await json(path, AbortSignal.timeout(7000)))[item.index];
   }
@@ -1633,6 +1680,16 @@ const linePrefs = read("calendar-options", {
   done: false,
 });
 $("#tune").onclick = () => $("#timeline").showModal();
+for (const [selector, mode] of [
+  ["#playable", "any"],
+  ["#direct-only", "direct"],
+]) {
+  $(selector).onclick = () => {
+    linePrefs.sourceMode = linePrefs.sourceMode === mode ? "" : mode;
+    store("calendar-options", linePrefs);
+    renderCalendar(key($("#q").value));
+  };
+}
 for (const el of document.querySelectorAll("#timeline input")) {
   el.checked =
     el.type === "radio" ? el.value === linePrefs.order : !!linePrefs[el.name];
@@ -1642,6 +1699,41 @@ for (const el of document.querySelectorAll("#timeline input")) {
     renderCalendar(key($("#q").value));
   };
 }
+function programItem(id, title, data) {
+  return {
+    ...data,
+    kind: "anime",
+    recordKey: "anime:bgm:" + id,
+    id,
+    title,
+    year: data.date?.slice(0, 4),
+    sources: [],
+    tags: [],
+    custom: new Map(),
+  };
+}
+function attachRoutes(item, rows) {
+  item.episodeRoutes = rows;
+  item.sources = [...new Set([...rows.map(([n]) => n), ...item.sources])];
+  item.size = Math.max(item.size || 0, rows[0]?.[1]?.length || 0);
+}
+async function refreshProgram(item) {
+  const [results, saved] = await Promise.all([
+    json("/library/api/read/airing/" + item.id, AbortSignal.timeout(8500)),
+    routeFile(item).catch(() => null),
+  ]);
+  if (!Array.isArray(results)) throw Error("查询失败");
+  const names = routeNames.filter((n) => !off.has(n));
+  const checked = results.filter(([n]) => names.includes(n));
+  const routes = combineRoutes(saved, checked, names);
+  if (routes.length) {
+    attachRoutes(item, routes);
+    foundRoutes.set(item.id, routes);
+    if (!catalog.includes(item)) await merge(false);
+    else if (tab === "calendar") renderCalendar(key($("#q").value));
+  }
+  return checked;
+}
 function renderCalendar(term) {
   const week = $("#week"),
     daily = $("#daily"),
@@ -1649,10 +1741,7 @@ function renderCalendar(term) {
   week.replaceChildren();
   daily.replaceChildren();
   if (!schedule.length) return;
-  const anime = catalog.filter((i) => i.kind === "anime" && enabled(i).length);
-  const byID = new Map(anime.filter((i) => i.id).map((i) => [i.id, i]));
-  const byName = new Map(anime.map((i) => [key(i.title), i]));
-  const find = (id, title) => byID.get(id) || byName.get(key(title));
+  const find = lookupAiring;
   for (let i = 0; i < 7; i++) {
     const label = "一二三四五六日"[i];
     const b = make("button", "周" + label);
@@ -1667,13 +1756,63 @@ function renderCalendar(term) {
     week.append(b);
   }
   const days = term
-    ? schedule.flat().filter(([, name]) => key(name).includes(term))
+    ? schedule.flat().filter(([id, name, data]) => {
+        const item = find(id, name, data);
+        return (
+          namesFor(id, name, data).some((t) =>
+            releaseKey(t).includes(releaseKey(term)),
+          ) || item?.release?.includes(releaseKey(term))
+        );
+      })
     : schedule[day];
-  const rows = orderDay(days, linePrefs, (id, title) =>
-    record(
-      find(id, title) || { kind: "anime", title, recordKey: "anime:bgm:" + id },
-    ),
+  const all = orderDay(days, linePrefs, (id, title, data) =>
+    record(find(id, title, data) || programItem(id, title, data)),
+  ).map((row) => {
+    const item = find(row.id, row.title, row.data);
+    const available = item ? sourcesFor(item).filter((n) => !off.has(n)) : [];
+    const direct = available.filter((n) => !siteNames.includes(n));
+    const label = direct.length
+      ? direct.length + " 条线路 · " + item.size + " 集"
+      : available.length
+        ? available.join(" / ") + " · 原站"
+        : row.data.official
+          ? "官方视频 · YouTube"
+          : item && sourcesFor(item).length
+            ? "播放源已关闭"
+            : "可查源";
+    return {
+      ...row,
+      item,
+      label,
+      rank: direct.length
+        ? 3
+        : available.length
+          ? 2
+          : row.data.official
+            ? 1
+            : 0,
+    };
+  });
+  const rows =
+    linePrefs.sourceMode === "direct"
+      ? all.filter((r) => r.rank === 3)
+      : linePrefs.sourceMode === "any"
+        ? all.filter((r) => r.rank > 0)
+        : all;
+  $("#playable").setAttribute(
+    "aria-pressed",
+    String(linePrefs.sourceMode === "any"),
   );
+  $("#direct-only").setAttribute(
+    "aria-pressed",
+    String(linePrefs.sourceMode === "direct"),
+  );
+  $("#availability span").textContent =
+    "站内线路 " +
+    all.filter((r) => r.rank === 3).length +
+    " 部 · 其他入口 " +
+    all.filter((r) => r.rank === 1 || r.rank === 2).length +
+    " 部";
   const date = new Date(Date.now() + 28800000);
   $("#library-title").textContent =
     date.getUTCFullYear() +
@@ -1684,24 +1823,13 @@ function renderCalendar(term) {
     (term ? "本周匹配 " : "放送日历 · ") + rows.length + " 部";
   if (!rows.length)
     daily.append(make("p", "没有匹配的番剧，试试其他日期或筛选条件。"));
-  for (const { id, title, data } of rows) {
-    const item = find(id, title),
-      cover = data.cover || item?.cover;
+  for (const { id, title, data, item, label, rank } of rows) {
+    const cover = data.cover || item?.cover;
     const b = button("", () =>
-      details(
-        item || {
-          kind: "anime",
-          recordKey: "anime:bgm:" + id,
-          id,
-          title,
-          cover,
-          year: data.date?.slice(0, 4),
-          sources: [],
-          tags: [],
-          ...data,
-        },
-      ),
+      details(find(id, title, data) || programItem(id, title, data)),
     );
+    b.dataset.match = ["missing", "official", "site", "stream"][rank];
+    b.dataset.id = id;
     const pic = make("div");
     pic.className = "cal-art";
     const img = make("img");
@@ -1731,10 +1859,7 @@ function renderCalendar(term) {
     meta.append(make("b", score ? "★ " + score.toFixed(1) : "暂无评分"));
     if (data.rank) meta.append(make("span", "#" + data.rank));
     if (num) meta.append(make("span", num.toLocaleString() + " 人评"));
-    info.append(
-      make("em", item ? "已收录 " + item.size + " 集" : "番剧资料"),
-      meta,
-    );
+    info.append(make("em", label), meta);
     b.append(pic, info);
     daily.append(b);
   }
@@ -1776,6 +1901,10 @@ function pick(item) {
     ].filter((n) => !off.has(n)),
     prefer: filterSource.value || record(item).source,
     routeFile,
+    refresh:
+      broadcasts.has(item.id) && routeNames.some((n) => !off.has(n))
+        ? refreshProgram
+        : null,
     start(name) {
       $("#subject").close();
       if (current === item) {
@@ -1815,7 +1944,15 @@ async function details(item) {
         ),
       canPlay:
         actual.sources.some((n) => !off.has(n)) ||
-        Object.keys(actual.sites || {}).some((n) => !off.has(n)),
+        Object.keys(actual.sites || {}).some((n) => counts[n] && !off.has(n)),
+      canSearch:
+        broadcasts.has(actual.id) && routeNames.some((n) => !off.has(n)),
+      disabled:
+        broadcasts.has(actual.id) && !routeNames.some((n) => !off.has(n)),
+      manage() {
+        $("#subject").close();
+        $("#manage").click();
+      },
       visit(id) {
         const i = catalog.find((i) => i.kind === "anime" && i.id === id);
         if (!i) return false;
@@ -2699,5 +2836,9 @@ async function cacheReading(btn) {
     btn.disabled = false;
     btn.textContent = "缓存失败 · 重试";
   }
+}
+if (params.get("q")) {
+  $("#q").value = params.get("q").slice(0, 160);
+  linePrefs.sourceMode = "";
 }
 init();

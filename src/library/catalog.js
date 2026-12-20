@@ -46,9 +46,10 @@ export function calendarRows(rows, snapshot) {
           .replace("lain.bgm.tv/pic/", "lain.bgm.tv/r/200/pic/");
         return [
           i.id,
-          i.name_cn || i.name,
+          (i.name_cn || i.name).replace(/&amp;/gi, "&"),
           {
             ...old,
+            original: i.name?.replace(/&amp;/gi, "&") || old.original,
             cover:
               old.cover || (/^https:\/\/lain\.bgm\.tv\//.test(src) ? src : ""),
             date: i.air_date || old.date,
@@ -66,7 +67,7 @@ export const chinaDay = (now = Date.now()) =>
   (new Date(now + 28800000).getUTCDay() + 6) % 7;
 export function orderDay(day, prefs, lookup) {
   return day
-    .map(([id, title, data]) => ({ id, title, data, item: lookup(id, title) }))
+    .map(([id, title, data]) => ({ id, title, data, item: lookup(id, title, data) }))
     .filter(
       ({ item }) =>
         !(prefs.dropped && item?.status === "弃番") &&

@@ -16,6 +16,7 @@ const counts = eligible(
 const days = listing("schedule");
 const airing = new Set(days.flat().map(([id]: [number]) => id));
 const initial = JSON.stringify({
+  edition: Date.now().toString(36),
   counts,
   shows: shows.filter(
     (s: { id: number }, i: number) =>
@@ -108,7 +109,13 @@ const initial = JSON.stringify({
         </div>
       </section>
       <section id="calendar" hidden aria-label="放送日历">
-        <div id="week"></div><div id="daily"></div>
+        <div id="week"></div>
+        <div id="availability">
+          <span aria-live="polite"></span>
+          <button id="direct-only" aria-pressed="false">只看站内</button>
+          <button id="playable" aria-pressed="false"><Icon name="tabler:player-play" />只看有源</button>
+        </div>
+        <div id="daily"></div>
         <button id="tune" aria-label="时间线选项"
           ><Icon name="tabler:adjustments-horizontal" /></button
         >

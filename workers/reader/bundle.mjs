@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const manifest = {};
 for (const book of JSON.parse(read("../../public/library/web.json"))) {
@@ -41,8 +43,28 @@ for (const { serial, page } of JSON.parse(
     throw Error("Invalid or duplicate directory");
   manifest[serial] = page;
 }
-export const script = read("index.js").replace(/\/\*MANIFEST\*\/\s*\{\}/, () =>
-  JSON.stringify(manifest),
+const programs = Object.fromEntries(
+  JSON.parse(read("../../public/library/schedule.json"))
+    .flat()
+    .map(([id, title, { date, eps, original }]) => [
+      id,
+      [title, date, eps, original],
+    ]),
 );
+const source = read("index.js")
+  .replace(/\/\*MANIFEST\*\/\s*\{\}/, () => JSON.stringify(manifest))
+  .replace(/\/\*PROGRAMS\*\/\s*\{\}/, () => JSON.stringify(programs));
+export const script = buildSync({
+  stdin: {
+    contents: source,
+    resolveDir: fileURLToPath(new URL(".", import.meta.url)),
+  },
+  platform: "browser",
+  bundle: true,
+  write: false,
+  format: "esm",
+  target: "es2022",
+  minify: true,
+}).outputFiles[0].text;
 if (!script.includes("https://www.linovelib.com/novel/"))
   throw Error("Missing chapter manifest");
