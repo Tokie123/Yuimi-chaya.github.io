@@ -44,6 +44,24 @@ for (const { serial, page } of JSON.parse(
     throw Error("Invalid or duplicate directory");
   manifest[serial] = page;
 }
+for (const { pg, serial, narou, size } of JSON.parse(
+  read("../../public/library/editions.json"),
+)) {
+  if (pg && /^\d+$/.test(pg)) {
+    manifest["pg" + pg] = true;
+    continue;
+  }
+  if (
+    !/^915\d+$/.test(serial) ||
+    manifest[serial] ||
+    !/^n\d{4}[a-z]+$/.test(narou) ||
+    !Number.isInteger(size) ||
+    size < 1 ||
+    size > 50000
+  )
+    throw Error("Invalid edition");
+  manifest[serial] = { narou, size };
+}
 const programs = Object.fromEntries(
   JSON.parse(read("../../public/library/schedule.json"))
     .flat()

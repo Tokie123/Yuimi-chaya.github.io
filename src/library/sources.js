@@ -25,9 +25,30 @@ export function splitText(str) {
   const txt = str.replaceAll("\r", "").trim();
   const m = [
     ...txt.matchAll(
-      /^[ \t　]*(?:第[〇零一二三四五六七八九十百千两○Ｏ0-9]+[章回节卷话]|楔子|序章|后记|尾声|Chapter +\d+)(?:[ \t:：、.　][^\n]{0,70}|$)/gim,
+      /^[ \t　]*(?:第[〇零一二三四五六七八九十百千两○Ｏ0-9]+[章回节卷话]|楔子|序章|后记|尾声|Chapter +(?:\d+|[IVXLCDM]+))(?:[ \t:：、.　][^\n]{0,70}|$)/gim,
     ),
   ].filter((v) => !v[0].includes("\n"));
+  // Printed tables of contents often repeat the chapter numbers without any body text.
+  const first = m[0]?.[0].trim().match(/^chapter +(\d+|[IVXLCDM]+)\b/i)?.[1];
+  if (first && txt.includes("PROJECT GUTENBERG")) {
+    const repeat = m.findIndex(
+      (v, i) =>
+        i > 0 &&
+        v[0]
+          .trim()
+          .match(/^chapter +(\d+|[IVXLCDM]+)\b/i)?.[1]
+          ?.toUpperCase() === first.toUpperCase(),
+    );
+    if (
+      repeat > 0 &&
+      txt
+        .slice(m[0].index, m[repeat].index)
+        .split("\n")
+        .filter((s) => s.trim()).length <=
+        repeat * 2
+    )
+      m.splice(0, repeat);
+  }
   if (!m.length) return [{ title: "正文", blocks: [txt] }];
   const parts = m.map((v, i) => ({
     title: v[0].trim(),

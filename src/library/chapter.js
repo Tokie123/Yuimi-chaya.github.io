@@ -28,6 +28,8 @@ export function savedChapter(source, base) {
       const src =
         n.getAttribute("data-src") ||
         n.getAttribute("data-original") ||
+        n.getAttribute("data-url") ||
+        n.getAttribute("data-lazy-src") ||
         n.getAttribute("src");
       if (!src) return;
       try {

@@ -4,7 +4,7 @@ import { programResponse } from "./programs.js";
 const books = /*MANIFEST*/ {};
 const programs = /*PROGRAMS*/ {};
 const profiles = {
-  "www.linovelib.com": ["#TextContent p", "#TextContent img"],
+  "www.linovelib.com": ["#TextContent p", "#TextContent img, img.imagecontent"],
   "book.sfacg.com": ["#ChapterBody", "#ChapterBody img"],
   "ncode.syosetu.com": [
     ".p-novel__body .js-novel-text p",
@@ -55,8 +55,9 @@ async function extract(url) {
     !r.headers.get("content-type")?.includes("text/html") ||
     Number(r.headers.get("content-length")) > 2000000
   )
-    throw Error("unavailable");
+    throw Error(r.status === 403 ? "refused" : "upstream");
   const blocks = [];
+  let missing = 0;
   let text = "",
     next,
     skip = 0;
@@ -80,10 +81,20 @@ async function extract(url) {
       element(el) {
         const src =
           el.getAttribute("data-src") ||
+          el.getAttribute("data-lazy-src") ||
+          el.getAttribute("data-url") ||
           el.getAttribute("data-original") ||
           el.getAttribute("src");
-        if (!src) return;
-        const pic = new URL(decode(src), u);
+        if (!src) {
+          missing++;
+          return;
+        }
+        let pic;
+        try {
+          pic = new URL(decode(src), u);
+        } catch {
+          return;
+        }
         if (
           !/^(?:www\.linovelib\.com|(?:img\d*|i)\.readpai\.com|rs\.sfacg\.com|[a-z0-9.-]+\.mitemin\.net|[a-z0-9.-]+\.17k\.com|[a-z0-9.-]+\.zongheng\.com|www\.gushiwen\.cn)$/i.test(
             pic.hostname,
@@ -93,8 +104,10 @@ async function extract(url) {
           pic.password ||
           pic.port ||
           !/\.(?:png|jpe?g|webp|avif)$/i.test(pic.pathname)
-        )
+        ) {
+          missing++;
           return;
+        }
         pic.protocol = "https:";
         flush();
         blocks.push({
@@ -139,8 +152,8 @@ async function extract(url) {
         ),
     )
   )
-    throw Error("unavailable");
-  return { blocks, next };
+    throw Error(blocks.length ? "restricted" : "empty");
+  return { blocks, next, missing };
 }
 // Book IDs come from the deployment manifest. No client-supplied URLs.
 export function directoryRows(page, html) {
@@ -200,6 +213,66 @@ async function directory(page) {
     .catch(() => {});
   return rows;
 }
+export function chapterURL(entry, index) {
+  if (entry?.narou)
+    return Number.isInteger(index) && index >= 0 && index < entry.size
+      ? "https://ncode.syosetu.com/" + entry.narou + "/" + (index + 1) + "/"
+      : undefined;
+  return entry?.[index];
+}
+export async function readPages(href, load = extract) {
+  const blocks = [];
+  let missing = 0;
+  const start = Date.now();
+  let next = href;
+  for (let i = 0; next && i < 18; i++) {
+    let data;
+    try {
+      if (i && Date.now() - start > 8500) break;
+      data = await load(next);
+    } catch (error) {
+      if (!blocks.length) throw error;
+      return {
+        href,
+        blocks,
+        partial: true,
+        next,
+        reason: ["refused", "restricted", "empty"].includes(error.message)
+          ? error.message
+          : "temporary",
+        missing,
+      };
+    }
+    blocks.push(...data.blocks);
+    missing += data.missing || 0;
+    next = data.next;
+  }
+  return { href, blocks, partial: !!next, next, missing };
+}
+async function gutenberg(id, ctx) {
+  const key = "https://lyrain.cn/library/api/read/pg/" + id;
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+  const r = await fetch(
+    "https://www.gutenberg.org/cache/epub/" + id + "/pg" + id + ".txt",
+    { redirect: "manual", signal: AbortSignal.timeout(12000) },
+  );
+  if (
+    !r.ok ||
+    !r.headers.get("content-type")?.includes("text/plain") ||
+    Number(r.headers.get("content-length")) > 9000000
+  )
+    return response({}, 502);
+  const res = new Response(r.body, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public,max-age=86400",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+  ctx.waitUntil(caches.default.put(key, res.clone()).catch(() => {}));
+  return res;
+}
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
@@ -215,6 +288,9 @@ export default {
       /^\/library\/api\/read\/airing\/(\d{1,9}|c[0-9a-f]{1,8})$/,
     );
     if (airing) return programResponse(airing[1], programs);
+    const pg = u.pathname.match(/^\/library\/api\/read\/pg\/(\d{1,7})$/);
+    if (pg && books["pg" + pg[1]])
+      return gutenberg(pg[1], ctx).catch(() => response({}, 502));
     const match = u.pathname.match(
       /^\/library\/api\/read\/(\d+)\/(index|\d{1,5})$/,
     );
@@ -226,20 +302,22 @@ export default {
         const rows = await directory(entry);
         if (match[2] === "index") return response(rows);
         href = rows[match[2]]?.[1];
-      } else href = entry[match[2]];
+      } else href = chapterURL(entry, Number(match[2]));
       if (!href) return response({}, 404);
-      const blocks = [];
-      let next = href;
-      for (let i = 0; next && i < 6; i++) {
-        const data = await extract(next);
-        blocks.push(...data.blocks);
-        next = data.next;
-      }
-      if (next) throw Error("incomplete");
-      return response({ href, blocks });
-    } catch {
+      const data = await readPages(href);
+      return response(data);
+    } catch (error) {
+      const reason = [
+        "restricted",
+        "refused",
+        "empty",
+        "directory",
+        "upstream",
+      ].includes(error.message)
+        ? error.message
+        : "temporary";
       return response(
-        { error: "本章暂时无法读取，请在原站确认是否公开。" },
+        { reason, error: "本章暂时无法读取，请在原站确认是否公开。" },
         502,
       );
     }

@@ -12,7 +12,7 @@ const shows = listing("shows"),
   web = listing("web");
 const counts = eligible(
   shows,
-  web.concat(listing("extra-books")),
+  web.concat(listing("extra-books"), listing("editions")),
   listing("aozora"),
 );
 const days = listing("schedule");

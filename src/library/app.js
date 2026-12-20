@@ -129,6 +129,10 @@ const topic = {
     "网络小说",
     "中文经典",
     "日文原著",
+    "含插画（日文）",
+    "日文网络小说",
+    "英文经典",
+    "插图经典",
     "在线提取",
     "异世界",
     "校园恋爱",
@@ -480,16 +484,25 @@ document
   .querySelectorAll("[data-close]")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 let core = [];
+import { fetchChapter } from "./fetch-chapter.js";
+const illustrated = /插图|彩页|彩插|插画|人设|读者画的图/;
 function bookRow(item) {
   const native = ["web-104.json", "web-105.json", "web-107.json"].includes(
     item.web,
   );
-  const supported = !["番茄小说", "刺猬猫"].includes(item.name);
+  const supported = !["番茄小说", "刺猬猫", "小説家になろう"].includes(
+    item.name,
+  );
   return {
     ...item,
     web: item.web || "web-" + item.serial + ".json",
     native,
     supported,
+    external: !supported,
+    tags:
+      item.web === "web-1.json"
+        ? [...(item.tags || []), "插画轻小说"]
+        : item.tags,
     kind: "book",
     sources: [item.name],
   };
@@ -639,8 +652,8 @@ async function loadCatalog(kind) {
         rows.push({ ...s, sources, kind: "anime" });
     }
   } else {
-    const [books, ao, web, extra] = await Promise.all(
-      ["books", "aozora", "web", "extra-books"].map((k) =>
+    const [books, ao, web, extra, editions] = await Promise.all(
+      ["books", "aozora", "web", "extra-books", "editions"].map((k) =>
         json("/library/" + k + ".json?v=7", AbortSignal.timeout(12000)).catch(
           () => {
             if (!errors.includes(k)) errors.push(k);
@@ -653,6 +666,17 @@ async function loadCatalog(kind) {
       const b = bookRow(item);
       if (Object.hasOwn(counts, b.name) || historyMap[identity(b)])
         rows.push(b);
+    }
+    for (const b of editions || []) {
+      if (!counts[b.name]) continue;
+      if (b.narou) rows.push(bookRow(b));
+      else if (b.pg)
+        rows.push({
+          ...b,
+          kind: "book",
+          sources: [b.name],
+          parts: books?.items?.find((i) => i.page === b.page)?.parts,
+        });
     }
     // Preserve retired editions for owners of saved books, never suggest them as sources.
     const local = [
@@ -671,7 +695,10 @@ async function loadCatalog(kind) {
       },
     ];
     for (const b of local)
-      if (historyMap[identity(b)])
+      if (
+        historyMap[identity(b)] &&
+        !rows.some((i) => identity(i) === identity(b))
+      )
         rows.push({
           ...b,
           sources:
@@ -899,6 +926,11 @@ function bookEndpoint(book, name) {
       book.title +
       ".txt"
     );
+  if (book.pg)
+    return (
+      book.volume || book.parts?.[0]?.url || "/library/api/read/pg/" + book.pg
+    );
+  if (book.narou) return book.page;
   if (book.native) return "/library/" + book.web.replace("web-", "text-");
   if (book.web && book.supported) return directoryPath(book);
   if (book.custom.has(name)) return book.custom.get(name)[0]?.url;
@@ -1165,7 +1197,20 @@ async function loadSource(n, pos = 0, switching = false, manual = false) {
         : item.custom.get(activeSource) || item.parts;
     const web = item.web && item.name === activeSource;
     $("#settings").hidden = item.kind !== "book" || !!web;
-    if (web && item.native) {
+    if (item.pg && activeSource === item.name) {
+      if (item.volume) items = await json(item.volume);
+      else if (!items) {
+        const response = await resource(bookEndpoint(item, activeSource));
+        const text = await response.text();
+        if (!text.includes("PROJECT GUTENBERG")) throw Error();
+        items = splitText(text);
+      }
+    } else if (web && item.narou) {
+      items = Array.from({ length: item.size }, (_, i) => ({
+        title: "第 " + (i + 1) + " 话",
+        href: item.page + (i + 1) + "/",
+      }));
+    } else if (web && item.native) {
       items = await json("/library/" + item.web.replace("web-", "text-"));
     } else if (web) {
       items = (await json(directoryPath(item))).map(([title, href]) => ({
@@ -1405,79 +1450,84 @@ async function select(n, pos, switching = false, manual = false) {
   $("#prev").textContent = book ? "上一章" : "上一集";
   $("#next").textContent = book ? "下一章" : "下一集";
   message.textContent = book ? "正在排版…" : "正在连接播放源…";
-  mark({
-    index: n,
-    label: part.title,
-    source: activeSource,
-    pos,
-    at: Date.now(),
-  });
+  if (!book)
+    mark({
+      index: n,
+      label: part.title,
+      source: activeSource,
+      pos,
+      at: Date.now(),
+    });
   try {
     if (book) {
+      const item = current;
+      function importChapter(target) {
+        const file = make("input"),
+          notice = make("p");
+        file.type = "file";
+        file.accept = ".html,.htm,.txt";
+        file.hidden = true;
+        file.onchange = async () => {
+          try {
+            const f = file.files[0];
+            if (!f || f.size > 4e6) throw Error("请选择 4 MB 内的章节");
+            const source = await f.text();
+            const { savedChapter } = await import("./chapter.js");
+            if (token !== serial) return;
+            const blocks = /\.txt$/i.test(f.name)
+              ? [source.trim()].filter(Boolean)
+              : savedChapter(source, part.href);
+            if (!blocks.length) throw Error("未找到内容");
+            Object.assign(part, {
+              blocks,
+              partial: false,
+              missing: false,
+              next: null,
+              local: true,
+            });
+            select(n, pos);
+          } catch (e) {
+            notice.textContent = e.message;
+          }
+        };
+        target.append(
+          button("读取本章 HTML / TXT", () => file.click()),
+          file,
+          notice,
+        );
+      }
       if (part.href && !part.blocks) {
-        const item = current;
         $("#settings").hidden = true;
         article.hidden = true;
         try {
-          if (!item.supported) throw Error();
+          if (!item.supported) throw Error("external");
           message.textContent = "正在提取本章正文和插画…";
-          const bookId = item.web.match(/^web-(\d+)\.json$/)[1];
-          const data = await json(
-            "/library/api/read/" + bookId + "/" + n,
-            AbortSignal.timeout(20000),
+          const id = item.web.match(/^web-(\d+)\.json$/)[1];
+          const data = await fetchChapter(
+            id,
+            n,
+            part.href,
+            item.serial && !item.narou ? () => json(directoryPath(item)) : null,
           );
           if (token !== serial) return;
-          if (
-            data.href !== part.href ||
-            !data.blocks?.length ||
-            !Array.isArray(data.blocks) ||
-            !data.blocks.every(
-              (v) =>
-                typeof v === "string" ||
-                (typeof v?.image === "string" &&
-                  url(v.image).startsWith("https://")),
-            )
-          )
-            throw Error();
-          part.blocks = data.blocks;
-        } catch {
+          Object.assign(part, data);
+        } catch (e) {
           if (token !== serial) return;
+          const blocked = ["refused", "restricted", "external"].includes(
+            e.message,
+          );
           message.replaceChildren(
             make(
               "p",
-              item.supported
-                ? "本章暂未取得完整正文。可以重试，或在原站查看。"
-                : "此书暂无可读取的公开正文，可在原站查看或导入自己的 EPUB。",
+              blocked
+                ? "此章节需在原站阅读，也可以导入已保存的章节。"
+                : "本章暂时读取失败，已保留上次阅读进度。",
             ),
           );
-          if (item.supported)
+          if (!blocked)
             message.append(button("重新提取", () => select(n, pos)));
-          const file = make("input"),
-            notice = make("p");
-          file.type = "file";
-          file.accept = ".html,.htm,.txt";
-          file.hidden = true;
-          file.onchange = async () => {
-            try {
-              const f = file.files[0];
-              if (!f || f.size > 4e6) throw Error("请选择 4 MB 内的章节");
-              const source = await f.text();
-              const { savedChapter } = await import("./chapter.js");
-              if (token !== serial) return;
-              const blocks = /\.txt$/i.test(f.name)
-                ? [source.trim()].filter(Boolean)
-                : savedChapter(source, part.href);
-              if (!blocks.length) throw Error("未找到内容");
-              part.blocks = blocks;
-              select(n, pos);
-            } catch (e) {
-              notice.textContent = e.message;
-            }
-          };
+          importChapter(message);
           message.append(
-            button("读取本章 HTML / TXT", () => file.click()),
-            file,
-            notice,
             link("原站本章 ↗", part.href),
             link("完整目录 ↗", item.page),
           );
@@ -1489,7 +1539,7 @@ async function select(n, pos, switching = false, manual = false) {
       if (current.web || activeSource === "插图原典")
         tools.append(link("来源 ↗", part.href || current.page));
       const illustrations = parts.flatMap((p, j) =>
-        /插图|彩页|彩插|插画/.test(p.title) ? [j] : [],
+        illustrated.test(p.title) ? [j] : [],
       );
       if (illustrations.length) {
         const picker = make("select");
@@ -1511,7 +1561,49 @@ async function select(n, pos, switching = false, manual = false) {
       const blocks = part.blocks || [await (await resource(part.url)).text()];
       if (serial !== token) return;
       message.textContent = "";
+      mark({
+        index: n,
+        label: part.title,
+        source: activeSource,
+        pos,
+        at: Date.now(),
+      });
       article.append(make("h2", part.title));
+      let firstImage = true;
+      if (
+        part.href &&
+        (part.missing ||
+          (illustrations.includes(n) &&
+            !blocks.some((b) => b.image || b.bytes)))
+      ) {
+        article.append(
+          make("p", "来源没有返回可显示的插画。"),
+          link("查看原章插画 ↗", part.href),
+        );
+        importChapter(article);
+      }
+      if (part.href && illustrations.includes(n)) {
+        const images = make("input");
+        images.type = "file";
+        images.multiple = true;
+        images.hidden = true;
+        images.accept = "image/png,image/jpeg,image/webp,image/avif";
+        images.onchange = () => {
+          const files = [...images.files].filter((f) =>
+            /^image\/(png|jpeg|webp|avif)$/.test(f.type),
+          );
+          if (!files.length || token !== serial) return;
+          part.blocks = [
+            ...blocks.filter((b) => !b.localImage),
+            ...files.map((f) => ({ bytes: f, mime: f.type, localImage: true })),
+          ];
+          select(n, pos);
+        };
+        tools.append(
+          button("添加本地插画（本次阅读）", () => images.click()),
+          images,
+        );
+      }
       for (const b of blocks) {
         if (typeof b === "string") {
           for (const line of b.split(/\r?\n/))
@@ -1527,7 +1619,8 @@ async function select(n, pos, switching = false, manual = false) {
           } else img.src = url(b.image);
           img.alt = b.caption || "章节插图";
           img.tabIndex = 0;
-          img.loading = "lazy";
+          img.loading = firstImage ? "eager" : "lazy";
+          firstImage = false;
           img.onclick = () => {
             $("#zoom img").src = img.src;
             $("#zoom").showModal();
@@ -1536,7 +1629,13 @@ async function select(n, pos, switching = false, manual = false) {
             if (e.key === "Enter") img.click();
           };
           img.onerror = () => {
-            fig.textContent = "插图暂不可用　";
+            fig.replaceChildren(
+              make("span", "插图暂不可用　"),
+              button("重新加载", () => {
+                fig.replaceChildren(img);
+                img.src = img.src;
+              }),
+            );
             if (part.href) fig.append(link("原章查看 ↗", part.href));
           };
           fig.append(img);
@@ -1544,10 +1643,47 @@ async function select(n, pos, switching = false, manual = false) {
           article.append(fig);
         }
       }
+      if (part.partial) {
+        const warning = make("aside");
+        warning.append(
+          make(
+            "p",
+            "本章仅加载了部分正文。" +
+              (["restricted", "refused"].includes(part.reason)
+                ? "来源限制了后续分页。"
+                : "后续分页暂时无法读取。"),
+          ),
+        );
+        if (part.next) warning.append(link("从缺失页续读 ↗", part.next));
+        if (!["restricted", "refused"].includes(part.reason))
+          warning.append(
+            button("重试后续分页", async (e) => {
+              const btn = e.currentTarget;
+              btn.disabled = true;
+              try {
+                const data = await fetchChapter(
+                  item.web.slice(4, -5),
+                  n,
+                  part.href,
+                );
+                if (token !== serial) return;
+                if (data.partial && data.blocks.length <= blocks.length)
+                  throw Error();
+                Object.assign(part, data);
+                select(n, progress());
+              } catch {
+                btn.textContent = "暂未恢复，点此重试";
+                btn.disabled = false;
+              }
+            }),
+          );
+        importChapter(warning);
+        article.append(warning);
+      }
       article.append(
         n < parts.length - 1
           ? button("继续下一章 →", () => select(n + 1))
-          : make("small", "—　全文完　—"),
+          : make("small", part.partial ? "本章未完" : "—　全文完　—"),
       );
       if (pos) {
         await Promise.all(
@@ -2273,7 +2409,9 @@ async function details(item) {
   body.append(intro);
   const desc = make("p", item.sources.join(" · "));
   body.append(desc);
-  if (!anime && item.web) {
+  if (!anime && item.narou)
+    body.append(make("p", item.size + " 话 · 原站阅读，也可导入本地章节。"));
+  else if (!anime && item.web) {
     const info = make("p", "正在读取章节预览…");
     body.append(info);
     json(directoryPath(item))
