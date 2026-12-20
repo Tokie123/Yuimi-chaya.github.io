@@ -246,7 +246,7 @@ h1#library-title {
 }
 #calendar #week {
   position: sticky;
-  top: 0;
+  top: var(--site-nav-height);
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -972,5 +972,78 @@ h1#library-title {
   }
   .dock button {
     min-height: 46px;
+  }
+}
+
+/* The site navigation stays available above the weekly calendar. */
+:root {
+  --site-nav-height: 78px;
+  scroll-padding-top: var(--site-nav-height);
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fffafc;
+  min-height: var(--site-nav-height);
+  gap: 16px;
+}
+.site-nav {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  flex: 0 0 clamp(424px, 42vw, 566px);
+  padding: 3px;
+  gap: 0;
+  border-radius: 30px;
+  background: var(--mist);
+}
+.site-nav a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  border-radius: 24px;
+  white-space: nowrap;
+}
+.site-nav a[aria-current="page"] {
+  color: white;
+  background: linear-gradient(110deg, #ac416f, #803563);
+}
+.topbar .search {
+  min-width: 0;
+}
+@media (max-width: 1140px) {
+  .topbar {
+    gap: 8px;
+  }
+  #personal span {
+    display: none;
+  }
+}
+@media (max-width: 1020px) {
+  :root {
+    --site-nav-height: 56px;
+  }
+  .topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 56px 46px;
+    row-gap: 0;
+    padding-bottom: 9px;
+    top: -56px;
+  }
+  .site-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+  .site-nav a {
+    font-size: clamp(12px, 3.45vw, 14px);
+  }
+  .topbar .search {
+    width: 100%;
+    max-width: none;
   }
 }

@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import SeoMeta from "@/core/SeoMeta.astro";
-import { site } from "@/lib/site";
+import { site, mainNavigation } from "@/lib/site";
 import { kagariAssets } from "../assets";
 import { getPublishedPosts } from "@/core/content/blog";
 import Social from "./Social.astro";
@@ -201,12 +201,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           ></a
         ><nav class="nav-links glass" aria-label="主导航">
           {
-            [
-              ...site.nav.slice(0, 2),
-              { href: "/nav/", label: "导航" },
-              { href: "/library/", label: "书影" },
-              ...site.nav.slice(2),
-            ].map((n) => (
+            mainNavigation.map((n) => (
               <a
                 href={n.href}
                 data-astro-reload={n.href === "/library/" ? "" : undefined}

@@ -14,6 +14,13 @@ export const site = {
   ]
 };
 
+export const mainNavigation = [
+  ...site.nav.slice(0, 2),
+  { href: "/nav/", label: "导航" },
+  { href: "/library/", label: "书影" },
+  ...site.nav.slice(2),
+];
+
 export const categoryLabel: Record<string, string> = {
   tech: "技术开发",
   anime: "二次元",
