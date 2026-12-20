@@ -2,7 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { siteImage, upstreamImage } from "../src/library/art.js";
-import { animeEndpoint, comments } from "../workers/reader/anime.js";
+import {
+  animeEndpoint,
+  comments,
+  commentPage,
+} from "../workers/reader/anime.js";
 test("All catalog posters resolve locally or through a bounded image path", () => {
   const shows = JSON.parse(readFileSync("public/library/shows.json", "utf8"));
   for (const s of shows) {
@@ -35,6 +39,23 @@ test("Anime cache accepts only known routes, image categories and fixed hosts", 
     ),
     root + "art/0/r/100/pic/crt/l/66/df/89169_prsn_CaF2f.jpg",
   );
+});
+test("Comment pages advance by raw rows and stop at the exact total", () => {
+  const root = "/library/api/read/bgm/27364/comments/";
+  assert.equal(
+    animeEndpoint(root + "2")?.url,
+    "https://next.bgm.tv/p1/subjects/27364/comments?limit=15&offset=30",
+  );
+  for (const key of ["-1", "00", "1/2", "1?offset=1", "1000000"])
+    assert.equal(animeEndpoint(root + key), undefined);
+  const data = Array.from({ length: 15 }, (_, i) => ({
+    comment: i ? "test" : "",
+    updatedAt: i,
+  }));
+  assert.equal(commentPage({ data, total: 30 }, 0).rows.length, 14);
+  assert.equal(commentPage({ data, total: 30 }, 0).more, true);
+  assert.equal(commentPage({ data, total: 30 }, 15).more, false);
+  assert.equal(commentPage({ data: [], total: 30 }, 15).more, false);
 });
 test("Short reviews keep the displayed fields without user profiles", () => {
   assert.deepEqual(

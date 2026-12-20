@@ -86,19 +86,99 @@ function once(path) {
   return local.get(path);
 }
 export const bgm = "/library/api/read/bgm/";
-export async function reviews(id, preview) {
-  if (!id) return [];
-  const snapshot = async () =>
-    (await once("/library/comments.json?v=8"))?.[id] || [];
-  if (preview) {
-    const stored = await snapshot();
-    if (stored.length) return stored;
+export function showReviews(container, id) {
+  container.replaceChildren();
+  if (!id) {
+    container.append(node("p", "暂无吐槽"));
+    return () => {};
   }
-  const rows = await once(bgm + id + "/comments");
-  if (!rows?.length) local.delete(bgm + id + "/comments");
-  if (Array.isArray(rows) && rows.length) return rows;
-  return snapshot();
+  const controller = new AbortController();
+  const tail = node("div", null, "review-tail");
+  tail.setAttribute("role", "status");
+  container.append(tail);
+  const seen = new Set();
+  let index = 0,
+    busy = false,
+    finished = false;
+  const observer =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) void load();
+          },
+          { rootMargin: "0px 0px 240px 0px" },
+        )
+      : null;
+  function append(rows) {
+    const fragment = document.createDocumentFragment();
+    for (const [user, score, body, time] of rows) {
+      const key = JSON.stringify([user, time, body]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const row = node("div", null, "note-row");
+      row.append(
+        node("strong", user),
+        node("time", new Date(time * 1000).toISOString().slice(0, 10)),
+        node("b", score ? "★ " + score : ""),
+        node("p", body),
+      );
+      fragment.append(row);
+    }
+    tail.before(fragment);
+  }
+  async function load() {
+    if (busy || finished || controller.signal.aborted) return;
+    busy = true;
+    observer?.disconnect();
+    tail.textContent = "正在加载吐槽…";
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 12000);
+    const cancel = () => request.abort();
+    controller.signal.addEventListener("abort", cancel);
+    try {
+      const data = await json(bgm + id + "/comments/" + index, request.signal);
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data.rows) || typeof data.more !== "boolean")
+        throw Error();
+      if (index === 0 && seen.size) {
+        tail.parentNode.replaceChildren(tail);
+        seen.clear();
+      }
+      append(data.rows);
+      index++;
+      finished = !data.more;
+      if (finished)
+        tail.textContent = seen.size
+          ? "已显示全部 " + seen.size + " 条吐槽"
+          : "暂无吐槽";
+      else {
+        tail.replaceChildren(btn("加载更多吐槽", load));
+        observer?.observe(tail);
+      }
+    } catch {
+      if (controller.signal.aborted) return;
+      if (!index && !seen.size) {
+        const snapshot = await once("/library/comments.json?v=8");
+        if (controller.signal.aborted) return;
+        append(snapshot?.[id] || []);
+      }
+      tail.replaceChildren(
+        node("span", !index && seen.size ? "当前显示缓存吐槽" : "吐槽加载失败"),
+        btn("重试", load),
+      );
+    } finally {
+      clearTimeout(timeout);
+      controller.signal.removeEventListener("abort", cancel);
+      busy = false;
+    }
+  }
+  void load();
+  return () => {
+    observer?.disconnect();
+    controller.abort();
+  };
 }
+let stopSubjectReviews;
 export const subjectInfo = (id) => once(bgm + id);
 const relatedURL = (id) => "https://bgm.tv/subject/" + id;
 
@@ -188,7 +268,11 @@ export function showSubject(item, ui) {
     footer.append(btn("管理播放源", ui.manage));
   else footer.append(node("span", "本期目录暂未匹配"));
   releaseArt(root);
-  dialog.onclose = () => releaseArt(root);
+  stopSubjectReviews?.();
+  dialog.onclose = () => {
+    stopSubjectReviews?.();
+    releaseArt(root);
+  };
   root.replaceChildren(hero, nav, content, footer);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -209,6 +293,10 @@ export function showSubject(item, ui) {
     ["persons", "制作人员"],
   ];
   const show = (key) => {
+    stopSubjectReviews?.();
+    stopSubjectReviews = null;
+    const attribution = footer.querySelector("a");
+    if (attribution) attribution.hidden = key === "comments";
     for (const b of nav.children)
       b.setAttribute("aria-pressed", String(b.dataset.key === key));
     const page = node("div");
@@ -252,30 +340,7 @@ export function showSubject(item, ui) {
     }
     page.textContent = "正在加载…";
     if (key === "comments") {
-      reviews(id, item.preview).then((comments) => {
-        if (!present()) return;
-        page.replaceChildren();
-
-        for (const [user, score, body, time] of comments) {
-          const row = node("div", null, "note-row");
-          row.append(
-            node("strong", user),
-            node("time", new Date(time * 1000).toISOString().slice(0, 10)),
-            node("b", score ? "★ " + score : ""),
-            node("p", body),
-          );
-          page.append(row);
-        }
-        if (!comments.length)
-          page.append(
-            node("p", "暂时没有可显示的短评。"),
-            btn("重新加载", () => show(key)),
-          );
-        if (id)
-          page.append(
-            external("查看 Bangumi 最新吐槽 ↗", relatedURL(id) + "/comments"),
-          );
-      });
+      stopSubjectReviews = showReviews(page, id);
       return;
     }
     const inline = [27364, 464376, 554779, 400602, 328609].includes(id);

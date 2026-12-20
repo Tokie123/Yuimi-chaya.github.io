@@ -7,6 +7,21 @@ export function animeEndpoint(path) {
   if (img) return { url: img, image: true, ttl: 604800 };
   if (path === "/library/api/read/bgm/calendar")
     return { url: "https://api.bgm.tv/calendar", ttl: 3600 };
+  const page = path.match(
+    /^\/library\/api\/read\/bgm\/([1-9]\d{0,8})\/comments\/(0|[1-9]\d{0,5})$/,
+  );
+  if (page) {
+    const offset = Number(page[2]) * 15;
+    return {
+      url:
+        "https://next.bgm.tv/p1/subjects/" +
+        page[1] +
+        "/comments?limit=15&offset=" +
+        offset,
+      offset,
+      ttl: 300,
+    };
+  }
   const m = path.match(
     /^\/library\/api\/read\/bgm\/([1-9]\d{0,8})(?:\/(characters|persons|subjects|comments))?$/,
   );
@@ -35,6 +50,16 @@ export function comments(data) {
       String(x.comment).slice(0, 1500),
       x.updatedAt,
     ]);
+}
+export function commentPage(value, offset) {
+  const rows = comments(value);
+  const end = offset + value.data.length;
+  return {
+    rows,
+    more:
+      value.data.length === 15 &&
+      (!Number.isFinite(value.total) || end < value.total),
+  };
 }
 export async function animeResponse(path, ctx) {
   const endpoint = animeEndpoint(path);
@@ -66,9 +91,16 @@ export async function animeResponse(path, ctx) {
     } else {
       const value = await r.json();
       if (!value || value.error) throw Error();
-      result = Response.json(endpoint.comments ? comments(value) : value, {
-        headers,
-      });
+      result = Response.json(
+        endpoint.offset !== undefined
+          ? commentPage(value, endpoint.offset)
+          : endpoint.comments
+            ? comments(value)
+            : value,
+        {
+          headers,
+        },
+      );
     }
     const save = cache.put(key, result.clone()).catch(() => {});
     if (ctx) ctx.waitUntil(save);

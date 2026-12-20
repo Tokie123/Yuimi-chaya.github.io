@@ -4,7 +4,7 @@ import {
   showSubject,
   chooseSource,
   bgm,
-  reviews,
+  showReviews,
   subjectInfo,
 } from "./subject";
 import { createWatch } from "./watch.js";
@@ -1332,6 +1332,7 @@ work.querySelector("[data-close]").onclick = () => {
 work.oncancel = saveProgress;
 work.onclose = () => {
   checking++;
+  stopWatchReviews?.();
   $("#replies").replaceChildren();
   $("#discuss").ontoggle = null;
   clearTimeout(timer);
@@ -2001,7 +2002,9 @@ function rateCard(item, card) {
   observers.add(observer);
   observer.observe(card);
 }
+let stopWatchReviews;
 function discussion(item) {
+  stopWatchReviews?.();
   const box = $("#discuss"),
     pane = $("#replies");
   pane.replaceChildren();
@@ -2009,40 +2012,13 @@ function discussion(item) {
   box.hidden = item.kind !== "anime" || !item.id;
   box.open = false;
   if (box.hidden) return;
-  async function show() {
-    pane.replaceChildren(make("p", "正在加载短评…"));
-    const rows = await reviews(item.id, item.preview);
-    if (current !== item || !work.open) return;
-    pane.replaceChildren(
-      make(
-        "p",
-        rows.length ? "Bangumi 短评 · 可能含剧透" : "暂时没有可显示的短评。",
-      ),
-    );
-    for (const [name, rating, body, date] of rows) {
-      const block = make("blockquote");
-      block.append(
-        make(
-          "strong",
-          name +
-            (rating ? "　★ " + rating : "") +
-            "　·　" +
-            new Date(date * 1000).toISOString().slice(0, 10),
-        ),
-        make("p", body),
-      );
-      pane.append(block);
-    }
-    if (!rows.length) pane.append(button("重新加载", show));
-    pane.append(
-      link(
-        "更多短评 ↗",
-        "https://bangumi.tv/subject/" + item.id + "/comments",
-      ),
-    );
-  }
   box.ontoggle = () => {
-    if (box.open && current === item && !pane.hasChildNodes()) void show();
+    if (box.open && current === item && work.open && !pane.hasChildNodes()) {
+      pane.append(make("p", "Bangumi 短评 · 可能含剧透"));
+      const list = make("div");
+      pane.append(list);
+      stopWatchReviews = showReviews(list, item.id);
+    }
   };
 }
 

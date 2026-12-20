@@ -627,6 +627,24 @@ h1#library-title {
   padding: 10px 23px;
   margin-left: auto;
 }
+.review-tail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+.review-tail button {
+  padding: 10px 18px;
+  color: var(--rose);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.note-row {
+  overflow-wrap: anywhere;
+}
 .note-row,
 .credit-row {
   border-bottom: 1px solid var(--line);
