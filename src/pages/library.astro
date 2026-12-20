@@ -1,14 +1,29 @@
 ---
 import "../library/style.css";
+import "../library/screening.css";
+import { eligible } from "../library/catalog.js";
+import { Icon } from "astro-icon/components";
 import { readFileSync } from "node:fs";
 const listing = (file: string) =>
   JSON.parse(readFileSync("public/library/" + file + ".json", "utf8"));
+const shows = listing("shows"),
+  web = listing("web");
+const counts = eligible(
+  shows,
+  web.concat(listing("extra-books")),
+  listing("aozora"),
+);
+const days = listing("schedule");
+const airing = new Set(days.flat().map(([id]: [number]) => id));
 const initial = JSON.stringify({
-  shows: listing("shows").slice(0, 60),
-  days: listing("schedule"),
-  books: listing("books").items.filter((i: { page?: string }) => !i.page),
-  web: listing("web")
-    .filter((b: { external: boolean }) => !b.external)
+  counts,
+  shows: shows.filter(
+    (s: { id: number }, i: number) =>
+      i < 30 || airing.has(s.id) || s.id === 27364,
+  ),
+  days,
+  web: web
+    .filter((b: { name: string }) => Object.hasOwn(counts, b.name))
     .slice(0, 18),
 }).replaceAll("<", "\\u003c");
 ---
@@ -32,48 +47,58 @@ const initial = JSON.stringify({
   </head>
   <body>
     <script is:inline type="application/json" id="initial" set:html={initial} />
-    <header>
-      <a href="/">‹　Lyrain Lab</a><div class="flow">
-        <button id="personal">我的花庭</button><button id="manage"
-          >管理源</button
-        >
-      </div>
-    </header>
+    <nav class="dock" aria-label="书影馆">
+      <a class="garden" href="/" aria-label="返回 Lyrain Lab"
+        ><Icon name="tabler:flower" /></a
+      >
+      <button id="lookup" aria-label="搜索"
+        ><Icon name="tabler:search" /></button
+      >
+      <button data-tab="anime"><Icon name="tabler:home" />推荐</button>
+      <button data-tab="calendar"
+        ><Icon name="tabler:calendar-week" />时间表</button
+      >
+      <button data-tab="book"><Icon name="tabler:book-2" />小说</button>
+      <button data-tab="shelf"><Icon name="tabler:heart" />收藏</button>
+      <button data-tab="recent"><Icon name="tabler:history" />足迹</button>
+      <button id="manage"
+        ><Icon name="tabler:adjustments-horizontal" />管理源</button
+      >
+    </nav>
     <main>
-      <section class="hero">
-        <div class="lead">
-          <small id="edition"></small><h1 id="library-title">花庭书影</h1><p
-            id="feature"
-          >
-          </p><div class="flow">
-            <button id="launch"></button><button
-              id="rotate"
-              aria-label="下一组精选">换一组 ↻</button
-            >
-          </div>
-        </div>
-        <div id="highlights" class="highlights" aria-label="精选作品"></div>
+      <div class="topbar">
+        <a class="wordmark" href="/"><Icon name="tabler:flower" /> 花庭书影</a>
         <div class="search">
           <input
             id="q"
             type="search"
-            placeholder="在当前分类搜索作品或作者"
-            aria-label="在当前分类搜索作品或作者"
-          /><button id="find">搜索</button>
-        </div>
-      </section>
-      <div class="tools">
-        <nav>
-          <button data-tab="anime">番剧</button><button data-tab="book"
-            >小说</button
-          ><button data-tab="shelf">书架</button><button data-tab="recent"
-            >足迹</button
+            placeholder="搜索番剧、小说或作者"
+            aria-label="搜索作品或作者"
+          />
+          <button id="find" aria-label="搜索作品"
+            ><Icon name="tabler:search" /></button
           >
-        </nav>
+        </div>
+        <button id="personal" aria-label="我的花庭"
+          ><Icon name="tabler:user-circle" /> <span>我的花庭</span></button
+        >
+      </div>
+      <section class="toolbar">
+        <div class="heading-block">
+          <h1 id="library-title">热门番组</h1>
+          <label id="genre-choice"
+            ><select id="genres" aria-label="选择分类"></select><Icon
+              name="tabler:chevron-down"
+            /></label
+          >
+          <span id="stats" role="status">正在打开…</span>
+        </div>
         <div class="options">
-          <select id="source" aria-label="筛选来源"></select><select
-            id="sort"
-            aria-label="排序"
+          <button id="shuffle" aria-label="随心选一部"
+            ><Icon name="tabler:dice-5" /><span>随心选</span></button
+          >
+          <select id="source" aria-label="筛选来源"></select>
+          <select id="sort" aria-label="排序"
             ><option value="">精选</option><option value="score"
               >评分优先</option
             ><option value="count">评价人数</option><option value="year"
@@ -81,34 +106,103 @@ const initial = JSON.stringify({
             ></select
           >
         </div>
-      </div>
-      <div id="genres" role="group" aria-label="分类"></div>
-      <section id="collections" aria-label="精选分类"></section>
-      <section id="picks" aria-label="推荐与进度"></section>
-      <section id="curate">
-        <div class="flow" id="moods"></div><div id="week"></div><div
-          class="rail"
-          id="daily"
-        >
-        </div>
       </section>
-      <div class="flow" id="retry"></div><div id="stats" role="status">
-        正在打开书影馆…
-      </div>
+      <section id="calendar" hidden aria-label="放送日历">
+        <div id="week"></div><div id="daily"></div>
+        <button id="tune" aria-label="时间线选项"
+          ><Icon name="tabler:adjustments-horizontal" /></button
+        >
+      </section>
+      <div id="moods" class="flow"></div>
+      <div class="flow" id="retry"></div>
       <div id="cards"></div>
       <button id="more" hidden>再看一些 ↓</button>
+      <button id="up" aria-label="回到顶部" hidden
+        ><Icon name="tabler:arrow-up" /></button
+      >
       <footer>
-        评分来自 <a href="https://bgm.tv/" target="_blank" rel="noreferrer"
-          >Bangumi</a
-        > · 目录为收录快照，外部媒体由来源站提供。书架和进度默认保存在此浏览器。
+        评分及放送日历来自 <a
+          href="https://bgm.tv/"
+          target="_blank"
+          rel="noreferrer">Bangumi</a
+        > · 目录为收录快照，外部媒体由来源站提供。收藏和进度保存在此浏览器。
       </footer>
     </main>
+    <dialog id="timeline">
+      <div class="row">
+        <h2>时间线选项</h2><button data-close aria-label="关闭时间线选项"
+          >×</button
+        >
+      </div>
+      <fieldset>
+        <legend>排序方式</legend>
+        <label
+          ><Icon name="tabler:flame" />按热度排序<input
+            type="radio"
+            name="order"
+            value="count"
+          /></label
+        >
+        <label
+          ><Icon name="tabler:star" />按评分排序<input
+            type="radio"
+            name="order"
+            value="score"
+          /></label
+        >
+        <label
+          ><Icon name="tabler:clock" />按开播日期排序<input
+            type="radio"
+            name="order"
+            value="date"
+          /></label
+        >
+      </fieldset>
+      <fieldset>
+        <legend>过滤器</legend>
+        <label
+          ><Icon name="tabler:heart-off" />不显示已抛弃的番剧<input
+            type="checkbox"
+            name="dropped"
+          /></label
+        >
+        <label
+          ><Icon name="tabler:circle-check" />不显示已看过的番剧<input
+            type="checkbox"
+            name="done"
+          /></label
+        >
+      </fieldset>
+    </dialog>
+    <dialog id="subject" aria-labelledby="subject-title">
+      <button data-close aria-label="关闭详情" class="dismiss">×</button>
+      <div id="subject-content"></div>
+    </dialog>
+    <dialog id="chooser">
+      <div class="row">
+        <h2>选择播放源</h2><button data-close aria-label="关闭播放源">×</button>
+      </div>
+      <p id="choice-info"></p><div id="choice-list"></div>
+    </dialog>
+    <dialog id="site-player" aria-label="来源站播放">
+      <div class="row">
+        <button data-close>‹ 返回</button>
+        <strong id="site-name"></strong>
+        <a id="site-open" target="_blank" rel="noopener noreferrer"
+          >原站打开 ↗</a
+        >
+      </div>
+      <div id="site-screen"></div>
+      <div class="row">
+        <span>来源站播放器</span>
+        <select id="site-episode" aria-label="来源站选集"></select>
+      </div>
+    </dialog>
     <dialog id="sources">
       <div class="row"><h2>管理源</h2><button data-close>关闭</button></div>
-      <p>勾选要搜索的内容源。外部源需要支持浏览器跨域访问。</p><div
-        id="providers"
-      >
-      </div>
+      <p>
+        内置源按去重作品数统计，仅保留至少 500 部的来源。自定义源不受限制。
+      </p><div id="providers"></div>
       <h3>添加书源或番剧源</h3>
       <form id="subscribe">
         <input
@@ -148,11 +242,11 @@ const initial = JSON.stringify({
       <section id="detail">
         <div id="credits"></div>
         <div class="flow">
-          <button id="about">作品详情</button><select
-            aria-label="追踪状态"
-            id="track"></select><button id="extras">播放设置</button><button
-            id="marks">书签笔记</button
-          >
+          <button id="about">作品详情</button><button id="pick-route"
+            >切换播放源</button
+          ><select aria-label="追踪状态" id="track"></select><button id="extras"
+            >播放设置</button
+          ><button id="marks">书签笔记</button>
         </div>
         <div id="media-tools" class="flow"></div>
         <details id="connections" hidden>

@@ -19,7 +19,8 @@ export async function resource(address, signal) {
   if (!r.ok) throw Error("来源响应 " + r.status);
   return r;
 }
-export const json = async (address) => (await resource(address)).json();
+export const json = async (address, signal) =>
+  (await resource(address, signal)).json();
 export function splitText(str) {
   const txt = str.replaceAll("\r", "").trim();
   const m = [

@@ -28,6 +28,19 @@ for (const book of JSON.parse(read("../../public/library/web.json"))) {
     },
   );
 }
+for (const { serial, page } of JSON.parse(
+  read("../../public/library/extra-books.json"),
+)) {
+  if (
+    !/^\d+$/.test(serial) ||
+    manifest[serial] ||
+    !/^https:\/\/(?:www\.linovelib\.com\/novel\/\d+\.html|book\.sfacg\.com\/Novel\/\d+\/|www\.17k\.com\/list\/\d+\.html|www\.gushiwen\.cn\/guwen\/book_\w+\.aspx)$/.test(
+      page,
+    )
+  )
+    throw Error("Invalid or duplicate directory");
+  manifest[serial] = page;
+}
 export const script = read("index.js").replace(/\/\*MANIFEST\*\/\s*\{\}/, () =>
   JSON.stringify(manifest),
 );

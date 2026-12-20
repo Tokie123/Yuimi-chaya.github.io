@@ -1,5 +1,6 @@
 // Refresh public listings in the Pages artifact. Never delete an existing chapter.
 import fs from "node:fs";
+import { calendarRows } from "../src/library/catalog.js";
 const root = process.argv[2] || "dist/library";
 const read = (n) => JSON.parse(fs.readFileSync(root + "/" + n + ".json"));
 const write = (n, v) =>
@@ -18,11 +19,7 @@ let days = read("schedule");
 try {
   const data = JSON.parse(await fetchText("https://api.bgm.tv/calendar"));
   if (data.length === 7 && data.every((d) => d.items?.length)) {
-    days = data.map((d) =>
-      d.items
-        .filter((i) => Number.isInteger(i.id))
-        .map((i) => [i.id, i.name_cn || i.name]),
-    );
+    days = calendarRows(data, days);
     write("schedule", days);
   }
 } catch {

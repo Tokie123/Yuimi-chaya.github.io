@@ -157,6 +157,16 @@ export default defineConfig({
     icon({
       include: {
         tabler: [
+          "calendar-week",
+          "history",
+          "adjustments-horizontal",
+          "user-circle",
+          "dice-5",
+          "flame",
+          "star",
+          "clock",
+          "heart-off",
+          "circle-check",
           "cloud",
           "home-heart",
           "book-2",

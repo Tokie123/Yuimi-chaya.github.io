@@ -12,7 +12,7 @@ const profiles = {
     "div.content[data-prescription='0'] p",
     "div.content[data-prescription='0'] img",
   ],
-  "www.gushiwen.cn": [".contson p", ".contson img"],
+  "www.gushiwen.cn": [".contson[id^=contson]", ".contson img"],
 };
 const response = (obj, status = 200) =>
   Response.json(obj, {
@@ -72,7 +72,7 @@ async function extract(url) {
         if (!skip) text += chunk.text;
       },
     })
-    .on(profile[0] + " br", { element: flush })
+    .on(profile[0] + " br, " + profile[0] + " p", { element: flush })
     .on(profile[1], {
       element(el) {
         const src =
@@ -139,6 +139,64 @@ async function extract(url) {
     throw Error("unavailable");
   return { blocks, next };
 }
+// Book IDs come from the deployment manifest. No client-supplied URLs.
+export function directoryRows(page, html) {
+  const origin = new URL(page).origin,
+    rows = new Map();
+  let pattern, prefix;
+  if (origin === "https://www.linovelib.com") {
+    pattern = /<a href="(\/novel\/\d+\/\d+\.html)">([^<]+)</g;
+    prefix = page.slice(origin.length, -5) + "/";
+  } else if (origin === "https://book.sfacg.com") {
+    pattern = /href="(\/Novel\/\d+\/\d+\/\d+\/)" title="([^"]+)" class=""/g;
+    prefix = new URL(page).pathname;
+  } else if (origin === "https://www.17k.com") {
+    pattern = /href="(\/chapter\/\d+\/\d+\.html)"\s+title="([^"&]+)/g;
+    prefix = new URL(page).pathname
+      .replace("/list/", "/chapter/")
+      .replace(".html", "/");
+  } else if (origin === "https://www.gushiwen.cn") {
+    pattern = /href="(\/guwen\/bookv_\w+\.aspx)">([^<]+)</g;
+    prefix = "/guwen/";
+  } else return [];
+  for (const [, path, label] of html.matchAll(pattern)) {
+    const title = decode(label).trim();
+    if (path.startsWith(prefix) && title && !/VIP|付费章节/i.test(title))
+      rows.set(origin + path, title.slice(0, 160));
+    if (rows.size >= 3000) break;
+  }
+  return Array.from(rows, ([href, title]) => [title, href]);
+}
+async function directory(page) {
+  const path = page
+    .replace(/(linovelib\.com\/novel\/\d+)\.html$/, "$1/catalog")
+    .replace(/(sfacg\.com\/Novel\/\d+\/)$/, "$1MainIndex/");
+  const key =
+    "https://lyrain.cn/library/api/read/_directory/" + encodeURIComponent(path);
+  const cached = await caches.default.match(key);
+  if (cached) return cached.json();
+  const res = await fetch(path, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(7500),
+  });
+  if (
+    !res.ok ||
+    !res.headers.get("content-type")?.includes("text/html") ||
+    Number(res.headers.get("content-length")) > 4000000
+  )
+    throw Error("directory");
+  const rows = directoryRows(page, await res.text());
+  if (!rows.length) throw Error("empty");
+  await caches.default
+    .put(
+      key,
+      Response.json(rows, {
+        headers: { "Cache-Control": "public, max-age=3600" },
+      }),
+    )
+    .catch(() => {});
+  return rows;
+}
 export default {
   async fetch(req) {
     const u = new URL(req.url);
@@ -148,10 +206,19 @@ export default {
       !["lyrain.cn", "localhost"].includes(u.hostname)
     )
       return response({}, 404);
-    const match = u.pathname.match(/^\/library\/api\/read\/(\d+)\/(\d+)$/);
-    const href = match && books[match[1]]?.[match[2]];
-    if (!href) return response({}, 404);
+    const match = u.pathname.match(
+      /^\/library\/api\/read\/(\d+)\/(index|\d{1,5})$/,
+    );
+    const entry = match && books[match[1]];
+    if (!entry) return response({}, 404);
     try {
+      let href;
+      if (typeof entry === "string") {
+        const rows = await directory(entry);
+        if (match[2] === "index") return response(rows);
+        href = rows[match[2]]?.[1];
+      } else href = entry[match[2]];
+      if (!href) return response({}, 404);
       const blocks = [];
       let next = href;
       for (let i = 0; next && i < 6; i++) {
