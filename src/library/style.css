@@ -429,6 +429,14 @@ video {
   text-overflow: ellipsis;
   overflow: hidden;
 }
+#message .chapter-source {
+  display: block;
+  width: 100%;
+  height: 68dvh;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
 #message:not(:empty) {
   padding: 12px 0;
 }

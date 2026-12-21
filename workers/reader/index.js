@@ -78,20 +78,31 @@ export function illustrationURLs(el, base) {
   }
   return [...valid];
 }
+// Identify the reader consistently on public directory and chapter requests.
+// Never forward the reader's cookies, authentication or browser headers.
+export function readerHeaders(url) {
+  const host = new URL(url).hostname;
+  if (
+    !["www.linovel.net", "m.zongheng.com", "ncode.syosetu.com"].includes(host)
+  )
+    return { Accept: "text/html" };
+  return {
+    Accept: "text/html",
+    "User-Agent": "LyrainReader/1.0 (+https://lyrain.cn/library/)",
+    "Accept-Language":
+      host === "ncode.syosetu.com" ? "ja-JP,ja;q=0.9" : "zh-CN,zh;q=0.9",
+  };
+}
 async function extract(url) {
   const u = new URL(url),
     profile = profiles[u.hostname];
   if (!profile || u.protocol !== "https:") throw Error("unsupported");
-  const headers = { Accept: "text/html" };
-  // Zongheng returns HTTP 500 to requests without client metadata.
-  if (u.hostname === "m.zongheng.com") {
-    headers["User-Agent"] = "LyrainReader/1.0 (+https://lyrain.cn/library/)";
-    headers["Accept-Language"] = "zh-CN,zh;q=0.9";
-  }
   const r = await fetch(u, {
     redirect: "manual",
-    headers,
-    signal: AbortSignal.timeout(9000),
+    headers: readerHeaders(u),
+    signal: AbortSignal.timeout(
+      u.hostname === "www.linovel.net" ? 20000 : 9000,
+    ),
   });
   if (
     !r.ok ||
@@ -228,6 +239,7 @@ async function directory(page, snapshot, ctx) {
 }
 async function refreshDirectory(page, path, key, snapshot) {
   const res = await fetch(path, {
+    headers: readerHeaders(path),
     redirect: "manual",
     signal: AbortSignal.timeout(7500),
   });
@@ -374,15 +386,13 @@ export default {
       if (match[3]) data.startPage = Number(match[3]);
       return response(data);
     } catch (error) {
-      const reason = [
-        "restricted",
-        "refused",
-        "empty",
-        "directory",
-        "upstream",
-      ].includes(error.message)
-        ? error.message
-        : "temporary";
+      const reason = ["TimeoutError", "AbortError"].includes(error.name)
+        ? "timeout"
+        : ["restricted", "refused", "empty", "directory", "upstream"].includes(
+              error.message,
+            )
+          ? error.message
+          : "temporary";
       return response(
         { reason, error: "本章暂时无法读取，请在原站确认是否公开。" },
         502,

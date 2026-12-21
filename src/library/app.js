@@ -484,15 +484,13 @@ document
   .querySelectorAll("[data-close]")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 let core = [];
-import { fetchChapter } from "./fetch-chapter.js";
+import { canFrameChapter, fetchChapter } from "./fetch-chapter.js";
 const illustrated = /插图|彩页|彩插|插画|人设|读者画的图/;
 function bookRow(item) {
   const native = ["web-104.json", "web-105.json", "web-107.json"].includes(
     item.web,
   );
-  const supported = !["番茄小说", "刺猬猫", "小説家になろう"].includes(
-    item.name,
-  );
+  const supported = !["番茄小说", "刺猬猫"].includes(item.name);
   return {
     ...item,
     web: item.web || "web-" + item.serial + ".json",
@@ -974,16 +972,16 @@ function inspectProviders() {
       badge.textContent = "本地内容";
       continue;
     }
-    void checkEndpoint(address, { opaque: !!book.web && !book.supported }).then(
-      (r) => {
-        badge.textContent = {
-          ok: "样本已响应",
-          failed: "样本请求失败",
-          opaque: "已连接 · 正文待确认",
-          unknown: "暂无法确认",
-        }[r.status];
-      },
-    );
+    void checkEndpoint(address, {
+      opaque: !!book.web && (!book.supported || !!book.narou),
+    }).then((r) => {
+      badge.textContent = {
+        ok: "样本已响应",
+        failed: "样本请求失败",
+        opaque: "已连接 · 正文待确认",
+        unknown: "暂无法确认",
+      }[r.status];
+    });
   }
 }
 $("#subscribe").onsubmit = (e) => {
@@ -1523,9 +1521,44 @@ async function select(n, pos, switching = false, manual = false) {
       if (part.href && !part.blocks) {
         $("#settings").hidden = true;
         article.hidden = true;
+        const status = make("div");
+        message.replaceChildren(status);
+        let closeSource;
+        const showSource = () => {
+          if (!item.supported || !canFrameChapter(item.page, part.href)) return;
+          status.append(
+            button("在此阅读原站", () => {
+              if (token !== serial) return;
+              const frame = make("iframe");
+              frame.className = "chapter-source";
+              frame.title = item.name + " · " + part.title;
+              frame.setAttribute("sandbox", "");
+              frame.setAttribute("credentialless", "");
+              frame.referrerPolicy = "no-referrer";
+              frame.src = part.href;
+              status.hidden = true;
+              const panel = make("div");
+              closeSource = button("关闭原站", () => {
+                panel.remove();
+                closeSource = null;
+                status.hidden = false;
+                if (part.blocks && token === serial) select(n, pos);
+              });
+              panel.append(
+                make("span", item.name + " · 原站页面"),
+                link("在新窗口打开 ↗", part.href),
+                closeSource,
+                frame,
+              );
+              message.append(panel);
+              frame.scrollIntoView({ block: "nearest" });
+            }),
+          );
+        };
         try {
           if (!item.supported) throw Error("external");
-          message.textContent = "正在提取本章正文和插画…";
+          status.textContent = "正在提取本章正文和插画…";
+          showSource();
           const id = item.web.match(/^web-(\d+)\.json$/)[1];
           const data = await fetchChapter(
             id,
@@ -1535,23 +1568,32 @@ async function select(n, pos, switching = false, manual = false) {
           );
           if (token !== serial) return;
           Object.assign(part, data);
+          // A late response must not replace the page the reader chose.
+          if (closeSource) {
+            closeSource.textContent = "切回排版阅读";
+            return;
+          }
         } catch (e) {
           if (token !== serial) return;
           const blocked = ["refused", "restricted", "external"].includes(
             e.message,
           );
-          message.replaceChildren(
+          status.replaceChildren(
             make(
               "p",
-              blocked
-                ? "此章节需在原站阅读，也可以导入已保存的章节。"
-                : "本章暂时读取失败，已保留上次阅读进度。",
+              e.message === "timeout"
+                ? "书源响应超时，已保留上次阅读进度。"
+                : e.message === "refused"
+                  ? "原站拒绝了自动提取，可直接打开原站阅读。"
+                  : blocked
+                    ? "此章节需在原站阅读，也可以导入已保存的章节。"
+                    : "本章暂时读取失败，已保留上次阅读进度。",
             ),
           );
-          if (!blocked)
-            message.append(button("重新提取", () => select(n, pos)));
-          importChapter(message);
-          message.append(
+          if (e.message !== "restricted") showSource();
+          if (!blocked) status.append(button("重新提取", () => select(n, pos)));
+          importChapter(status);
+          status.append(
             link("原站本章 ↗", part.href),
             link("完整目录 ↗", item.page),
           );
@@ -1618,7 +1660,9 @@ async function select(n, pos, switching = false, manual = false) {
                       item.web.slice(4, -5),
                       n,
                       part.href,
-                      item.serial ? () => json(directoryPath(item)) : null,
+                      item.serial && !item.narou
+                        ? () => json(directoryPath(item))
+                        : null,
                     );
                     if (serial !== token) return;
                     if (
@@ -2484,7 +2528,7 @@ async function details(item) {
   const desc = make("p", item.sources.join(" · "));
   body.append(desc);
   if (!anime && item.narou)
-    body.append(make("p", item.size + " 话 · 原站阅读，也可导入本地章节。"));
+    body.append(make("p", item.size + " 话 · 可在线提取，也可打开原站阅读。"));
   else if (!anime && item.web) {
     const info = make("p", "正在读取章节预览…");
     body.append(info);

@@ -1,3 +1,22 @@
+// The browser can display these public chapter pages directly. Keep the
+// frame limited to canonical chapter links, including the selected book ID.
+export function canFrameChapter(book, href) {
+  const match = /^https:\/\/www\.linovel\.net\/book\/(\d+)\.html$/.exec(book);
+  if (match)
+    return (
+      /^https:\/\/www\.linovel\.net\/book\/(\d+)\/\d+\.html$/.exec(
+        href,
+      )?.[1] === match[1]
+    );
+  const narou = /^https:\/\/ncode\.syosetu\.com\/(n\d{4}[a-z]+)\/$/.exec(book);
+  return (
+    !!narou &&
+    /^https:\/\/ncode\.syosetu\.com\/(n\d{4}[a-z]+)\/[1-9]\d*\/$/.exec(
+      href,
+    )?.[1] === narou[1]
+  );
+}
+
 // A moving directory may shift an index. Never render another chapter in its place.
 export async function fetchChapter(
   id,
@@ -27,11 +46,12 @@ export async function fetchChapter(
         });
         data = await res.json();
       } catch (e) {
-        if (attempt || controller.signal.aborted) throw e;
+        if (controller.signal.aborted) throw Error("timeout");
+        if (attempt) throw e;
         continue;
       }
       if (!res.ok) {
-        if (["restricted", "refused"].includes(data.reason))
+        if (["restricted", "refused", "timeout"].includes(data.reason))
           throw Error(data.reason);
         if (!attempt && res.status >= 500) continue;
       }
