@@ -31,6 +31,25 @@ for (const book of JSON.parse(read("../../public/library/web.json"))) {
     },
   );
 }
+const snapshots = JSON.parse(read("linovel-index.json"));
+for (const { serial, page } of JSON.parse(
+  read("../../public/library/linovel.json"),
+)) {
+  const id = page.match(
+    /^https:\/\/www\.linovel\.net\/book\/(\d+)\.html$/,
+  )?.[1];
+  if (!id || serial !== "916" + id || manifest[serial])
+    throw Error("Invalid Linovel directory");
+  const rows = snapshots[serial];
+  if (!rows?.length) throw Error("Missing Linovel snapshot");
+  manifest[serial] = {
+    page,
+    rows: rows.map(([title, chapter]) => {
+      if (!title || !/^\d+$/.test(chapter)) throw Error("Invalid chapter");
+      return [title, page.slice(0, -5) + "/" + chapter + ".html"];
+    }),
+  };
+}
 for (const { serial, page } of JSON.parse(
   read("../../public/library/extra-books.json"),
 )) {

@@ -16,6 +16,9 @@ const counts = eligible(
   listing("aozora"),
 );
 const days = listing("schedule");
+// A small, manually checked collection, independent of bulk source thresholds.
+const curated = listing("linovel");
+counts["轻之文库"] = new Set(curated.map((b: { page: string }) => b.page)).size;
 const airing = new Set(days.flat().map(([id]: [number]) => id));
 const initial = JSON.stringify({
   edition: Date.now().toString(36),
@@ -28,7 +31,7 @@ const initial = JSON.stringify({
   days,
   web: web
     .filter((b: { name: string }) => Object.hasOwn(counts, b.name))
-    .slice(0, 18),
+    .slice(0, 18).concat(curated),
 }).replaceAll("<", "\\u003c");
 ---
 

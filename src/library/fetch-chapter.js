@@ -1,12 +1,28 @@
 // A moving directory may shift an index. Never render another chapter in its place.
-export async function fetchChapter(id, index, href, refresh, request = fetch) {
+export async function fetchChapter(
+  id,
+  index,
+  href,
+  refresh,
+  request = fetch,
+  previous = null,
+) {
+  const page = previous?.next?.match(/_(\d{1,3})\.html$/)?.[1];
+  if (
+    previous &&
+    (!page ||
+      +page < 2 ||
+      previous.next !== href.replace(/\.html$/, "_" + page + ".html"))
+  )
+    throw Error("invalid");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 28000);
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       let data, res;
       try {
-        res = await request("/library/api/read/" + id + "/" + index, {
+        const suffix = page ? "/page/" + page : "";
+        res = await request("/library/api/read/" + id + "/" + index + suffix, {
           signal: controller.signal,
         });
         data = await res.json();
@@ -30,19 +46,22 @@ export async function fetchChapter(id, index, href, refresh, request = fetch) {
       if (
         !res.ok ||
         data.href !== href ||
+        (page && data.startPage !== +page) ||
         !Array.isArray(data.blocks) ||
         !data.blocks.length ||
         !data.blocks.every(
           (b) =>
             typeof b === "string" ||
-            (typeof b?.image === "string" && /^https:\/\//.test(b.image)),
+            (typeof b?.image === "string" &&
+              /^https:\/\//.test(b.image) &&
+              (!b.fallback || /^https:\/\//.test(b.fallback))),
         )
       )
         throw Error("invalid");
       return {
-        blocks: data.blocks,
+        blocks: previous ? previous.blocks.concat(data.blocks) : data.blocks,
         partial: !!data.partial,
-        missing: data.missing > 0,
+        missing: !!previous?.missing || data.missing > 0,
         next:
           data.partial &&
           data.next &&

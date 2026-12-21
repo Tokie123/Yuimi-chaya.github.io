@@ -4,6 +4,7 @@ import { programResponse } from "./programs.js";
 const books = /*MANIFEST*/ {};
 const programs = /*PROGRAMS*/ {};
 const profiles = {
+  "www.linovel.net": [".article-text p.l", ".article-text img"],
   "www.linovelib.com": ["#TextContent p", "#TextContent img, img.imagecontent"],
   "book.sfacg.com": ["#ChapterBody", "#ChapterBody img"],
   "ncode.syosetu.com": [
@@ -34,6 +35,48 @@ function decode(t) {
       : { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " }[s] ||
         " ",
   );
+}
+export function illustrationURLs(el, base) {
+  const candidates = [
+    "data-src",
+    "data-lazy-src",
+    "data-url",
+    "data-original",
+    "data-lazy",
+    "data-actualsrc",
+  ].map((name) => el.getAttribute(name));
+  for (const attr of ["data-srcset", "srcset"]) {
+    const set = el.getAttribute(attr);
+    if (set)
+      for (const part of set.split(",").slice(0, 8))
+        candidates.push(part.trim().split(/\s+/)[0]);
+  }
+  candidates.push(el.getAttribute("src"));
+  const valid = new Set();
+  for (const src of candidates) {
+    if (!src || src.length > 2048) continue;
+    try {
+      const pic = new URL(decode(src), base);
+      if (
+        !/^(?:rin\.linovel\.net|www\.linovelib\.com|(?:img\d*|i)\.readpai\.com|rs\.sfacg\.com|[a-z0-9.-]+\.mitemin\.net|[a-z0-9.-]+\.17k\.com|[a-z0-9.-]+\.zongheng\.com|www\.gushiwen\.cn)$/i.test(
+          pic.hostname,
+        ) ||
+        !/^https?:$/.test(pic.protocol) ||
+        pic.username ||
+        pic.password ||
+        pic.port ||
+        /\/(?:s?loading|blank|placeholder|spacer)\./i.test(pic.pathname) ||
+        !/\.(?:png|jpe?g|webp|avif|gif)(?:!min\d{2,4}jpg)?$/i.test(pic.pathname)
+      )
+        continue;
+      pic.protocol = "https:";
+      valid.add(pic.href);
+      if (valid.size === 2) break;
+    } catch {
+      /* Try the next source-provided attribute. */
+    }
+  }
+  return [...valid];
 }
 async function extract(url) {
   const u = new URL(url),
@@ -79,39 +122,15 @@ async function extract(url) {
     .on(profile[0] + " br, " + profile[0] + " p", { element: flush })
     .on(profile[1], {
       element(el) {
-        const src =
-          el.getAttribute("data-src") ||
-          el.getAttribute("data-lazy-src") ||
-          el.getAttribute("data-url") ||
-          el.getAttribute("data-original") ||
-          el.getAttribute("src");
-        if (!src) {
+        const [image, fallback] = illustrationURLs(el, u);
+        if (!image) {
           missing++;
           return;
         }
-        let pic;
-        try {
-          pic = new URL(decode(src), u);
-        } catch {
-          return;
-        }
-        if (
-          !/^(?:www\.linovelib\.com|(?:img\d*|i)\.readpai\.com|rs\.sfacg\.com|[a-z0-9.-]+\.mitemin\.net|[a-z0-9.-]+\.17k\.com|[a-z0-9.-]+\.zongheng\.com|www\.gushiwen\.cn)$/i.test(
-            pic.hostname,
-          ) ||
-          !/^https?:$/.test(pic.protocol) ||
-          pic.username ||
-          pic.password ||
-          pic.port ||
-          !/\.(?:png|jpe?g|webp|avif)$/i.test(pic.pathname)
-        ) {
-          missing++;
-          return;
-        }
-        pic.protocol = "https:";
         flush();
         blocks.push({
-          image: pic.href,
+          image,
+          fallback,
           caption: (el.getAttribute("alt") || "").slice(0, 120),
         });
       },
@@ -160,7 +179,11 @@ export function directoryRows(page, html) {
   const origin = new URL(page).origin,
     rows = new Map();
   let pattern, prefix;
-  if (origin === "https://www.linovelib.com") {
+  if (origin === "https://www.linovel.net") {
+    pattern =
+      /<div\s+class="chapter">\s*<a\s+href="(\/book\/\d+\/\d+\.html)">([^<]+)<\/a>/g;
+    prefix = new URL(page).pathname.replace(/\.html$/, "/");
+  } else if (origin === "https://www.linovelib.com") {
     pattern = /<a href="(\/novel\/\d+\/\d+\.html)">([^<]+)</g;
     prefix = page.slice(origin.length, -5) + "/";
   } else if (origin === "https://book.sfacg.com") {
@@ -183,14 +206,27 @@ export function directoryRows(page, html) {
   }
   return Array.from(rows, ([href, title]) => [title, href]);
 }
-async function directory(page) {
+export function extendsSnapshot(rows, snapshot) {
+  return snapshot.every((row, i) => row[1] === rows[i]?.[1]);
+}
+async function directory(page, snapshot, ctx) {
   const path = page
     .replace(/(linovelib\.com\/novel\/\d+)\.html$/, "$1/catalog")
     .replace(/(sfacg\.com\/Novel\/\d+\/)$/, "$1MainIndex/");
   const key =
     "https://lyrain.cn/library/api/read/_directory/" + encodeURIComponent(path);
   const cached = await caches.default.match(key);
-  if (cached) return cached.json();
+  if (cached) {
+    const rows = await cached.json();
+    if (!snapshot || extendsSnapshot(rows, snapshot)) return rows;
+  }
+  if (snapshot) {
+    ctx.waitUntil(refreshDirectory(page, path, key, snapshot).catch(() => {}));
+    return snapshot;
+  }
+  return refreshDirectory(page, path, key);
+}
+async function refreshDirectory(page, path, key, snapshot) {
   const res = await fetch(path, {
     redirect: "manual",
     signal: AbortSignal.timeout(7500),
@@ -203,6 +239,8 @@ async function directory(page) {
     throw Error("directory");
   const rows = directoryRows(page, await res.text());
   if (!rows.length) throw Error("empty");
+  // Cached chapters must retain their original indexes even after a catalog edit.
+  if (snapshot && !extendsSnapshot(rows, snapshot)) return snapshot;
   await caches.default
     .put(
       key,
@@ -220,11 +258,23 @@ export function chapterURL(entry, index) {
       : undefined;
   return entry?.[index];
 }
-export async function readPages(href, load = extract) {
+// Only a page number can be supplied. Rebuild the URL from the trusted catalog.
+export function resumeURL(href, page) {
+  if (
+    !Number.isInteger(page) ||
+    page < 2 ||
+    page > 999 ||
+    !/^https:\/\/www\.linovelib\.com\/novel\/\d+\/\d+\.html$/.test(href)
+  )
+    return null;
+  return href.slice(0, -5) + "_" + page + ".html";
+}
+export async function readPages(href, load = extract, startPage = 1) {
   const blocks = [];
   let missing = 0;
   const start = Date.now();
-  let next = href;
+  let next = startPage === 1 ? href : resumeURL(href, startPage);
+  if (!next) throw Error("unsupported");
   for (let i = 0; next && i < 18; i++) {
     let data;
     try {
@@ -247,7 +297,14 @@ export async function readPages(href, load = extract) {
     missing += data.missing || 0;
     next = data.next;
   }
-  return { href, blocks, partial: !!next, next, missing };
+  return {
+    href,
+    blocks,
+    partial: !!next,
+    next,
+    missing,
+    reason: next ? "budget" : undefined,
+  };
 }
 async function gutenberg(id, ctx) {
   const key = "https://lyrain.cn/library/api/read/pg/" + id;
@@ -292,19 +349,29 @@ export default {
     if (pg && books["pg" + pg[1]])
       return gutenberg(pg[1], ctx).catch(() => response({}, 502));
     const match = u.pathname.match(
-      /^\/library\/api\/read\/(\d+)\/(index|\d{1,5})$/,
+      /^\/library\/api\/read\/(\d+)\/(index|\d{1,5})(?:\/page\/([1-9]\d{0,2}))?$/,
     );
     const entry = match && books[match[1]];
-    if (!entry) return response({}, 404);
+    if (!entry || (match[3] && match[2] === "index")) return response({}, 404);
     try {
       let href;
-      if (typeof entry === "string") {
+      if (entry.rows) {
+        if (match[2] === "index")
+          return response(await directory(entry.page, entry.rows, ctx));
+        const rows = entry.rows[match[2]]
+          ? entry.rows
+          : await directory(entry.page, entry.rows, ctx);
+        href = rows[match[2]]?.[1];
+      } else if (typeof entry === "string") {
         const rows = await directory(entry);
         if (match[2] === "index") return response(rows);
         href = rows[match[2]]?.[1];
       } else href = chapterURL(entry, Number(match[2]));
       if (!href) return response({}, 404);
-      const data = await readPages(href);
+      if (match[3] && !resumeURL(href, Number(match[3])))
+        return response({}, 404);
+      const data = await readPages(href, extract, Number(match[3] || 1));
+      if (match[3]) data.startPage = Number(match[3]);
       return response(data);
     } catch (error) {
       const reason = [

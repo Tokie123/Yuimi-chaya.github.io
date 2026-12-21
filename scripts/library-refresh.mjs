@@ -74,6 +74,10 @@ console.log("Updated listings:", total);
 
 // Independent compressed parts let the browser keep useful results on a slow connection.
 import { gzipSync } from "node:zlib";
+for (const name of ["extra-books", "editions"]) {
+  const original = fs.readFileSync(root + "/" + name + ".json");
+  fs.writeFileSync(root + "/" + name + ".bin", gzipSync(original, { level: 9 }));
+}
 for (let i = 0; i < 6; i++) {
   const stride = Math.ceil(shows.length / 6);
   fs.writeFileSync(

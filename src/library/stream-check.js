@@ -42,6 +42,24 @@ export async function probeHls(href, pos = 0, request = fetch) {
         .decode(await prefix(response, 256 * 1024))
         .trim();
       if (!/^#EXTM3U(?:\s|$)/.test(raw)) return result("failed");
+      // Prefer a low-bandwidth video rendition over an audio-only stream.
+      const variants = [
+        ...raw.matchAll(/^#EXT-X-STREAM-INF:([^\r\n]*)\r?\n([^#\r\n]+)/gm),
+      ]
+        .map(([, attrs, path]) => ({
+          path: path.trim(),
+          bandwidth:
+            Number(attrs.match(/(?:^|,)BANDWIDTH=(\d+)/)?.[1]) || Infinity,
+          video: /RESOLUTION=|avc[13]|hev1|hvc1|vp09|av01/i.test(attrs),
+        }))
+        .sort(
+          (a, b) =>
+            Number(b.video) - Number(a.video) || a.bandwidth - b.bandwidth,
+        );
+      if (variants.length) {
+        href = url(variants[0].path, base);
+        continue;
+      }
       let elapsed = 0,
         duration,
         child,
@@ -99,10 +117,15 @@ export function checkStream(address, { fresh = false, pos = 0 } = {}) {
     return checkEndpoint(address, { fresh });
   const key = address + "|" + Math.floor(pos / 10);
   const cached = recent.get(key);
-  if (!fresh && cached && Date.now() - cached.at < 30000) return cached.value;
+  if (!fresh && cached && Date.now() - cached.at < cached.ttl)
+    return cached.value;
   if (recent.size >= 100) recent.delete(recent.keys().next().value);
   const value = probeHls(address, pos);
-  recent.set(key, { at: Date.now(), value });
+  const entry = { at: Date.now(), value, ttl: 30000 };
+  recent.set(key, entry);
+  value.then(({ status }) => {
+    if (status !== "ok") entry.ttl = 5000;
+  });
   return value;
 }
 

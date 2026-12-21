@@ -3,7 +3,7 @@ export function savedChapter(source, base) {
   const node = document.createElement("template");
   node.innerHTML = source;
   const body = node.content.querySelector(
-    "#TextContent,#ChapterBody,.p-novel__body,#readArea .p,.content[data-prescription='0'],.contson,article,main",
+    ".article-text,#TextContent,#ChapterBody,.p-novel__body,#readArea .p,.content[data-prescription='0'],.contson,article,main",
   );
   if (!body) throw Error("没有找到章节正文");
   body
@@ -39,12 +39,12 @@ export function savedChapter(source, base) {
           u.username ||
           u.password ||
           u.port ||
-          !/\.(webp|avif|jpg|jpeg|gif|png)$/i.test(u.pathname)
+          !/\.(webp|avif|jpg|jpeg|gif|png)(?:!min\d{2,4}jpg)?$/i.test(u.pathname)
         )
           return;
         if (
           u.origin !== new URL(base).origin &&
-          !/^(img\d*\.readpai\.com|rs\.sfacg\.com|[\w.-]+\.mitemin\.net|[\w.-]+\.17k\.com|[\w.-]+\.zongheng\.com)$/.test(
+          !/^(rin\.linovel\.net|(?:img\d*|i)\.readpai\.com|rs\.sfacg\.com|[\w.-]+\.mitemin\.net|[\w.-]+\.17k\.com|[\w.-]+\.zongheng\.com)$/.test(
             u.hostname,
           )
         )

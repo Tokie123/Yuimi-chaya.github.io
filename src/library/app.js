@@ -610,6 +610,24 @@ async function init(which = tab) {
     }),
   );
 }
+async function bookListing(name) {
+  const base = "/library/" + name;
+  if (
+    window.DecompressionStream &&
+    ["extra-books", "editions"].includes(name)
+  ) {
+    try {
+      const res = await resource(base + ".bin?v=1", AbortSignal.timeout(4500));
+      const rows = await new Response(
+        res.body.pipeThrough(new DecompressionStream("gzip")),
+      ).json();
+      if (Array.isArray(rows) && rows.length) return rows;
+    } catch {
+      /* Old Pages deployments and mirrors may only have JSON. */
+    }
+  }
+  return json(base + ".json?v=7", AbortSignal.timeout(12000));
+}
 async function loadCatalog(kind) {
   const anime = kind === "anime";
   const seed = anime
@@ -654,15 +672,17 @@ async function loadCatalog(kind) {
   } else {
     const [books, ao, web, extra, editions] = await Promise.all(
       ["books", "aozora", "web", "extra-books", "editions"].map((k) =>
-        json("/library/" + k + ".json?v=7", AbortSignal.timeout(12000)).catch(
-          () => {
-            if (!errors.includes(k)) errors.push(k);
-            return null;
-          },
-        ),
+        bookListing(k).catch(() => {
+          if (!errors.includes(k)) errors.push(k);
+          return null;
+        }),
       ),
     );
-    for (const item of [...(web || []), ...(extra || [])]) {
+    for (const item of [
+      ...(web || []),
+      ...initial.web.filter((b) => b.name === "轻之文库"),
+      ...(extra || []),
+    ]) {
       const b = bookRow(item);
       if (Object.hasOwn(counts, b.name) || historyMap[identity(b)])
         rows.push(b);
@@ -1167,18 +1187,19 @@ function failure(err) {
       }),
     );
 }
+const routeRequests = new Map();
 async function routeFile(item) {
   if (item.episodeRoutes) return item.episodeRoutes;
   if (item.index == null || !item.sources.some((n) => routeNames.includes(n)))
     return [];
   const path = "/library/routes-" + (item.index % 96) + ".json";
-  try {
-    return (await json(path + "?v=" + edition, AbortSignal.timeout(4500)))[
-      item.index
-    ];
-  } catch {
-    return (await json(path, AbortSignal.timeout(7000)))[item.index];
+  if (!routeRequests.has(path)) {
+    const pending = json(path + "?v=" + edition, AbortSignal.timeout(4500))
+      .catch(() => json(path, AbortSignal.timeout(7000)))
+      .finally(() => routeRequests.delete(path));
+    routeRequests.set(path, pending);
   }
+  return (await routeRequests.get(path))[item.index];
 }
 async function loadSource(n, pos = 0, switching = false, manual = false) {
   clean();
@@ -1252,8 +1273,7 @@ async function loadSource(n, pos = 0, switching = false, manual = false) {
   } catch {
     if (serial === token) {
       failure("目录暂时不可用，请重试或换源。");
-      if (current?.serial)
-        message.append(link("查看原站目录 ↗", current.page));
+      if (current?.serial) message.append(link("查看原站目录 ↗", current.page));
     }
   }
 }
@@ -1462,7 +1482,7 @@ async function select(n, pos, switching = false, manual = false) {
   try {
     if (book) {
       const item = current;
-      function importChapter(target) {
+      function importChapter(target, append = false) {
         const file = make("input"),
           notice = make("p");
         file.type = "file";
@@ -1480,7 +1500,7 @@ async function select(n, pos, switching = false, manual = false) {
               : savedChapter(source, part.href);
             if (!blocks.length) throw Error("未找到内容");
             Object.assign(part, {
-              blocks,
+              blocks: append ? part.blocks.concat(blocks) : blocks,
               partial: false,
               missing: false,
               next: null,
@@ -1492,7 +1512,10 @@ async function select(n, pos, switching = false, manual = false) {
           }
         };
         target.append(
-          button("读取本章 HTML / TXT", () => file.click()),
+          button(
+            append ? "追加本章剩余内容（HTML / TXT）" : "读取本章 HTML / TXT",
+            () => file.click(),
+          ),
           file,
           notice,
         );
@@ -1578,7 +1601,43 @@ async function select(n, pos, switching = false, manual = false) {
             !blocks.some((b) => b.image || b.bytes)))
       ) {
         article.append(
-          make("p", "来源没有返回可显示的插画。"),
+          make(
+            "p",
+            blocks.some((b) => b.image || b.bytes)
+              ? "部分插画未能提取，已保留可用内容。"
+              : "来源没有返回可显示的插画。",
+          ),
+          ...(part.local
+            ? []
+            : [
+                button("重新提取插画", async (e) => {
+                  const btn = e.currentTarget;
+                  btn.disabled = true;
+                  try {
+                    const data = await fetchChapter(
+                      item.web.slice(4, -5),
+                      n,
+                      part.href,
+                      item.serial ? () => json(directoryPath(item)) : null,
+                    );
+                    if (serial !== token) return;
+                    if (
+                      !data.blocks.some((b) => b.image) ||
+                      (data.partial &&
+                        (!part.partial || data.blocks.length < blocks.length))
+                    )
+                      throw Error();
+                    const local = blocks.filter((b) => b.localImage);
+                    Object.assign(part, data, {
+                      blocks: data.blocks.concat(local),
+                    });
+                    select(n, progress());
+                  } catch {
+                    btn.textContent = "未获取到插画，稍后重试";
+                    btn.disabled = false;
+                  }
+                }),
+              ]),
           link("查看原章插画 ↗", part.href),
         );
         importChapter(article);
@@ -1605,6 +1664,19 @@ async function select(n, pos, switching = false, manual = false) {
           images,
         );
       }
+      const failedImages = new Map();
+      const imageNotice = make("aside");
+      const imageCount = make("span");
+      imageNotice.append(
+        imageCount,
+        button("重试未加载的插画", () => {
+          const retries = [...failedImages.values()];
+          failedImages.clear();
+          imageNotice.remove();
+          for (const retry of retries) retry();
+        }),
+      );
+      if (part.href) imageNotice.append(link("原章查看 ↗", part.href));
       for (const b of blocks) {
         if (typeof b === "string") {
           for (const line of b.split(/\r?\n/))
@@ -1612,6 +1684,8 @@ async function select(n, pos, switching = false, manual = false) {
         } else {
           const fig = make("figure"),
             img = make("img");
+          img.loading = firstImage ? "eager" : "lazy";
+          img.decoding = "async";
           if (b.bytes) {
             img.src = URL.createObjectURL(
               new Blob([b.bytes], { type: b.mime }),
@@ -1620,7 +1694,6 @@ async function select(n, pos, switching = false, manual = false) {
           } else img.src = url(b.image);
           img.alt = b.caption || "章节插图";
           img.tabIndex = 0;
-          img.loading = firstImage ? "eager" : "lazy";
           firstImage = false;
           img.onclick = () => {
             $("#zoom img").src = img.src;
@@ -1630,14 +1703,19 @@ async function select(n, pos, switching = false, manual = false) {
             if (e.key === "Enter") img.click();
           };
           img.onerror = () => {
-            fig.replaceChildren(
-              make("span", "插图暂不可用　"),
-              button("重新加载", () => {
-                fig.replaceChildren(img);
-                img.src = img.src;
-              }),
-            );
-            if (part.href) fig.append(link("原章查看 ↗", part.href));
+            if (serial !== token) return;
+            if (b.fallback && img.src !== url(b.fallback)) {
+              img.src = url(b.fallback);
+              return;
+            }
+            fig.hidden = true;
+            failedImages.set(fig, () => {
+              fig.hidden = false;
+              img.src = b.bytes ? img.src : url(b.image);
+            });
+            imageCount.textContent =
+              failedImages.size + " 张插画暂时无法加载。";
+            if (!imageNotice.isConnected) fig.before(imageNotice);
           };
           fig.append(img);
           if (b.caption) fig.append(make("figcaption", b.caption));
@@ -1652,32 +1730,43 @@ async function select(n, pos, switching = false, manual = false) {
             "本章仅加载了部分正文。" +
               (["restricted", "refused"].includes(part.reason)
                 ? "来源限制了后续分页。"
-                : "后续分页暂时无法读取。"),
+                : part.reason === "budget"
+                  ? "可从断点继续加载。"
+                  : "后续分页暂时无法读取。"),
           ),
         );
         if (part.next) warning.append(link("从缺失页续读 ↗", part.next));
         if (!["restricted", "refused"].includes(part.reason))
           warning.append(
-            button("重试后续分页", async (e) => {
-              const btn = e.currentTarget;
-              btn.disabled = true;
-              try {
-                const data = await fetchChapter(
-                  item.web.slice(4, -5),
-                  n,
-                  part.href,
-                );
-                if (token !== serial) return;
-                if (data.partial && data.blocks.length <= blocks.length)
-                  throw Error();
-                Object.assign(part, data);
-                select(n, progress());
-              } catch {
-                btn.textContent = "暂未恢复，点此重试";
-                btn.disabled = false;
-              }
-            }),
+            button(
+              part.reason === "budget" ? "继续加载本章" : "重试后续分页",
+              async (e) => {
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                try {
+                  const data = await fetchChapter(
+                    item.web.slice(4, -5),
+                    n,
+                    part.href,
+                    item.serial && !item.narou
+                      ? () => json(directoryPath(item))
+                      : null,
+                    fetch,
+                    part.next ? part : null,
+                  );
+                  if (token !== serial) return;
+                  if (data.partial && data.blocks.length <= blocks.length)
+                    throw Error();
+                  Object.assign(part, data);
+                  select(n, progress());
+                } catch {
+                  btn.textContent = "暂未恢复，点此重试";
+                  btn.disabled = false;
+                }
+              },
+            ),
           );
+        importChapter(warning, true);
         importChapter(warning);
         article.append(warning);
       }
@@ -1905,9 +1994,18 @@ async function select(n, pos, switching = false, manual = false) {
         const h = (engine = new Hls({
           maxBufferLength: 24,
           enableWorker: true,
+          capLevelToPlayerSize: true,
+          startLevel: 0,
         }));
+        let recovered = false;
         h.on(Hls.Events.ERROR, (_, e) => {
-          if (e.fatal) failed();
+          if (!e.fatal || serial !== token || engine !== h) return;
+          if (!recovered && e.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            recovered = true;
+            h.recoverMediaError();
+            return;
+          }
+          failed();
         });
         h.loadSource(src);
         h.attachMedia(video);
@@ -2563,9 +2661,8 @@ function videoTools(video) {
     toggle.textContent = "弹幕加载中…";
     const address = parts[index].url;
     try {
-      const { onlineComments, videoId, platformId } = await import(
-        "./danmaku.js"
-      );
+      const { onlineComments, videoId, platformId } =
+        await import("./danmaku.js");
       if (media !== video || request !== currentRequest) return;
       const id = value ? platformId(value) : videoId(address);
       const sec = video.currentTime;
@@ -2854,7 +2951,13 @@ function readerTools(n) {
                   new Blob([b.bytes], { type: b.mime }),
                 );
                 blobs.push(img.src);
-              } else img.src = url(b.image);
+              } else {
+                img.onerror = () => {
+                  img.onerror = null;
+                  if (b.fallback) img.src = url(b.fallback);
+                };
+                img.src = url(b.image);
+              }
               img.onclick = () => {
                 $("#zoom img").src = img.src;
                 $("#zoom").showModal();
