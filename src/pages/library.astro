@@ -19,10 +19,14 @@ const days = listing("schedule");
 // A small, manually checked collection, independent of bulk source thresholds.
 const curated = listing("linovel");
 counts["轻之文库"] = new Set(curated.map((b: { page: string }) => b.page)).size;
+const complete = listing("complete");
+for (const { name } of complete) counts[name] = (counts[name] || 0) + 1;
+counts["纵横中文网"] = web.filter((b: { name: string }) => b.name === "纵横中文网").length;
 const airing = new Set(days.flat().map(([id]: [number]) => id));
 const initial = JSON.stringify({
   edition: Date.now().toString(36),
   counts,
+  complete,
   profiles: Array.from({length:12},(_,i)=>Object.keys(listing("profile-"+i)).map(Number)).flat(),
   shows: shows.filter(
     (s: { id: number }, i: number) =>

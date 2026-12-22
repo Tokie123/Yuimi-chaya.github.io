@@ -123,6 +123,9 @@ const topic = {
     "2025",
   ],
   book: [
+    "站内全文",
+    "科幻故事",
+    "后室怪谈",
     "插画轻小说",
     "日系轻小说",
     "原创轻小说",
@@ -193,7 +196,7 @@ function enabled(item) {
     (n) => !off.has(n) && (!filterSource.value || filterSource.value === n),
   );
 }
-let genre = "";
+let genre = tab === "book" && params.get("full") === "1" ? "站内全文" : "";
 const titleFor = {
   anime: "热门番组",
   calendar: "放送日历",
@@ -310,6 +313,20 @@ function search() {
       $("#moods").append(resume);
     }
   }
+  if (
+    tab === "book" &&
+    !term &&
+    !filterSource.value &&
+    (!genre || genre === "站内全文")
+  ) {
+    const full = button(genre ? "查看全部小说" : "站内全文 · 无需跳转", () => {
+      genre = genre ? "" : "站内全文";
+      history.replaceState(null, "", genre ? "?type=book&full=1" : "?type=book");
+      updateList();
+    });
+    full.setAttribute("aria-pressed", String(!!genre));
+    $("#moods").append(full);
+  }
   if (tab === "shelf") {
     for (const state of ["", ...new Set([...states, ...reading])]) {
       if (
@@ -406,17 +423,27 @@ function paint(start) {
     }
     if (i.kind === "anime")
       cover.append(make("b", i.score ? "★ " + i.score.toFixed(1) : "暂无评分"));
+    else if (i.complete)
+      cover.append(make("b", i.size > 1 ? "全 " + i.size + " 卷" : "站内全文"));
     else if (i.web)
       cover.append(
         make(
           "b",
-          i.native ? "站内阅读" : i.supported ? "在线提取" : "原站阅读",
+          i.native
+            ? "站内阅读"
+            : i.name === "纵横中文网"
+              ? "部分章节"
+              : i.supported
+                ? "在线提取"
+                : "原站阅读",
         ),
       );
     const info = record(i),
       sub =
         i.kind === "book"
-          ? [i.author, i.web ? i.name : ""].filter(Boolean).join(" · ")
+          ? [i.author, i.web || i.complete ? i.name : ""]
+              .filter(Boolean)
+              .join(" · ")
           : [
               i.year,
               i.official ? "官方视频" : i.size ? i.size + " 集" : "原站选集",
@@ -628,9 +655,19 @@ async function bookListing(name) {
 }
 async function loadCatalog(kind) {
   const anime = kind === "anime";
+  const completeBooks = anime
+    ? []
+    : initial.complete.map((b) => ({
+        ...b,
+        kind: "book",
+        complete: true,
+        sources: [b.name],
+        tags: [...b.tags, "站内全文"],
+        alias: b.name,
+      }));
   const seed = anime
     ? initial.shows.map((i) => ({ ...i, kind: "anime" }))
-    : initial.web.map(bookRow);
+    : [...completeBooks, ...initial.web.map(bookRow)];
   if (anime) schedule = initial.days;
   if (!core.some((i) => i.kind === kind)) {
     core.push(...seed);
@@ -655,7 +692,7 @@ async function loadCatalog(kind) {
         .catch(() => {});
     }
   }
-  const rows = [];
+  const rows = [...completeBooks];
   if (anime) {
     for (const s of await readCatalog()) {
       const sources = s.sources.filter((n) => routeNames.includes(n));
@@ -1025,6 +1062,18 @@ function credits() {
     else el.append(make("span", "暂无评分"));
   } else {
     el.append(make("span", current.author));
+    if (current.complete && activeSource === current.name) {
+      el.append(link(current.name + " · 原文 ↗", current.page));
+      if (current.cc)
+        el.append(
+          link(
+            "纯文字重排 · CC BY-SA 3.0 ↗",
+            "https://creativecommons.org/licenses/by-sa/3.0/",
+          ),
+        );
+    }
+    if (current.name === "纵横中文网" && current.name === activeSource)
+      el.append(make("span", "仅收录部分公开章节"));
     if (current.page && activeSource === "古典原典")
       el.append(link("Project Gutenberg · 简体整理 ↗", current.page));
   }
@@ -1216,7 +1265,9 @@ async function loadSource(n, pos = 0, switching = false, manual = false) {
         : item.custom.get(activeSource) || item.parts;
     const web = item.web && item.name === activeSource;
     $("#settings").hidden = item.kind !== "book" || !!web;
-    if (item.pg && activeSource === item.name) {
+    if (item.complete && activeSource === item.name) {
+      items = item.parts ||= await json(item.volume);
+    } else if (item.pg && activeSource === item.name) {
       if (item.volume) items = await json(item.volume);
       else if (!items) {
         const response = await resource(bookEndpoint(item, activeSource));
@@ -2970,7 +3021,8 @@ function turns() {
 function readerTools(n) {
   if (
     (["古典原典", "花庭文库", "插图原典"].includes(activeSource) ||
-      current.native) &&
+      current.native ||
+      (current.complete && current.name === activeSource)) &&
     "serviceWorker" in navigator
   )
     tools.append(button("存为离线", (e) => cacheReading(e.currentTarget)));
@@ -3342,7 +3394,7 @@ $("#personal").onclick = () => {
     make("h3", "离线阅读"),
     make(
       "p",
-      "在花庭文库或古典原典的章节内选择「存为离线」，再用同一浏览器访问书库。",
+      "在站内全文、花庭文库或古典原典的章节内选择「存为离线」，再用同一浏览器访问书库。",
     ),
     button("清除离线缓存", async () => {
       await caches.delete("lyrain-reader-v1");
@@ -3378,7 +3430,7 @@ async function cacheReading(btn) {
     await cache.addAll(
       [...assets].filter((h) => url(h).startsWith(location.origin + "/")),
     );
-    btn.textContent = "本章已离线";
+    btn.textContent = current?.complete ? "全文已离线" : "本章已离线";
   } catch {
     btn.disabled = false;
     btn.textContent = "缓存失败 · 重试";

@@ -1,0 +1,130 @@
+[
+  {
+    "name": "SCP 基金会中文分部",
+    "title": "坠星者",
+    "author": "Lyrics Linn",
+    "page": "https://scp-wiki-cn.wikidot.com/falling-into-stars",
+    "category": "科幻故事",
+    "tags": [
+      "科幻游戏"
+    ],
+    "cc": true,
+    "volume": "/library/complete/falling-into-stars.json",
+    "size": 1
+  },
+  {
+    "name": "后室中文维基",
+    "title": "太阳和无足鸟",
+    "author": "Truman22",
+    "page": "https://backrooms-wiki-cn.wikidot.com/fly-my-wings",
+    "category": "后室怪谈",
+    "tags": [
+      "悬疑推理"
+    ],
+    "cc": true,
+    "volume": "/library/complete/fly-my-wings.json",
+    "size": 1
+  },
+  {
+    "name": "SCP 基金会中文分部",
+    "title": "最终之作",
+    "author": "Old wall、Rye Travis、62ECN、Dr-wengwan",
+    "page": "https://scp-wiki-cn.wikidot.com/last-order",
+    "category": "科幻故事",
+    "tags": [
+      "科幻游戏"
+    ],
+    "cc": true,
+    "volume": "/library/complete/last-order.json",
+    "size": 1
+  },
+  {
+    "name": "后室中文维基",
+    "title": "只要我通关后室，我就能获得一亿……",
+    "author": "xislandelisand、Ellov、WhiteBlade VIKC",
+    "page": "https://backrooms-wiki-cn.wikidot.com/front-runners",
+    "category": "后室怪谈",
+    "tags": [
+      "悬疑推理"
+    ],
+    "cc": true,
+    "volume": "/library/complete/front-runners.json",
+    "size": 1
+  },
+  {
+    "name": "SCP 基金会中文分部",
+    "title": "Jack Bright在此安息",
+    "author": "Lyrics Linn",
+    "page": "https://scp-wiki-cn.wikidot.com/jack-bright-resting-at-last",
+    "category": "科幻故事",
+    "tags": [
+      "科幻游戏"
+    ],
+    "cc": true,
+    "volume": "/library/complete/jack-bright-resting-at-last.json",
+    "size": 1
+  },
+  {
+    "name": "后室中文维基",
+    "title": "醉弹钢琴",
+    "author": "Freshpasta67",
+    "page": "https://backrooms-wiki-cn.wikidot.com/play-the-piano-drunk",
+    "category": "后室怪谈",
+    "tags": [
+      "悬疑推理"
+    ],
+    "cc": true,
+    "volume": "/library/complete/play-the-piano-drunk.json",
+    "size": 1
+  },
+  {
+    "name": "SCP 基金会中文分部",
+    "title": "你必须十分努力，才能死得毫不费劲",
+    "author": "DouglasLiu",
+    "page": "https://scp-wiki-cn.wikidot.com/spare-no-effort-so-that-you-can-die-easily",
+    "category": "科幻故事",
+    "tags": [
+      "科幻游戏"
+    ],
+    "cc": true,
+    "volume": "/library/complete/spare-no-effort-so-that-you-can-die-easily.json",
+    "size": 1
+  },
+  {
+    "name": "后室中文维基",
+    "title": "地狱级投资挑战！ 一不小心买错房，到底有多恐怖？",
+    "author": "ShadowInky",
+    "page": "https://backrooms-wiki-cn.wikidot.com/a-failed-investment",
+    "category": "后室怪谈",
+    "tags": [
+      "悬疑推理"
+    ],
+    "cc": true,
+    "volume": "/library/complete/a-failed-investment.json",
+    "size": 1
+  },
+  {
+    "name": "汉川草庐",
+    "title": "警世通言（汉川草庐版）",
+    "author": "冯梦龙",
+    "page": "https://github.com/xp44mm/hanchuancaolu/tree/master/%E8%AD%A6%E4%B8%96%E9%80%9A%E8%A8%80",
+    "category": "中文经典",
+    "tags": [
+      "古典小说"
+    ],
+    "volume": "/library/complete/jing-shi.json",
+    "size": 40
+  },
+  {
+    "name": "汉川草庐",
+    "title": "喻世明言（汉川草庐版）",
+    "author": "冯梦龙",
+    "page": "https://github.com/xp44mm/hanchuancaolu/tree/master/%E5%96%BB%E4%B8%96%E6%98%8E%E8%A8%80",
+    "category": "中文经典",
+    "tags": [
+      "古典小说"
+    ],
+    "volume": "/library/complete/yu-shi.json",
+    "size": 40
+  }
+]
