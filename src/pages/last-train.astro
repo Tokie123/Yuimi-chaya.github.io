@@ -1,0 +1,32 @@
+---
+import "../station/night.css";
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#061733"/>
+<title>雨停以前，末班车 · Lyrain Lab</title>
+<meta name="description" content="在花庭站等一班开往昨天的列车。一个关于失物、夏天与告别的互动短篇。"/>
+<link rel="canonical" href="https://lyrain.cn/last-train/"/>
+<meta property="og:image" content="https://lyrain.cn/station-1080.webp"/>
+</head>
+<body>
+<img id="land" alt="" src="/station-1672.webp" srcset="/station-640.webp 640w, /station-1080.webp 1080w, /station-1672.webp 1672w" sizes="(max-width:700px) 110vw, 100vw" fetchpriority="high"/>
+<div class="veil"></div>
+<header><a href="/">✧　Lyrain Lab</a><nav><a href="/library/?type=book&full=1">书库</a><button id="sound" aria-pressed="false">♫　雨声关</button></nav></header>
+<main>
+<section id="scene" aria-live="polite" tabindex="-1">
+<small id="eyebrow">花庭站　 /　 23:57</small>
+<h1>雨停以前，<br/>末班车</h1>
+<div id="prose"><p>一张没有日期的车票，一只等了你很久的猫。</p></div>
+<div id="options"><button id="start">检票上车　→</button></div>
+<noscript>请开启 JavaScript 再选择你的旅程。</noscript>
+</section>
+</main>
+<footer><button id="prev" hidden>←　上一步</button><span id="line">LYRAIN　 /　 夜行线</span><button id="album">车票夹　0 / 4</button></footer>
+<dialog aria-labelledby="book-title"><form method="dialog"><button aria-label="关闭车票夹">×</button></form><small>LYRAIN　 /　 NIGHT LINE</small><h2 id="book-title">我的车票</h2><div id="tickets"></div><p>选择已点亮的站名，保存该站纪念票。进度只保存在这台设备的浏览器里。</p><div id="after"></div></dialog>
+<script>import "../station/story.js";</script>
+</body>
+</html>

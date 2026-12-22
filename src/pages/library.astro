@@ -1,4 +1,5 @@
 ---
+import Invitation from "../station/Invitation.astro";
 import "../library/style.css";
 import "../library/screening.css";
 import "../library/watch.css";
@@ -22,6 +23,12 @@ counts["轻之文库"] = new Set(curated.map((b: { page: string }) => b.page)).s
 const complete = listing("complete");
 for (const { name } of complete) counts[name] = (counts[name] || 0) + 1;
 counts["纵横中文网"] = web.filter((b: { name: string }) => b.name === "纵横中文网").length;
+// These locally stored editions have complete, ordered chapter lists.
+for (const b of listing("editions")) {
+  if (!["23910","23835","24239","25124","25376"].includes(b.pg)) continue;
+  const parts = listing(b.pg);
+  complete.push({...b, size:parts.length, unit:b.pg==="24239"?"卷":"回"});
+}
 const airing = new Set(days.flat().map(([id]: [number]) => id));
 const initial = JSON.stringify({
   edition: Date.now().toString(36),
@@ -137,6 +144,7 @@ const initial = JSON.stringify({
       </section>
       <div id="moods" class="flow"></div>
       <div class="flow" id="retry"></div>
+      <div id="train" hidden><Invitation /></div>
       <div id="cards"></div>
       <button id="more" hidden>再看一些 ↓</button>
       <button id="up" aria-label="回到顶部" hidden

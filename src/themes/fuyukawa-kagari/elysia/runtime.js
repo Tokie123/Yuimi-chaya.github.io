@@ -207,7 +207,8 @@ import { mountGarden } from "./garden-mode.js";
 // Rebind after an Astro swap, including the persisted (sometimes hidden) home.
 function revealImage(img) {
   if (!img.dataset.near) return;
-  img.src = img.dataset.near;
+  if (img.closest(".night-line") && mobile.matches) img.src = "/station-640.webp";
+  else img.src = img.dataset.near;
   delete img.dataset.near;
 }
 let nearImages;
@@ -916,7 +917,9 @@ $("footer").insertAdjacentHTML(
   "afterbegin",
   `<div class="footclock">${timerMarkup()}</div><p>© Lyrain Lab　·　基于 ${ext("https://github.com/Yuimi-chaya/Yuimi-chaya.github.io", "Yuimi-chaya / Fuyukawa Kagari")} 二次设计</p>`,
 );
+let clockMinute, clockDate, clockZone;
 function tick() {
+  if (document.hidden) return;
   let d = new Date();
   $$("[data-clock]").forEach(
     (x) =>
@@ -924,16 +927,18 @@ function tick() {
         .map(pad)
         .join(":")),
   );
-  $$("[data-date]").forEach((x) => (x.textContent = dateText(d)));
-  $$("[data-zone]").forEach(
-    (x) =>
-      (x.textContent =
-        Intl.DateTimeFormat().resolvedOptions().timeZone + "　·　本地时间"),
-  );
+  const minute = Math.floor(d.getTime()/60000);
+  if (minute !== clockMinute) {
+    clockMinute=minute;
+    clockDate=dateText(d);
+    clockZone=Intl.DateTimeFormat().resolvedOptions().timeZone+"　·　本地时间";
+  }
+  $$("[data-date]").forEach((x) => {if(x.textContent!==clockDate)x.textContent=clockDate;});
+  $$("[data-zone]").forEach((x) => {if(x.textContent!==clockZone)x.textContent=clockZone;});
   $$("[data-since]").forEach((x) => {
     let i = Number(x.dataset.since),
       s = Math.floor((d - new Date(epochs[i])) / 1000);
-    x.textContent =
+    const elapsed =
       Math.floor(s / 86400).toLocaleString() +
       " 天" +
       (i === 3
@@ -943,6 +948,7 @@ function tick() {
           ":" +
           pad(Math.floor(s / 60) % 60) +
           (i === 2 ? ":" + pad(s % 60) : ""));
+    if (x.textContent !== elapsed) x.textContent = elapsed;
   });
 }
 function dayInfo(d) {
@@ -1416,7 +1422,7 @@ function type() {
   let line = phrases[phrase],
     wait = erasing ? 38 : 86;
   if (quiet()) {
-    $(".terminal b").textContent = phrases[0];
+    if ($(".terminal b").textContent !== phrases[0]) $(".terminal b").textContent = phrases[0];
     wait = 800;
   } else if (!home.hidden && !shown && !document.hidden) {
     pos += erasing ? -1 : 1;
@@ -1472,6 +1478,7 @@ document.addEventListener("click", (e) => {
 apply();
 tick();
 setInterval(tick, 1000);
+document.addEventListener("visibilitychange", tick);
 route();
 type();
 function checkDaily() {

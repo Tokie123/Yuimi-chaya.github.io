@@ -260,6 +260,14 @@ function updateList() {
 }
 $("#genres").onchange = (e) => {
   genre = e.target.value;
+  if (tab === "book") {
+    history.replaceState(
+      null,
+      "",
+      genre === "站内全文" ? "?type=book&full=1" : "?type=book",
+    );
+    if (genre !== "站内全文") void init("book");
+  }
   filterSource.value = "";
   updateList();
   scrollTo(0, 0);
@@ -287,15 +295,28 @@ function search() {
   observers.clear();
   const term = key($("#q").value);
   $("#moods").replaceChildren();
+  $("#train").hidden =
+    tab !== "book" || !!term || !!filterSource.value || !!genre;
   if (tab === "calendar") {
     $("#cards").replaceChildren();
     $("#more").hidden = true;
     renderCalendar(term);
     return;
   }
-  if (topic[tab] && !term && !filterSource.value && !genre) {
+  if (
+    topic[tab] &&
+    !term &&
+    !filterSource.value &&
+    (!genre || genre === "站内全文")
+  ) {
     const recent = catalog
-      .filter((i) => i.kind === tab && record(i).at && enabled(i).length)
+      .filter(
+        (i) =>
+          i.kind === tab &&
+          (!genre || i.complete) &&
+          record(i).at &&
+          enabled(i).length,
+      )
       .sort((a, b) => record(b).at - record(a).at)[0];
     if (recent) {
       const resume = button(
@@ -321,7 +342,12 @@ function search() {
   ) {
     const full = button(genre ? "查看全部小说" : "站内全文 · 无需跳转", () => {
       genre = genre ? "" : "站内全文";
-      history.replaceState(null, "", genre ? "?type=book&full=1" : "?type=book");
+      if (!genre) void init("book");
+      history.replaceState(
+        null,
+        "",
+        genre ? "?type=book&full=1" : "?type=book",
+      );
       updateList();
     });
     full.setAttribute("aria-pressed", String(!!genre));
@@ -409,6 +435,30 @@ function paint(start) {
       art = make("span", i.title.slice(0, 14));
     cover.className = "cover";
     cover.style.setProperty("--h", String(290 + (i.title.charCodeAt(0) % 95)));
+    if (i.complete) {
+      const edition = initial.complete.findIndex((b) => b.volume === i.volume);
+      cover.classList.add("bound");
+      cover.dataset.series = i.cc
+        ? i.name.startsWith("SCP")
+          ? "orbit"
+          : "door"
+        : "classic";
+      cover.style.setProperty(
+        "--tone",
+        String(
+          [
+            222, 176, 348, 27, 259, 331, 203, 158, 4, 205, 142, 25, 221, 351,
+            173,
+          ][edition] ?? 218,
+        ),
+      );
+      cover.append(
+        make("small", "花庭文库　/　" + String(edition + 1).padStart(2, "0")),
+      );
+      art.textContent = i.title.replace(/（.+版）$/, "");
+      if (art.textContent.length > 10) art.className = "long-title";
+      cover.append(make("i"));
+    }
     cover.append(art);
     if (i.cover) {
       const img = make("img");
@@ -424,7 +474,12 @@ function paint(start) {
     if (i.kind === "anime")
       cover.append(make("b", i.score ? "★ " + i.score.toFixed(1) : "暂无评分"));
     else if (i.complete)
-      cover.append(make("b", i.size > 1 ? "全 " + i.size + " 卷" : "站内全文"));
+      cover.append(
+        make(
+          "b",
+          i.size > 1 ? "全 " + i.size + " " + (i.unit || "卷") : "站内全文",
+        ),
+      );
     else if (i.web)
       cover.append(
         make(
@@ -653,7 +708,7 @@ async function bookListing(name) {
   }
   return json(base + ".json?v=7", AbortSignal.timeout(12000));
 }
-async function loadCatalog(kind) {
+async function loadCatalog(kind, seedOnly = false) {
   const anime = kind === "anime";
   const completeBooks = anime
     ? []
@@ -673,6 +728,7 @@ async function loadCatalog(kind) {
     core.push(...seed);
     await merge(false);
   }
+  if (seedOnly) return;
   if (kind === "anime") {
     const last = read("broadcast-v3", null);
     const dayKey = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
@@ -725,7 +781,7 @@ async function loadCatalog(kind) {
     for (const b of editions || []) {
       if (!counts[b.name]) continue;
       if (b.narou) rows.push(bookRow(b));
-      else if (b.pg)
+      else if (b.pg && !completeBooks.some((local) => local.pg === b.pg))
         rows.push({
           ...b,
           kind: "book",
@@ -1197,6 +1253,7 @@ $("#save").onclick = () => {
 function clean() {
   resetTools();
   clearTimeout(playTimeout);
+  clearTimeout(timer);
   ready = false;
   token++;
   engine?.destroy();
@@ -1394,6 +1451,9 @@ main.onscroll = () => {
   }
 };
 window.addEventListener("pagehide", saveProgress);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveProgress();
+});
 work.querySelector("[data-close]").onclick = () => {
   saveProgress();
   work.close();
@@ -1491,7 +1551,7 @@ $("#recheck").onclick = () => {
 let selectedEpisode, refreshed;
 async function select(n, pos, switching = false, manual = false) {
   if (!parts[n]) return;
-  if (media && ready) saveProgress();
+  if (ready && (media || current.kind === "book")) saveProgress();
   if (pos == null)
     pos =
       current.kind === "anime"
@@ -3019,6 +3079,84 @@ function turns() {
     );
 }
 function readerTools(n) {
+  if (current.complete && current.name === activeSource)
+    tools.append(
+      button("搜全文", () => {
+        const target = sheet("在书中查找");
+        const q = make("input"),
+          status = make("small"),
+          hits = make("div");
+        q.type = "search";
+        q.placeholder = "输入人名、句子或章节名";
+        q.setAttribute("aria-label", q.placeholder);
+        q.className = "find-passage";
+        hits.className = "passages";
+        status.role = "status";
+        target.append(q, status, hits);
+        q.focus();
+        const currentToken = token;
+        let delay;
+        q.oninput = () => {
+          clearTimeout(delay);
+          hits.replaceChildren();
+          status.textContent = "";
+          const term = q.value.trim().toLowerCase();
+          if (!term) return;
+          delay = setTimeout(() => {
+            if (token !== currentToken || !q.isConnected || !panel.open) return;
+            let count = 0;
+            for (const [k, part] of parts.entries()) {
+              let para = 0;
+              for (const block of [part.title, ...part.blocks]) {
+                if (typeof block !== "string") continue;
+                for (const text of block.split(/\r?\n/)) {
+                  if (!text.trim()) continue;
+                  const line = para++;
+                  const at = text.toLowerCase().indexOf(term);
+                  if (at < 0) continue;
+                  if (++count > 60) continue;
+                  const hit = button("", async () => {
+                    panel.close();
+                    if (k !== index) await select(k, 0);
+                    if (parts[k] !== part || !work.open || index !== k) return;
+                    const dest = line
+                      ? article.querySelectorAll(":scope > p")[line - 1]
+                      : article.querySelector("h2");
+                    if (!dest) return;
+                    dest.scrollIntoView({ block: "center" });
+                    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+                      dest.animate(
+                        [
+                          { backgroundColor: "#eaaa5059" },
+                          { backgroundColor: "transparent" },
+                        ],
+                        { duration: 2100 },
+                      );
+                    saveProgress();
+                  });
+                  hit.append(
+                    make("strong", part.title),
+                    make(
+                      "span",
+                      (at > 16 ? "…" : "") +
+                        text.slice(Math.max(0, at - 16), at),
+                    ),
+                    make("mark", text.slice(at, at + term.length)),
+                    text.slice(at + term.length, at + term.length + 32) +
+                      (text.length > at + term.length + 32 ? "…" : ""),
+                  );
+                  hits.append(hit);
+                }
+              }
+            }
+            status.textContent = count
+              ? count + " 处匹配" + (count > 60 ? "，显示前 60 处" : "")
+              : "本书中未找到匹配内容";
+          }, 150);
+        };
+      }),
+    );
+
   if (
     (["古典原典", "花庭文库", "插图原典"].includes(activeSource) ||
       current.native ||
@@ -3406,9 +3544,12 @@ async function cacheReading(btn) {
   btn.disabled = true;
   btn.textContent = "正在缓存…";
   try {
+    const book = current;
     const assets = new Set([
       "/library/",
-      ...["books", "web", "aozora"].map((k) => "/library/" + k + ".json?v=7"),
+      ...(book.complete ? [] : ["books", "web", "aozora"]).map(
+        (k) => "/library/" + k + ".json?v=7",
+      ),
       ...Array.from(
         document.querySelectorAll(
           "script[src],link[rel=stylesheet],link[rel=modulepreload]",
@@ -3416,7 +3557,7 @@ async function cacheReading(btn) {
         (el) => el.href || el.src,
       ),
     ]);
-    if (current.volume) assets.add(current.volume);
+    if (book.volume) assets.add(book.volume);
     if (current.native)
       assets.add("/library/" + current.web.replace("web-", "text-"));
     const part = parts[index];
@@ -3430,7 +3571,7 @@ async function cacheReading(btn) {
     await cache.addAll(
       [...assets].filter((h) => url(h).startsWith(location.origin + "/")),
     );
-    btn.textContent = current?.complete ? "全文已离线" : "本章已离线";
+    btn.textContent = book.complete ? "全文已离线" : "本章已离线";
   } catch {
     btn.disabled = false;
     btn.textContent = "缓存失败 · 重试";
@@ -3440,4 +3581,5 @@ if (params.get("q")) {
   $("#q").value = params.get("q").slice(0, 160);
   linePrefs.sourceMode = "";
 }
-init();
+if (tab === "book" && genre === "站内全文") void loadCatalog("book", true);
+else void init();

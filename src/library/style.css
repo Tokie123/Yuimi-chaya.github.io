@@ -890,3 +890,36 @@ progress {
   content-visibility: auto;
   contain-intrinsic-size: auto 275px;
 }
+/* A typographic jacket for the editions hosted by the library. */
+.cover.bound {
+  container-type:inline-size;
+  display:block;
+  position:relative;
+  text-align:left;
+  border-radius:4px 12px 12px 4px;
+  color:#fff8df;
+  background:linear-gradient(90deg,#020d203b 0,transparent 4%,#ffffff21 5%,transparent 7%),
+    linear-gradient(155deg,hsl(var(--tone) 48% 22%),hsl(var(--tone) 42% 39%) 62%,hsl(var(--tone) 74% 70%));
+}
+.bound small,.bound span,.bound i{position:absolute;left:11%;right:8%}
+.bound small{top:7%;font:500 6.6cqw/1.4 serif;color:#ffebb9;letter-spacing:.06em}
+.cover.bound span{top:19%;padding:0;writing-mode:horizontal-tb;letter-spacing:.04em;
+  line-height:1.36;font-size:15cqw;border:none;overflow-wrap:anywhere;text-wrap:balance;text-shadow:0 2px 8px #11203b99}
+.cover.bound span.long-title{font-size:10.8cqw;line-height:1.3}
+.bound i{top:58%;right:auto;left:49%;width:41%;aspect-ratio:1;border-radius:50%;background:#ffefb9;
+box-shadow:0 0 42px #ffea9d4d}
+.bound i:after,.bound i:before{content:"";position:absolute}
+.bound[data-series=orbit] i:before{inset:29% -65%;border:1px solid #fffbd6;border-radius:50%;transform:rotate(-25deg)}
+.bound[data-series=orbit] i:after{width:12%;height:12%;border-radius:50%;background:#fffbd6;left:-66%;top:21%;box-shadow:13cqw -5cqw 0 -.9cqw white, -6cqw 9cqw 0 -1.4cqw white}
+.bound[data-series=door] i{border-radius:50% 50% 0 0;box-shadow:-5cqw -3cqw 0 #ffffff34,-10cqw -6cqw 0 #ffffff1c}
+.bound[data-series=door] i:before{inset:100% 0 -52% -76%;background:#ffedbfa6;clip-path:polygon(44% 0,100% 0,65% 100%,0 100%)}
+.bound[data-series=classic] i:before,.bound[data-series=classic] i:after{width:122cqw;height:48cqw;left:-56cqw;top:10cqw;background:hsl(var(--tone) 28% 40%);clip-path:polygon(0 35%,13% 20%,20% 24%,40% 3%,68% 46%,85% 15%,100% 40%,100% 100%,0 100%)}
+.bound[data-series=classic] i:after{transform:scaleX(-1);top:24cqw;background:hsl(var(--tone) 36% 22%)}
+#panel .find-passage{width:100%;min-height:44px}
+#panel .passages button{display:block;text-align:left;width:100%;padding:14px 0;line-height:1.7;border-radius:0;border-width:0 0 1px}
+.passages strong{display:block;color:var(--rose)}
+.passages mark{background:#ffe5ac;color:#422b15}
+#cards .cover.bound span {color:#fff9e4;}
+#cards .bound small {font-size:clamp(9px,6.6cqw,14px);}
+#cards .cover.bound {border-radius:4px 12px 12px 4px;}
+#cards .cover.bound span.long-title{font-size:11.1cqw;line-height:1.22}
