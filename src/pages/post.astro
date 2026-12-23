@@ -1,0 +1,59 @@
+---
+import SiteIcons from "@/core/SiteIcons.astro";
+import "../post/post.css";
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <SiteIcons />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#101638"/>
+  <title>花庭星邮局 · Lyrain Lab</title>
+  <meta name="description" content="海边有一间只在夜里开门的邮局。在这里，给未来的自己写一封信，或带走一张星空明信片。"/>
+  <link rel="canonical" href="https://lyrain.cn/post/"/>
+  <meta property="og:image" content="https://lyrain.cn/post-1672.webp"/>
+</head>
+<body>
+<img id="sea" src="/post-1672.webp" srcset="/post-660.webp 660w, /post-1100.webp 1100w, /post-1672.webp 1672w" sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" fetchpriority="high" alt="星空下的海岸，白猫守在邮筒旁。"/>
+<div class="glow"></div>
+<header>
+  <a href="/"><img src="/brand/ego.svg" width="30" height="30" alt=""/> Lyrain Lab</a>
+  <button id="inbox"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 6l9 7 9-7"/></svg>信箱 <span id="badge"></span></button>
+</header>
+<main>
+  <div class="code">LYRAIN　<span>✦</span>　NIGHT POST</div>
+  <h1>花庭星邮局</h1>
+  <p>把今天折成纸飞机，<br/>飞到未来的某一天。</p>
+  <div class="actions">
+    <button id="write"><svg viewBox="0 0 24 24"><path d="M2 10L22 2l-8 20-3-9zM11 13L22 2"/></svg>写一封信</button>
+    <button id="welcome">拆开来信 <span>→</span></button>
+  </div>
+  <noscript>开启 JavaScript 后，就能在这里写信。</noscript>
+</main>
+<footer><span>✧　海岸支局　/　夜间营业</span><a href="/last-train/">去赶末班车　↗</a></footer>
+<dialog id="desk" aria-labelledby="subject">
+  <div class="paper">
+    <button id="close" aria-label="关闭">×</button>
+    <div class="mark">LYRAIN　/　星邮　✦</div>
+    <h2 id="subject"></h2>
+    <form id="letter">
+      <label>收信人<input id="who" maxlength="18" required value="未来的我" autocomplete="off"/></label>
+      <label>信的内容<textarea id="body" maxlength="420" required rows="5" placeholder="今天有一件小事，我想让你记得……"></textarea></label>
+      <div class="row"><button type="button" id="prompt">换个开头 ↻</button><span id="counter">0 / 420</span></div>
+      <label class="date">拆信日期<input type="date" id="when" required max="9999-12-31"/></label>
+      <p class="hint">信件仅明文保存在此浏览器，到期后回这里拆信。清除网站数据会丢失信件，重要内容请另存。</p>
+      <div class="tools"><button class="dark" type="submit">封好这封信　→</button><button type="button" class="export">保存明信片</button></div>
+    </form>
+    <section id="box" hidden><div id="letters"></div><p class="hint">仅展示此浏览器里保存的信件。</p></section>
+    <section id="preview" hidden>
+      <div id="text"></div>
+      <div id="date"></div>
+      <div class="tools"><button type="button" class="export dark">保存明信片</button><button id="back">我的信箱</button><button id="erase">删除</button></div>
+    </section>
+    <p id="notice" role="status"></p>
+  </div>
+</dialog>
+<script>import "../post/post.js";</script>
+</body>
+</html>

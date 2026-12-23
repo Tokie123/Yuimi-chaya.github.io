@@ -4,32 +4,10 @@ import Invitation from "../station/Invitation.astro";
 import "../library/style.css";
 import "../library/screening.css";
 import "../library/watch.css";
-import { eligible } from "../library/catalog.js";
+import { listing, counts, shows, web, complete, curated } from "../library/listings";
 import { mainNavigation } from "@/lib/site";
 import { Icon } from "astro-icon/components";
-import { readFileSync } from "node:fs";
-const listing = (file: string) =>
-  JSON.parse(readFileSync("public/library/" + file + ".json", "utf8"));
-const shows = listing("shows"),
-  web = listing("web");
-const counts = eligible(
-  shows,
-  web.concat(listing("extra-books"), listing("editions")),
-  listing("aozora"),
-);
 const days = listing("schedule");
-// A small, manually checked collection, independent of bulk source thresholds.
-const curated = listing("linovel");
-counts["轻之文库"] = new Set(curated.map((b: { page: string }) => b.page)).size;
-const complete = listing("complete");
-for (const { name } of complete) counts[name] = (counts[name] || 0) + 1;
-counts["纵横中文网"] = web.filter((b: { name: string }) => b.name === "纵横中文网").length;
-// These locally stored editions have complete, ordered chapter lists.
-for (const b of listing("editions")) {
-  if (!["23910","23835","24239","25124","25376"].includes(b.pg)) continue;
-  const parts = listing(b.pg);
-  complete.push({...b, size:parts.length, unit:b.pg==="24239"?"卷":"回"});
-}
 const airing = new Set(days.flat().map(([id]: [number]) => id));
 const initial = JSON.stringify({
   edition: Date.now().toString(36),
@@ -266,6 +244,7 @@ const initial = JSON.stringify({
           ><select aria-label="追踪状态" id="track"></select><button id="extras"
             >播放设置</button
           ><button id="marks">书签笔记</button>
+          <button id="local-edition" hidden>改读站内全文</button>
         </div>
         <div id="media-tools" class="flow"></div>
         <details id="connections" hidden>

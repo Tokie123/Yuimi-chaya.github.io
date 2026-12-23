@@ -4,6 +4,17 @@ export const normalize = (value) =>
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[\s\p{P}\p{S}]/gu, "");
+export const workKey = (kind, title, year) => [kind, normalize(title), year || ""].join(":");
+export const animeRoutes = ["非凡", "电影天堂", "红牛", "魔都", "无尽", "最大"];
+export const animeSites = ["DM84", "aafun"];
+// Only remove the labels that our complete local editions actually use.
+export const baseTitle = title => normalize(title.replace(/（(?:古登堡|汉川草庐)版）$/, ""));
+export function resultRank(title, needle, first, full, label) {
+  if (full && baseTitle(label) === needle) return 4;
+  if (title === needle) return 3;
+  if (title.startsWith(needle)) return 2;
+  return Number(title.includes(first));
+}
 export function eligible(shows, books, ao) {
   const pools = new Map();
   function count(name, title) {

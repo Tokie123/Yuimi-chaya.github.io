@@ -1,4 +1,4 @@
-import { normalize as key, calendarRows, chinaDay, orderDay } from "./catalog";
+import { normalize as key, workKey, baseTitle, animeRoutes, animeSites, calendarRows, chinaDay, orderDay } from "./catalog";
 import { loadArt } from "./art.js";
 import {
   showSubject,
@@ -89,9 +89,9 @@ function trackWeek(days) {
 const foundRoutes = new Map();
 let lookupAiring = calendarLookup([]);
 const builtin = Object.keys(counts);
-const siteNames = ["DM84", "aafun"];
+const siteNames = animeSites;
 const routeNames = builtin.filter((n) =>
-  ["非凡", "电影天堂", "红牛", "魔都", "无尽", "最大"].includes(n),
+  animeRoutes.includes(n),
 );
 const topic = {
   anime: [
@@ -168,7 +168,7 @@ let current,
   errors = [],
   lastSearch = 0;
 const identity = (x) =>
-  x.recordKey || [x.kind, key(x.title), x.year || ""].join(":");
+  x.recordKey || workKey(x.kind, x.title, x.year);
 const record = (x) => historyMap[identity(x)] || {};
 function mark(data) {
   if (!current) return;
@@ -387,7 +387,11 @@ function search() {
   if (tab === "shelf" && shelfFilter)
     results = results.filter((i) => record(i).status === shelfFilter);
   if (tab === "book")
-    results.sort((a, b) => Number(!!a.external) - Number(!!b.external));
+    results.sort((a, b) =>
+      Number(!!(term && b.complete && baseTitle(b.title) === term)) -
+      Number(!!(term && a.complete && baseTitle(a.title) === term)) ||
+      Number(!!a.external) - Number(!!b.external),
+    );
   const sort = $("#sort").value;
   if (tab === "recent") results.sort((a, b) => record(b).at - record(a).at);
   else if (tab === "anime" && sort)
@@ -1163,6 +1167,12 @@ async function openWork(item, preferred) {
   }
   current = item;
   setupTools(item);
+  const alternative = item.kind === "book" && !item.complete &&
+    catalog.find(b => b.complete && !off.has(b.name) &&
+      baseTitle(b.title) === baseTitle(item.title));
+  const localEdition = $("#local-edition");
+  localEdition.hidden = !alternative;
+  localEdition.onclick = alternative ? () => openWork(alternative) : null;
   $("#connections p").hidden = item.kind === "book";
   connectionPanel.hidden = true;
   connectionPanel.open = false;
@@ -3581,5 +3591,22 @@ if (params.get("q")) {
   $("#q").value = params.get("q").slice(0, 160);
   linePrefs.sourceMode = "";
 }
-if (tab === "book" && genre === "站内全文") void loadCatalog("book", true);
-else void init();
+const requested = new URLSearchParams(location.hash.slice(1)).get("read");
+const startup = tab === "book" && genre === "站内全文" ? loadCatalog("book", true) : init();
+if (requested && tab === "book") {
+  let cancelled = false;
+  const cancel = () => { cancelled = true; };
+  document.addEventListener("input", cancel, { once: true });
+  document.addEventListener("click", cancel, { once: true });
+  void startup.then(() => {
+    document.removeEventListener("input", cancel);
+    document.removeEventListener("click", cancel);
+    if (cancelled || current || tab !== "book") return;
+    const item = catalog.find(i => i.kind === "book" && identity(i) === requested);
+    if (item) {
+      history.replaceState(history.state, "", location.pathname + location.search);
+      return openWork(item);
+    }
+    $("#stats").textContent = "未能加载这本书，请检查网络或在书库中重新搜索。";
+  });
+}

@@ -208,6 +208,7 @@ import { mountGarden } from "./garden-mode.js";
 function revealImage(img) {
   if (!img.dataset.near) return;
   if (img.closest(".night-line") && mobile.matches) img.src = "/station-640.webp";
+  else if (img.closest(".post-line") && mobile.matches) img.src = "/post-660.webp";
   else img.src = img.dataset.near;
   delete img.dataset.near;
 }

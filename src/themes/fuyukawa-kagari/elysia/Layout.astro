@@ -311,6 +311,11 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           </div>
         </section>
         <section class="wrap" id="journal">
+          <a class="post-line" href="/post/" data-astro-reload>
+            <NearImage src="/post-1100.webp" alt="" width="1100" height="619" />
+            <span><small>✧　 /　 星光投递</small><strong>花庭星邮局</strong><em>写一封信，给未来的自己</em></span>
+            <b>去寄信　→</b>
+          </a>
           <a class="night-line" href="/last-train/" data-astro-reload>
             <NearImage src="/station-1080.webp" alt="" width="1080" height="608" />
             <span><small>23:57　 /　 花庭夜行线</small><strong>雨停以前，末班车</strong><em>互动短篇　·　四个结局</em></span>
@@ -380,7 +385,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
       <dialog id="finder" aria-label="花庭检索">
         <form class="find-head" role="search">
           <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-          <input autofocus autocomplete="off" type="search" placeholder="搜索文章、游戏、网站或指令" aria-label="全站搜索" />
+          <input autofocus autocomplete="off" type="search" placeholder="搜索书名、作者、番剧、文章或游戏" aria-label="全站搜索" />
           <button type="button" aria-label="关闭搜索"><svg><use href="#close"/></svg></button>
         </form>
         <div class="find-tabs">
