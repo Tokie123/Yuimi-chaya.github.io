@@ -3591,22 +3591,32 @@ if (params.get("q")) {
   $("#q").value = params.get("q").slice(0, 160);
   linePrefs.sourceMode = "";
 }
-const requested = new URLSearchParams(location.hash.slice(1)).get("read");
-const startup = tab === "book" && genre === "站内全文" ? loadCatalog("book", true) : init();
-if (requested && tab === "book") {
+const startup = tab === "book" && genre === "站内全文"
+  ? loadCatalog("book", true)
+  : init();
+
+async function openLinkedBook() {
+  const hash = location.hash;
+  const requested = new URLSearchParams(hash.slice(1)).get("read");
+  if (!requested || tab !== "book") return;
   let cancelled = false;
   const cancel = () => { cancelled = true; };
   document.addEventListener("input", cancel, { once: true });
   document.addEventListener("click", cancel, { once: true });
-  void startup.then(() => {
+  try {
+    await startup;
+    if (cancelled || tab !== "book" || hash !== location.hash) return;
+    const item = catalog.find(i => i.kind === "book" && identity(i) === requested);
+    if (!item) {
+      $("#stats").textContent = "未能加载这本书，请检查网络或在书库中重新搜索。";
+      return;
+    }
+    history.replaceState(history.state, "", location.pathname + location.search);
+    if (current !== item) return openWork(item);
+  } finally {
     document.removeEventListener("input", cancel);
     document.removeEventListener("click", cancel);
-    if (cancelled || current || tab !== "book") return;
-    const item = catalog.find(i => i.kind === "book" && identity(i) === requested);
-    if (item) {
-      history.replaceState(history.state, "", location.pathname + location.search);
-      return openWork(item);
-    }
-    $("#stats").textContent = "未能加载这本书，请检查网络或在书库中重新搜索。";
-  });
+  }
 }
+window.addEventListener("hashchange", openLinkedBook);
+void openLinkedBook();
