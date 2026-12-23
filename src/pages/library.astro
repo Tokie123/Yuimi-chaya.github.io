@@ -1,4 +1,5 @@
 ---
+import SiteIcons from "@/core/SiteIcons.astro";
 import Invitation from "../station/Invitation.astro";
 import "../library/style.css";
 import "../library/screening.css";
@@ -49,7 +50,9 @@ const initial = JSON.stringify({
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="utf-8" /><meta
+    <meta charset="utf-8" />
+    <SiteIcons />
+    <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
@@ -67,7 +70,7 @@ const initial = JSON.stringify({
     <script is:inline type="application/json" id="initial" set:html={initial} />
     <nav class="dock" aria-label="书影馆">
       <a class="garden" href="/" aria-label="返回 Lyrain Lab"
-        ><Icon name="tabler:flower" /></a
+        ><img src="/brand/ego.svg" width="28" height="28" alt="" /></a
       >
       <button id="lookup" aria-label="搜索"
         ><Icon name="tabler:search" /></button
@@ -85,7 +88,7 @@ const initial = JSON.stringify({
     </nav>
     <main>
       <div class="topbar">
-        <a class="wordmark" href="/" aria-label="花庭书影 · 返回首页"><Icon name="tabler:flower" /> 花庭书影</a>
+        <a class="wordmark" href="/" aria-label="花庭书影 · 返回首页"><img src="/brand/ego.svg" width="28" height="28" alt="" /> 花庭书影</a>
         <nav class="site-nav" aria-label="主导航">
           {mainNavigation.map(({ href, label }) => (
             <a href={href} aria-current={href === "/library/" ? "page" : undefined}>{label}</a>

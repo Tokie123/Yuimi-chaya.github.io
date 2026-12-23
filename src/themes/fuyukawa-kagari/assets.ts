@@ -5,9 +5,9 @@ export function kagariAsset(path: string) {
 }
 
 export const kagariAssets = {
-  favicon: kagariAsset("pig-favicon.png"),
-  appleTouchIcon: kagariAsset("pig-apple-touch.png"),
-  brand: kagariAsset("pig-brand.webp"),
+  favicon: "/brand/ego-32.png",
+  appleTouchIcon: "/brand/ego-touch.png",
+  brand: "/brand/ego.svg",
   scrollPig: kagariAsset("mini-pig-scroll.webp"),
   profile: kagariAsset("profile.webp"),
   heroWallpaper: kagariAsset("hero-wallpaper.webp"),

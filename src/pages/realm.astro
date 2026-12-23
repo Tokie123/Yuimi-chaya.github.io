@@ -1,4 +1,5 @@
 ---
+import SiteIcons from "@/core/SiteIcons.astro";
 import { readFileSync } from "node:fs";
 const preview = readFileSync(
   "src/themes/fuyukawa-kagari/elysia/realm-preview.webp",
@@ -74,6 +75,7 @@ const spots = [
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
+    <SiteIcons />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"

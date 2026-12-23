@@ -1,7 +1,10 @@
 ---
+import SiteIcons from "@/core/SiteIcons.astro";
 import { ClientRouter } from "astro:transitions";
 import SeoMeta from "@/core/SeoMeta.astro";
 import { site, mainNavigation } from "@/lib/site";
+import { readFileSync } from "node:fs";
+const crest = readFileSync("public/brand/ego.svg","utf8").replace(/^<svg[^>]*>|<\/svg>\s*$/g, "");
 import { kagariAssets } from "../assets";
 import { getPublishedPosts } from "@/core/content/blog";
 import Social from "./Social.astro";
@@ -79,10 +82,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
       type="application/rss+xml"
       title={`${site.name} RSS`}
       href="/rss.xml"
-    /><link
-      rel="icon"
-      href={kagariAssets.favicon}
-    /><link rel="apple-touch-icon" href={kagariAssets.appleTouchIcon} />
+    /><SiteIcons />
     <SeoMeta
       title={title}
       description={description}
@@ -124,22 +124,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
               width="12"
               height="14"></use></symbol
           >
-          <symbol id="flower" viewBox="0 0 48 48"
-            ><path
-              d="M24 2Q14 16 24 34Q34 16 24 2Z"
-              fill="currentColor"
-              fill-opacity=".23"></path><path
-              id="wing"
-              d="M24 35Q16 32 11 21L7 7Q21 13 24 35Q18 19 1 19Q8 33 24 35Q12 33 7 38Q19 41 24 35"
-              fill="currentColor"
-              fill-opacity=".12"></path><use
-              href="#wing"
-              transform="translate(48 0) scale(-1 1)"></use><path
-              d="M24 31L28 37L24 46L20 37Z"
-              fill="currentColor"></path><path
-              d="M24 13L26 19L24 26L22 19Z"
-              fill="currentColor"></path></symbol
-          >
+          <symbol id="flower" viewBox="55 43 196 196" set:html={crest} />
           <symbol id="首页" viewBox="0 0 24 24"
             ><path d="M3 10L12 3L21 10V20H15V14H9V20H3Z"></path></symbol
           >
