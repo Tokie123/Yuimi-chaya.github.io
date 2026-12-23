@@ -1,4 +1,6 @@
 ---
+import { complete } from "../../../library/listings";
+const fullTexts = JSON.stringify(complete.map(({ title, author }: {title: string; author: string}) => [title, author || ""]));
 import SiteIcons from "@/core/SiteIcons.astro";
 import { ClientRouter } from "astro:transitions";
 import SeoMeta from "@/core/SeoMeta.astro";
@@ -382,7 +384,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           ><svg><use href="#close"></use></svg></button
         ><h2></h2><p></p>
       </dialog>
-      <dialog id="finder" aria-label="花庭检索">
+      <dialog id="finder" data-books={fullTexts} aria-label="花庭检索">
         <form class="find-head" role="search">
           <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           <input autofocus autocomplete="off" type="search" placeholder="搜索书名、作者、番剧、文章或游戏" aria-label="全站搜索" />

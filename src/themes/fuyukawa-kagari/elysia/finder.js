@@ -20,18 +20,19 @@ export function mountFinder(dialog, actions, tracks) {
   };
   let works, fetching = false, failed = false;
   const term = text => normalize(text) || text.toLowerCase();
+  function entry(type, label, detail, full) {
+    const book = type === "小说";
+    const id = workKey(book ? "book" : "anime", label, book ? "" : detail);
+    return {type, label, detail, full, id, title: term(label),
+      search: term(type + label + detail + (full ? "站内全文" : ""))};
+  }
+  const localBooks = JSON.parse(dialog.dataset.books || "[]").map(([title, author]) => entry("小说", title, author, true));
   async function loadWorks() {
     fetching = true;
     try {
-      const response = await fetch("/works-index.json", {signal: AbortSignal.timeout(12000)});
+      const response = await fetch("/works-index.json", {signal: AbortSignal.timeout(60000)});
       if (!response.ok) throw Error();
       const {books, anime} = await response.json();
-      function entry(type, label, detail, full) {
-        const book = type === "小说";
-        const id = workKey(book ? "book" : "anime", label, book ? "" : detail);
-        return {type, label, detail, full, id, title: term(label),
-          search: term(type + label + detail + (full ? "站内全文" : ""))};
-      }
       works = [
         ...books.map(([label, author, full]) => entry("小说", label, author, full)),
         ...anime.map(([label, year]) => entry("番剧", label, year, false)),
@@ -85,8 +86,8 @@ export function mountFinder(dialog, actions, tracks) {
     const history = parse("lyrain-library-history", {});
     const needsWorks = tab ? Object.keys(history).length > 0 : !!query[0];
     if (needsWorks && !works && !fetching && !failed) void loadWorks();
-    if (needsWorks && works) {
-      for (const item of works) {
+    if (needsWorks) {
+      for (const item of works || localBooks) {
         const {id, type, full} = item;
         const rec = history[id];
         if ((tab === 1 && !rec?.saved) || (tab >= 2 && !rec?.at)) continue;
@@ -119,7 +120,7 @@ export function mountFinder(dialog, actions, tracks) {
       ];
     }
     input.hidden = tab === 3;
-    status.textContent = summary + (needsWorks && failed ? " · 书影索引加载失败，重新打开可重试" : "") + (loading || (needsWorks && fetching) ? " · 加载中" : !catalog ? " · 索引暂不可用，重新打开可重试" : "");
+    status.textContent = summary + (needsWorks && failed ? " · 仅显示站内全文，重新打开重试书影索引" : "") + (loading || (needsWorks && fetching) ? " · 加载中" : !catalog ? " · 索引暂不可用，重新打开可重试" : "");
     result.replaceChildren();
     for (const row of view.slice(0,limit)) {
       const {label, sub, fav, detail, id, full, type} = row;
