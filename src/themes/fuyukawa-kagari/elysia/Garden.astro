@@ -4,6 +4,7 @@ import { garden, engines } from "./garden";
 import tabler from "@iconify-json/tabler/icons.json";
 import logos from "@iconify-json/simple-icons/icons.json";
 import "./garden.css";
+import "../../../library/portable.css";
 const icon = (key: string) =>
   tabler.icons[key as keyof typeof tabler.icons]?.body;
 const logo = (key?: string) =>
@@ -20,6 +21,15 @@ const colors = [
   "#536282",
   "#297c98",
 ];
+const extraLogos:Record<string,string> = {
+  "网易云音乐":"neteasecloudmusic", "哔哩哔哩漫画":"bilibili", "LOFTER":"lofter",
+  "ChatGPT":"openai", "米游社":"mihoyo", "OneDrive":"microsoftonedrive",
+};
+const brandOf = (name:string,key:string) => {
+  const id = key || extraLogos[name] || (/^[a-z0-9 ]+$/i.test(name) ? name.toLowerCase().replaceAll(" ","") : "");
+  return id && Object.hasOwn(logos.icons,id) ? id : "";
+};
+const brands = [...new Set(garden.flatMap(([, , sites]) => sites.map(([name,,,key]) => brandOf(name,key))).filter(Boolean))];
 const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
 ---
 
@@ -73,6 +83,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
       <div class="g-line">
         <h2><svg viewBox="0 0 24 24" set:html={icon("pin")} />我的常用</h2>
         <div>
+          <button id="g-backup" type="button">备份</button>
           <button id="g-edit" aria-pressed="false">整理</button>
           <button id="g-add"><svg viewBox="0 0 24 24" set:html={icon("plus")} />添加网址</button>
         </div>
@@ -114,7 +125,9 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
       </form>
     </dialog>
     <svg aria-hidden="true" width="0" height="0" style="position:absolute">
-      <defs>{["pin","pencil","heart","grip-vertical","chevron-down","arrow-left","arrow-right","x"].map(glyph =>
+      <defs>
+        {brands.map(id => <symbol id={"garden-logo-"+id} viewBox="0 0 24 24" set:html={logo(id)} />)}
+        {["pin","pencil","heart","grip-vertical","chevron-down","arrow-left","arrow-right","x"].map(glyph =>
         <symbol id={"garden-icon-"+glyph} viewBox="0 0 24 24" set:html={icon(glyph)} />)}</defs>
     </svg>
     <div class="garden-toolbar">
@@ -131,7 +144,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
       </select>
       <span id="g-health">链接检测待更新</span><span>部分外站含成人内容，仅限成年人访问。</span>
     </div>
-    <div class="garden-body">
+    <div class="garden-body" data-tints={colors.join(",")}>
       <nav aria-label="导航分类" class="garden-menu">
         <button id="garden-saved" aria-pressed="false"
           ><svg viewBox="0 0 24 24" set:html={icon("heart")} /><span
@@ -223,45 +236,9 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
                 <small>{String(i + 1).padStart(2, "0")}</small>
               </h2>
               <div class="garden-grid">
-                {sites.map(([name, desc, url, brand, sub], j) => (
-                  <>
-                    {sub && sites[j - 1]?.[4] !== sub && (
-                      <h3 class="garden-sub">{sub}</h3>
-                    )}
-                    <article class="garden-link" data-sub={sub}>
-                      <a
-                        href={url}
-                        target={url.startsWith("/") ? undefined : "_blank"}
-                        title={url}
-                        rel="noopener noreferrer"
-                      >
-                        <span
-                          class="garden-mark"
-                          style={
-                            "--tint:" + colors[(i + j * 3) % colors.length]
-                          }
-                          aria-hidden="true"
-                        >
-                          {logo(brand) ? (
-                            <svg viewBox="0 0 24 24" set:html={logo(brand)} />
-                          ) : (
-                            name.slice(0, 1)
-                          )}
-                        </span>
-                        <span>
-                          <strong>{name}</strong>
-                          <small>{desc}</small>
-                        </span>
-                      </a>
-                      <button
-                        aria-label={"收藏 " + name}
-                        aria-pressed="false"
-                        title="收藏"
-                      >
-                        <svg viewBox="0 0 24 24" set:html={icon("heart")} />
-                      </button>
-                    </article>
-                  </>
+                {sites.map(([name, desc, url, brand, sub]) => (
+                  <a href={url} data-desc={desc} data-logo={brandOf(name,brand) || undefined}
+                     data-sub={sub || undefined} rel="noreferrer">{name}</a>
                 ))}
               </div>
             </section>

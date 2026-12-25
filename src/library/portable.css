@@ -1,0 +1,81 @@
+dialog.portable {
+  width: min(92vw, 460px);
+  max-height: 86dvh;
+  padding: 22px;
+  margin: auto;
+  box-sizing: border-box;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: #fffbfc;
+  font:
+    14px/1.75 system-ui,
+    sans-serif;
+  overflow: auto;
+}
+dialog.portable::backdrop {
+  background: #23132388;
+  backdrop-filter: blur(4px);
+}
+dialog.portable header,
+dialog.portable > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 0;
+}
+dialog.portable header {
+  justify-content: space-between;
+}
+dialog.portable h2 {
+  margin: 0;
+  font:
+    600 19px/1.4 system-ui,
+    sans-serif;
+}
+dialog.portable p {
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-line;
+  margin: 14px 0;
+  color: inherit;
+}
+dialog.portable .summary {
+  padding: 12px 14px;
+  background: #c7669520;
+  border-radius: 12px;
+}
+dialog.portable button {
+  font:
+    500 14px/1.5 system-ui,
+    sans-serif;
+  padding: 8px 14px;
+  border-radius: 22px;
+  min-height: 38px;
+  background: #b6678e18;
+  color: inherit;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+dialog.portable button:is(.download, .apply) {
+  background: #973c69;
+  color: white;
+}
+dialog.portable header button {
+  font-size: 20px;
+  line-height: 1;
+  padding: 6px 12px;
+}
+dialog.portable button:hover {
+  box-shadow: inset 0 0 0 2px var(--rose);
+}
+dialog.portable [hidden] {
+  display: none !important;
+}
+body.night dialog.portable,
+html.night dialog.portable {
+  background: #2f2533;
+  color: #fff0f6;
+}

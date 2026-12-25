@@ -6,6 +6,8 @@ import "../library/style.css";
 import "../library/screening.css";
 import "../library/watch.css";
 import "../library/hub.css";
+import "../library/portable.css";
+import "../library/night.css";
 import { listing, counts, shows, web, complete, curated } from "../library/listings";
 import { mainNavigation } from "@/lib/site";
 import { Icon } from "astro-icon/components";
@@ -15,6 +17,7 @@ const classicTitles = new Set(complete.map((b: { title: string }) => baseTitle(b
 const alternatives = listing("extra-books").filter((b: { title: string, name: string }) =>
   Object.hasOwn(counts, b.name) && classicTitles.has(baseTitle(b.title))
 );
+const mostRated = new Set([...shows].sort((a,b)=>(b.count || 0)-(a.count || 0)).slice(0,16).map(s=>s.id));
 const dates = Object.assign({}, ...Array.from({ length: 12 }, (_, i) => {
   const profiles: Record<string, { date?: string }> = listing("profile-" + i);
   return Object.fromEntries(Object.entries(profiles).map(([id, p]) => [id, p.date || ""]));
@@ -26,7 +29,7 @@ const initial = JSON.stringify({
   dates,
   shows: shows.filter(
     (s: { id: number }, i: number) =>
-      i < 30 || airing.has(s.id) || s.id === 27364,
+      i < 30 || mostRated.has(s.id) || airing.has(s.id) || s.id === 27364,
   ),
   days,
   web: web
@@ -39,6 +42,42 @@ const initial = JSON.stringify({
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        const key = "lyrain-ely3-";
+        function sync() {
+          try {
+            const h = new Date().getHours();
+            const cycle = localStorage.getItem(key+"cycle") === "1";
+            const scheme = localStorage.getItem(key+"scheme") || "day";
+            const dark = cycle ? h < 6 || h >= 19 : scheme === "night" || (scheme === "system" && system.matches);
+            root.classList.toggle("night", dark);
+            const control = document.querySelector("#library-mode");
+            if (control) control.value = cycle ? "cycle" : scheme;
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.content = dark ? "#1b112e" : "#faf5f5";
+          } catch {}
+        }
+        sync();
+        document.addEventListener("DOMContentLoaded",sync);
+        system.addEventListener("change",sync);
+        window.addEventListener("storage",sync);
+        window.addEventListener("pageshow",sync);
+        document.addEventListener("visibilitychange",sync);
+        setInterval(sync,60000);
+        document.addEventListener("change",e=>{
+          if(e.target.id!=="library-mode")return;
+          const choice=e.target.value;
+          try {
+            if(choice!=="cycle")localStorage.setItem(key+"scheme",choice);
+            localStorage.setItem(key+"cycle", choice==="cycle"?"1":"0");
+            sync();
+          } catch {root.classList.toggle("night",choice==="night");}
+        });
+      })();
+    </script>
     <SiteIcons />
     <meta
       name="viewport"
@@ -344,6 +383,7 @@ const initial = JSON.stringify({
     <dialog id="prefs">
       <div class="row"><h2>阅读设置</h2><button data-close>完成</button></div>
       <div id="papers">
+        <button data-paper="auto">跟随全站</button>
         <button data-paper="rice">暖纸</button><button data-paper="green"
           >青瓷</button
         ><button data-paper="night">夜读</button><button data-paper="black"

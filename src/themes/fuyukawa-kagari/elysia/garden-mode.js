@@ -91,7 +91,7 @@ export function mountGarden(root, wall) {
       grid,
       toggle,
       cards: [],
-      subtitles: [...grid.querySelectorAll(".garden-sub")],
+      matches: [],
     };
     toggle.onclick = () => {
       if (opened.has(section.id)) opened.delete(section.id);
@@ -114,71 +114,132 @@ export function mountGarden(root, wall) {
     pins = [],
     recent = [],
     recording = read("record", true) !== false;
-  function attach(g, card, personal = false) {
-    const a = card.querySelector("a"),
-      url = a.getAttribute("href"),
-      name = a.querySelector("strong").textContent;
-    const like = card.querySelector("button");
-    const pin = action("pin", "固定 " + name, () => togglePin(url));
-    const site = {
-      url,
-      name,
-      a,
-      card,
-      pin,
-      like,
-      personal,
-      text: searchKey(
-        name,
-        [
-          g.section.dataset.name,
-          card.dataset.sub,
-          a.querySelector("small").textContent,
-        ].join(" "),
-        url,
-      ),
-    };
-    byUrl.set(url, site);
+  const tints = one(".garden-body").dataset.tints.split(",");
+  function register(g, site) {
+    site.text = searchKey(
+      site.name,
+      [g.section.dataset.name, site.sub, site.desc].join(" "),
+      site.url,
+    );
     g.cards.push(site);
-    card.append(pin);
-    if (personal)
-      card.append(action("pencil", "编辑 " + name, () => edit(url)));
-    like.onclick = () => {
-      if (favorites.has(url)) favorites.delete(url);
-      else favorites.add(url);
-      save("favorites", [...favorites]);
-      render();
-    };
-    a.title = name + " · " + url;
-    a.setAttribute("aria-label", name);
+    byUrl.set(site.url, site);
   }
-  for (const g of groups)
-    for (const card of g.grid.querySelectorAll(".garden-link")) attach(g, card);
+  for (const [i, g] of groups.entries()) {
+    for (const [j, a] of [...g.grid.children].entries()) {
+      register(g, {
+        name: a.textContent,
+        url: a.getAttribute("href"),
+        ...a.dataset,
+        color: tints[(i + 3 * j) % tints.length],
+      });
+    }
+    g.grid.replaceChildren();
+  }
   function populate() {
     for (const s of customGroup.cards) byUrl.delete(s.url);
     customGroup.cards = [];
-    customGroup.grid.replaceChildren();
-    for (const { name, url, desc } of custom) {
-      const card = element("article", "garden-link personal-site"),
-        a = element("a"),
-        mark = element("span", "garden-mark", Array.from(name)[0]);
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      mark.style.setProperty("--tint", "var(--rose)");
-      mark.setAttribute("aria-hidden", "true");
-      const span = element("span");
-      span.append(
-        element("strong", "", name),
-        element("small", "", desc || new URL(url).hostname),
-      );
-      a.append(mark, span);
-      card.append(a, action("heart", "收藏 " + name));
-      customGroup.grid.append(card);
-      attach(customGroup, card, true);
-    }
+    for (const row of custom)
+      register(customGroup, {
+        ...row,
+        personal: true,
+        desc: row.desc || new URL(row.url).hostname,
+      });
     one('#garden-jump option[value="group-mine"]').hidden = !custom.length;
     one('[data-group="group-mine"]').hidden = !custom.length;
+  }
+  function anchor(s) {
+    const a = element("a");
+    a.setAttribute("href", s.url);
+    if (!s.url.startsWith("/")) a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.title = s.name + " · " + s.url;
+    a.setAttribute("aria-label", s.name);
+    const mark = element("span", "garden-mark");
+    mark.setAttribute("aria-hidden", "true");
+    mark.style.setProperty("--tint", s.color || "var(--rose)");
+    if (s.logo) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = document.createElementNS(svg.namespaceURI, "use");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      use.setAttribute("href", "#garden-logo-" + s.logo);
+      svg.append(use);
+      mark.append(svg);
+    } else mark.textContent = Array.from(s.name)[0];
+    a.append(mark);
+    return a;
+  }
+  function showAlert(s) {
+    if (!s.alert || !s.card || s.card.dataset.alert) return;
+    const badge = element("span", "g-status", s.alert.label);
+    badge.title = s.alert.title;
+    s.a.title += " · " + badge.title;
+    s.a.setAttribute("aria-label", s.name + "，" + s.alert.label);
+    s.a.querySelector("strong").after(badge);
+    s.card.dataset.alert = "1";
+  }
+  function paintLike(s) {
+    const liked = favorites.has(s.url);
+    s.like.setAttribute("aria-pressed", String(liked));
+    s.like.title = liked ? "取消收藏" : "收藏";
+    s.like.setAttribute("aria-label", s.like.title + " " + s.name);
+  }
+  function materialize(s) {
+    if (s.card) return s.card;
+    const card = element(
+      "article",
+      s.personal ? "garden-link personal-site" : "garden-link",
+    );
+    if (s.sub) card.dataset.sub = s.sub;
+    const a = anchor(s),
+      span = element("span");
+    span.append(element("strong", "", s.name), element("small", "", s.desc));
+    a.append(span);
+    s.pin = action("pin", "固定 " + s.name, () => togglePin(s.url));
+    s.like = action("heart", "收藏 " + s.name, () => {
+      if (favorites.has(s.url)) favorites.delete(s.url);
+      else favorites.add(s.url);
+      save("favorites", [...favorites]);
+      paintLike(s);
+      render();
+    });
+    card.append(a, s.like, s.pin);
+    if (s.personal)
+      card.append(action("pencil", "编辑 " + s.name, () => edit(s.url)));
+    s.card = card;
+    s.a = a;
+    paintLike(s);
+    paintPin(s);
+    showAlert(s);
+    return card;
+  }
+  function fillGroup(g) {
+    const rows = g.matches;
+    if (g.grid.hidden || g.section.hidden) {
+      if (!g.rendered) return;
+      cancelAnimationFrame(g.batch);
+      g.rendered = null;
+      g.grid.replaceChildren();
+      return;
+    }
+    if (g.rendered === rows) return;
+    cancelAnimationFrame(g.batch);
+    g.rendered = rows;
+    g.grid.replaceChildren();
+    let cursor = 0;
+    function appendBatch() {
+      if (!root.isConnected || g.rendered !== rows) return;
+      const fragment = document.createDocumentFragment();
+      const end = Math.min(cursor + 18, rows.length);
+      for (; cursor < end; cursor++) {
+        const s = rows[cursor];
+        if (s.sub && rows[cursor - 1]?.sub !== s.sub)
+          fragment.append(element("h3", "garden-sub", s.sub));
+        fragment.append(materialize(s));
+      }
+      g.grid.append(fragment);
+      if (cursor < rows.length) g.batch = requestAnimationFrame(appendBatch);
+    }
+    appendBatch();
   }
   const seen = new Set(byUrl.keys());
   for (const row of list("custom")) {
@@ -207,6 +268,7 @@ export function mountGarden(root, wall) {
   const quick = one(".g-frequent"),
     historyBox = one(".g-history");
   function paintPin(s) {
+    if (!s.pin) return;
     const on = pins.includes(s.url);
     s.pin.setAttribute("aria-pressed", on);
     s.pin.title = (on ? "取消固定 " : "固定到常用 ") + s.name;
@@ -214,12 +276,9 @@ export function mountGarden(root, wall) {
   }
   function shortcut(url) {
     const s = byUrl.get(url),
-      a = s.a.cloneNode(false);
+      a = anchor(s);
     a.className = "g-shortcut";
-    a.append(
-      s.a.querySelector(".garden-mark").cloneNode(true),
-      element("span", "", s.name),
-    );
+    a.append(element("span", "", s.name));
     return a;
   }
   function paintPins() {
@@ -392,6 +451,14 @@ export function mountGarden(root, wall) {
       jump(customGroup);
     }
   }
+  one("#g-backup").onclick = async () => {
+    try {
+      const { openBackup } = await import("../../../library/portable.js");
+      if (root.isConnected) openBackup();
+    } catch {
+      note.textContent = "备份工具加载失败，请刷新后重试。";
+    }
+  };
   one("#g-add").onclick = () => edit();
   one("#g-delete").onclick = () => {
     if (confirm("删除这个自定义网址及对应的常用、收藏和访问记录？"))
@@ -432,6 +499,7 @@ export function mountGarden(root, wall) {
   function fold(g) {
     g.grid.hidden = activeSearch ? !!g.searchFolded : !opened.has(g.section.id);
     g.toggle.setAttribute("aria-expanded", String(!g.grid.hidden));
+    fillGroup(g);
   }
   function foldLabel() {
     one("#g-fold").textContent = visibleGroups().some((g) => g.grid.hidden)
@@ -464,27 +532,17 @@ export function mountGarden(root, wall) {
     let total = 0,
       count = 0;
     for (const g of groups) {
-      const { section, link, choice, toggle, cards, subtitles } = g;
-      let n = 0;
-      for (const site of cards) {
-        const { url, card, like, text, name } = site,
-          liked = favorites.has(url);
+      const { section, link, choice, toggle, cards } = g;
+      const matches = cards.filter((site) => {
+        const liked = favorites.has(site.url);
         if (liked) total++;
-        if (like.dataset.ready !== String(liked)) {
-          like.dataset.ready = String(liked);
-          like.setAttribute("aria-pressed", String(liked));
-          like.title = liked ? "取消收藏" : "收藏";
-          like.setAttribute("aria-label", like.title + " " + name);
-        }
-        const hide =
-          (only && !liked) || !terms.every((word) => text.includes(word));
-        if (card.hidden !== hide) card.hidden = hide;
-        if (!hide) n++;
-      }
-      for (const h of subtitles)
-        h.hidden = !cards.some(
-          ({ card }) => !card.hidden && card.dataset.sub === h.textContent,
+        return (
+          (!only || liked) && terms.every((word) => site.text.includes(word))
         );
+      });
+      const n = matches.length;
+      if (g.matches.length !== n || matches.some((s, i) => g.matches[i] !== s))
+        g.matches = matches;
       section.hidden = link.hidden = choice.hidden = !n;
       for (const el of [choice, link, toggle])
         el.querySelector("small").textContent = n;
@@ -566,13 +624,12 @@ export function mountGarden(root, wall) {
           label = statusLabel(code);
         if (!label) continue;
         bad++;
-        const badge = element("span", "g-status", label);
-        badge.title =
-          label + (code > 0 ? " · HTTP " + code : "") + "，检测结果仅供参考";
-        s.a.title += " · " + badge.title;
-        s.a.setAttribute("aria-label", s.name + "，" + label);
-        s.a.querySelector("strong").after(badge);
-        s.card.dataset.alert = "1";
+        s.alert = {
+          label,
+          title:
+            label + (code > 0 ? " · HTTP " + code : "") + "，检测结果仅供参考",
+        };
+        showAlert(s);
       }
       health.textContent =
         new Date(at).toLocaleDateString("zh-CN") + " · " + bad + " 个异常提示";
@@ -814,6 +871,7 @@ export function mountGarden(root, wall) {
       window.removeEventListener("resize", track);
       if (sheet.open) sheet.close();
       cancelAnimationFrame(pending);
+      for (const g of groups) cancelAnimationFrame(g.batch);
     },
     { once: true },
   );

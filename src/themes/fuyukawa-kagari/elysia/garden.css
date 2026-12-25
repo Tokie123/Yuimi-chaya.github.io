@@ -1173,9 +1173,20 @@ html:has(#g-dialog[open]) {
   .garden-cover:before {mask-image:linear-gradient(90deg,transparent,#000 66%)}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5){
-  body:has(#garden) #dock.compact.folded:not(.moved){display:none}
+  body:has(#garden) #dock.compact.folded{display:none}
   body:has(#garden) .site-header .tools .pocket {display:flex}
 }
 @media(min-width:901px){
   .garden-cover:before {background-position:78% 44%}
+}
+
+.garden-grid > a {display:block;padding:7px;color:var(--deep)}
+.garden-link {content-visibility:auto;contain-intrinsic-block-size:auto 76px}
+#garden[data-layout="compact"] .garden-link {contain-intrinsic-block-size:auto 48px}
+@media(max-width:400px){
+  .garden-personal .g-line {gap:2px}
+  .garden-personal .g-line > div {gap:0}
+  .garden-personal .g-line button {padding-inline:6px;font-size:12px}
+  .garden-personal #g-add {padding-inline:9px}
+  .garden-personal #g-add svg {display:none}
 }

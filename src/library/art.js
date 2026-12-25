@@ -13,8 +13,8 @@ export function upstreamImage(path) {
 }
 // Start secondary images only when the user is about to see them.
 let observer;
-export function loadArt(img, src, fallback, deferred = false) {
-  const path = siteImage(src);
+export function loadArt(img, src, fallback, deferred = false, book = false) {
+  const path = book ? src : siteImage(src);
   if (!path) {
     fallback();
     return;
@@ -49,6 +49,29 @@ export function loadArt(img, src, fallback, deferred = false) {
   );
   observer.observe(img);
 }
+export function loadCover(img, source, fallback, book = false) {
+  img.loading = "lazy";
+  img.decoding = "async";
+  // Route only bundled numeric posters to the thumbnail endpoint.
+  const local = source?.startsWith(location.origin + "/")
+    ? source.slice(location.origin.length)
+    : source;
+  const path = local?.replace(
+    /^\/library\/posters\/(\d+\.webp)$/,
+    "/library/thumbs/$1",
+  );
+  loadArt(
+    img,
+    path,
+    () => {
+      if (path !== local) loadArt(img, source, fallback);
+      else fallback();
+    },
+    true,
+    book,
+  );
+}
+
 export function releaseArt(root) {
   if (observer)
     for (const el of root.querySelectorAll("[data-art]"))

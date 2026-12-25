@@ -1,3 +1,4 @@
+import { neededBuckets } from "../../../library/search-shards.js";
 import { searchKey, siteUrl } from "./garden-data.js";
 import { readList, visitDay } from "./journal.js";
 import "./finder.css";
@@ -19,7 +20,7 @@ export function mountFinder(dialog, actions, tracks) {
     const value = parse(key, []);
     return Array.isArray(value) ? value : [];
   };
-  let works, fetching = false, failed = false;
+  let fetching = false, failed = false;
   const term = text => normalize(text) || text.toLowerCase();
   function entry(type, label, detail, full) {
     const book = type === "小说";
@@ -28,22 +29,54 @@ export function mountFinder(dialog, actions, tracks) {
       search: term(type + label + detail + (full ? "站内全文" : ""))};
   }
   const localBooks = JSON.parse(dialog.dataset.books || "[]").map(([title, author]) => entry("小说", title, author, true));
-  async function loadWorks() {
-    fetching = true;
-    try {
-      const response = await fetch("/works-index.json", {signal: AbortSignal.timeout(60000)});
-      if (!response.ok) throw Error();
-      const {books, anime} = await response.json();
-      works = [
-        ...books.map(([label, author, full]) => entry("小说", label, author, full)),
-        ...anime.map(([label, year]) => entry("番剧", label, year, false)),
-      ];
-    } catch { failed = true; }
-    finally {
-      fetching = false;
-      if (dialog.open) render();
+  const chunks=new Map(), requests=new Map();
+  let lookup,desired="",delay;
+  function getPart(id){
+    if(!requests.has(id)){
+      const promise=fetch("/indexes/"+id+".json",{signal:AbortSignal.timeout(14000)})
+        .then(r=>{if(!r.ok)throw Error();return r.json()})
+        .finally(()=>requests.delete(id));
+      requests.set(id,promise);
     }
+    return requests.get(id);
   }
+  // Coalesce input and cap concurrency. An obsolete query may warm the cache,
+  // but it cannot replace a newer result list.
+  function requestWorks(query,ids) {
+    const target=JSON.stringify([query,ids]);
+    if (target===desired)return;
+    desired=target;
+    failed=false;
+    fetching=true;
+    clearTimeout(delay);
+    delay=setTimeout(async()=>{
+      if(!lookup && !ids){
+        try {lookup=await getPart("lookup")} catch { /* all buckets remain searchable */ }
+      }
+      if(target!==desired)return;
+      const queue=neededBuckets(lookup,query,ids).filter(i=>!chunks.has(i));
+      async function worker(){
+        while(queue.length && desired===target && dialog.open) {
+          const i=queue.shift();
+          try {
+            const rows=await getPart(i);
+            chunks.set(i,rows.map(([name,desc,full])=>entry(i<4?"小说":"番剧",name,desc,full)));
+          } catch {if(desired===target)failed=true;}
+        }
+      }
+      await Promise.all([worker(),worker(),worker()]);
+      if(target===desired) {
+        fetching=false;
+        if(dialog.open)render();
+      }
+    },ids?0:160);
+  }
+  function cancelSearch(){
+    clearTimeout(delay);
+    desired="";
+    failed=fetching=false;
+  }
+  dialog.addEventListener("close",cancelSearch);
   function render(limit = 40) {
     active = 0;
     tabs.forEach((button, i) => button.setAttribute("aria-pressed", String(i === tab)));
@@ -87,9 +120,14 @@ export function mountFinder(dialog, actions, tracks) {
     });
     const history = parse("lyrain-library-history", {});
     const needsWorks = tab ? Object.keys(history).length > 0 : !!query[0];
-    if (needsWorks && !works && !fetching && !failed) void loadWorks();
+    const ids=tab ? Object.keys(history).filter(k=>tab===1?history[k]?.saved:history[k]?.at) : null;
+    if(needsWorks)requestWorks(query,ids);
+    else cancelSearch();
     if (needsWorks) {
-      for (const item of works || localBooks) {
+      const index=new Map(localBooks.map(i=>[i.id,i]));
+      for(const n of neededBuckets(lookup,query,ids))
+        for(const i of chunks.get(n)||[])index.set(i.id,i);
+      for(const item of index.values()) {
         const {id, type, full} = item;
         const rec = history[id];
         if ((tab === 1 && !rec?.saved) || (tab >= 2 && !rec?.at)) continue;
@@ -122,7 +160,7 @@ export function mountFinder(dialog, actions, tracks) {
       ];
     }
     input.hidden = tab === 3;
-    status.textContent = summary + (needsWorks && failed ? " · 仅显示站内全文，重新打开重试书影索引" : "") + (loading || (needsWorks && fetching) ? " · 加载中" : !catalog ? " · 索引暂不可用，重新打开可重试" : "");
+    status.textContent = summary + (needsWorks && failed ? " · 部分书影索引未加载，重新打开可重试" : "") + (loading || (needsWorks && fetching) ? " · 加载中" : !catalog ? " · 索引暂不可用，重新打开可重试" : "");
     result.replaceChildren();
     for (const row of view.slice(0,limit)) {
       const {label, sub, fav, detail, id, full, type} = row;
@@ -190,7 +228,7 @@ export function mountFinder(dialog, actions, tracks) {
   function open(i = 0) {
     visitDay();
     tab = i;
-    failed = false;
+    cancelSearch();
     input.value = "";
     void load();
     render();

@@ -17,7 +17,7 @@ import {
   recommended,
   reminderText,
 } from "./hub.js";
-import { loadArt } from "./art.js";
+import { loadCover, releaseArt } from "./art.js";
 import {
   showSubject,
   chooseSource,
@@ -92,7 +92,7 @@ const work = $("#work"),
 const historyMap = read("history", {}),
   off = new Set(read("off", [])),
   style = read("style", {
-    paper: "rice",
+    paper: "auto",
     size: 20,
     leading: 20,
     measure: 700,
@@ -220,7 +220,28 @@ $("#reset-filters").onclick = () => {
   resetFilters();
   updateList();
 };
-for (const el of [airYear, airSeason, airScore]) el.onchange = search;
+for (const el of [airYear, airScore]) el.onchange = search;
+const seasonCredit = $("#season-note").innerHTML;
+let loadingSeason = false;
+airSeason.onchange = async () => {
+  if (airSeason.value && !Object.keys(quarters).length && !loadingSeason) {
+    loadingSeason = true;
+    const note = $("#season-note"),
+      original = seasonCredit;
+    note.hidden = false;
+    note.textContent = "正在读取季度索引…";
+    try {
+      quarters = await json("/library/seasons.json", AbortSignal.timeout(8000));
+      note.innerHTML = original;
+    } catch {
+      note.innerHTML = original;
+      note.prepend("索引暂时不可用，当前仅列出已知开播日期的番剧。");
+    } finally {
+      loadingSeason = false;
+    }
+  }
+  search();
+};
 function go(destination, explore = false, full = false) {
   tab = destination;
   shelfFilter = "";
@@ -238,7 +259,9 @@ function go(destination, explore = false, full = false) {
       : "?type=" + tab + (full ? "&full=1" : ""),
   );
   updateList();
-  void init(tab);
+  if (home) void bootLibrary();
+  else if (full) void loadCatalog("book", true);
+  else void init(tab);
 }
 $("#all-shows").onclick = () => go("anime", true);
 $("#all-text").onclick = () => go("book", false, true);
@@ -346,6 +369,12 @@ $("#genres").onchange = (e) => {
   updateList();
   scrollTo(0, 0);
 };
+window.visualViewport?.addEventListener("resize", () => {
+  document.body.classList.toggle(
+    "typing",
+    window.visualViewport.height < innerHeight * 0.72,
+  );
+});
 $("#lookup").onclick = () => $("#q").focus();
 $("#shuffle").onclick = () => {
   if (results.length)
@@ -365,6 +394,9 @@ addEventListener(
 );
 function search() {
   clearTimeout(lastSearch);
+  releaseArt($("#cards"));
+  releaseArt($("#resume-list"));
+  releaseArt($("#daily"));
   for (const ob of observers) ob.disconnect();
   observers.clear();
   const term = key($("#q").value);
@@ -377,8 +409,9 @@ function search() {
     $("#sort").value
   );
   const mixed = tab === "anime" && !!term && !filtered;
+  if (tab === "anime" && term && !pending.has("anime")) void init("anime");
   home = tab === "anime" && !term && !filtered && !browsing;
-  if (mixed && !pending.has("book")) queueMicrotask(() => init("book"));
+  if (mixed && !pending.has("book")) void init("book");
   $("#welcome").hidden = !home;
   $("#cards").classList.toggle("hub", home);
   $(".toolbar").hidden = home;
@@ -509,8 +542,7 @@ function search() {
   );
   if (tab === "shelf" && shelfFilter)
     results = results.filter((i) => record(i).status === shelfFilter);
-  if (mixed || tab === "book")
-    results = uniqueWorks(results);
+  if (mixed || tab === "book") results = uniqueWorks(results);
   if (mixed) {
     const rank = (i) =>
       (baseTitle(i.title) === term
@@ -609,7 +641,12 @@ function drawReminders() {
   const today = new Set(airing.map(identity));
   const entries = new Set();
   for (const item of [...catalog, ...airing]) {
-    if (item.kind !== "anime" || !record(item).saved || entries.has(identity(item))) continue;
+    if (
+      item.kind !== "anime" ||
+      !record(item).saved ||
+      entries.has(identity(item))
+    )
+      continue;
     entries.add(identity(item));
     const text = reminderText(item, record(item), today.has(identity(item)));
     if (text)
@@ -661,12 +698,12 @@ function drawHome() {
       if (item.cover) {
         const img = make("img");
         img.alt = "";
-        if (item.kind === "anime")
-          loadArt(img, url(item.cover), () => img.remove());
-        else {
-          img.onerror = () => img.remove();
-          img.src = url(item.cover);
-        }
+        loadCover(
+          img,
+          url(item.cover),
+          () => img.remove(),
+          item.kind === "book",
+        );
         art.append(img);
       }
       const info = make("div"),
@@ -774,12 +811,7 @@ function drawCard(i, target) {
   if (i.cover) {
     const img = make("img");
     img.alt = "";
-    img.loading = "lazy";
-    if (i.kind === "anime") loadArt(img, url(i.cover), () => img.remove());
-    else {
-      img.onerror = () => img.remove();
-      img.src = url(i.cover);
-    }
+    loadCover(img, url(i.cover), () => img.remove(), i.kind === "book");
     cover.append(img);
   }
   if (i.kind === "anime")
@@ -943,7 +975,7 @@ async function readCatalog() {
     }
   }
   if (window.DecompressionStream)
-    await Promise.all(Array.from({ length: 6 }, worker));
+    await Promise.all(Array.from({ length: 3 }, worker));
   if (shards.size < 6) {
     try {
       const list = await json(
@@ -975,13 +1007,18 @@ function retryMissing() {
   );
 }
 window.addEventListener("online", () => $("#retry button")?.click());
+let calendarStarted = false;
 const pending = new Map();
 async function init(which = tab) {
   if (which === "calendar") which = "anime";
   const kinds = ["anime", "book"].includes(which) ? [which] : ["anime", "book"];
   await Promise.all(
     kinds.map((kind) => {
-      if (!pending.has(kind)) pending.set(kind, loadCatalog(kind));
+      if (!pending.has(kind))
+        pending.set(
+          kind,
+          Promise.resolve().then(() => loadCatalog(kind)),
+        );
       return pending.get(kind);
     }),
   );
@@ -1020,24 +1057,14 @@ async function loadCatalog(kind, seedOnly = false) {
     ? initial.shows.map((i) => ({ ...i, kind: "anime" }))
     : [...completeBooks, ...initial.web.map(bookRow)];
   if (anime) {
-    schedule = initial.days;
-    if (!seedOnly)
-      json("/library/seasons.json")
-        .then((data) => {
-          quarters = data;
-          if (airSeason.value) search();
-        })
-        .catch(() => {
-          $("#season-note").textContent =
-            "季度索引未加载，仅显示已有开播日期的作品";
-        });
+    if (!schedule.length) schedule = initial.days;
   }
   if (!core.some((i) => i.kind === kind)) {
     core.push(...seed);
     await merge(false);
   }
-  if (seedOnly) return;
-  if (kind === "anime") {
+  if (anime && !calendarStarted) {
+    calendarStarted = true;
     const last = read("broadcast-v3", null);
     const dayKey = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
     const fresh = last?.date === dayKey && last.edition === edition;
@@ -1057,6 +1084,7 @@ async function loadCatalog(kind, seedOnly = false) {
         .catch(() => {});
     }
   }
+  if (seedOnly) return;
   const rows = [...completeBooks];
   if (anime) {
     for (const s of await readCatalog()) {
@@ -2921,6 +2949,7 @@ function renderCalendar(term) {
     daily = $("#daily"),
     today = chinaDay();
   week.replaceChildren();
+  releaseArt(daily);
   daily.replaceChildren();
   if (!schedule.length) return;
   const find = lookupAiring;
@@ -3017,7 +3046,7 @@ function renderCalendar(term) {
     const pic = make("div");
     pic.className = "cal-art";
     const img = make("img");
-    loadArt(img, cover, () => {
+    loadCover(img, cover, () => {
       img.src = "/library/unannounced.svg";
     });
     img.alt = "";
@@ -3170,6 +3199,8 @@ async function details(item) {
   intro.className = "synopsis";
   if (item.cover) {
     const img = make("img");
+    img.loading = "lazy";
+    img.decoding = "async";
     img.src = url(item.cover);
     img.alt = "";
     img.onerror = () => img.remove();
@@ -3876,6 +3907,7 @@ $("#marks").onclick = () => {
   }
 };
 
+import { openBackup } from "./portable.js";
 import { pack, mergeRecords, syncDav } from "./records.js";
 const stats = read("stats", {}),
   todayKey = () =>
@@ -3959,6 +3991,23 @@ $("#personal").onclick = () => {
     streak++;
     date.setDate(date.getDate() - 1);
   }
+  const mode = make("select"),
+    modeLabel = make("label", "全站明暗");
+  mode.id = "library-mode";
+  options(mode, [
+    ["day", "日间"],
+    ["night", "夜间"],
+    ["system", "跟随系统"],
+    ["cycle", "随时间切换"],
+  ]);
+  try {
+    mode.value =
+      localStorage.getItem("lyrain-ely3-cycle") === "1"
+        ? "cycle"
+        : localStorage.getItem("lyrain-ely3-scheme") || "day";
+  } catch {}
+  modeLabel.append(mode);
+  box.append(modeLabel, button("导航与书影备份 · 导入 / 导出", openBackup));
   const report = make("section");
   report.className = "report";
   report.append(
@@ -4038,6 +4087,7 @@ $("#personal").onclick = () => {
     const merged = mergeRecords(historyMap, data);
     localStorage.setItem("lyrain-library-history", JSON.stringify(merged));
     Object.assign(historyMap, merged);
+    void init("all");
     search();
     result.textContent = "已合并 " + Object.keys(merged).length + " 条记录";
   };
@@ -4167,16 +4217,28 @@ if (params.get("q")) {
   $("#q").value = params.get("q").slice(0, 160);
   linePrefs.sourceMode = "";
 }
-if (tab === "anime") {
-  if (
-    Object.keys(historyMap).some((k) => k.startsWith("book:")) ||
-    $("#q").value
-  )
-    void init("book");
-  else void loadCatalog("book", true);
+async function bootLibrary() {
+  if (tab !== "anime")
+    return tab === "book" && genre === "站内全文"
+      ? loadCatalog("book", true)
+      : init();
+  // Draw from local data first. Fetch full catalogs only for missing history or active searches.
+  await Promise.all([loadCatalog("anime", true), loadCatalog("book", true)]);
+  const known = new Set(catalog.map(identity));
+  const missing = Object.keys(historyMap).filter((k) => !known.has(k));
+  const needs = ["anime", "book"].filter(
+    (kind) => $("#q").value || missing.some((k) => k.startsWith(kind + ":")),
+  );
+  if (needs.length) await Promise.all(needs.map((kind) => init(kind)));
+  else if (!pending.size) {
+    const local = await database("get").catch(() => []);
+    if (local.length && !pending.size) {
+      added = local;
+      await merge(false);
+    }
+  }
 }
-const startup =
-  tab === "book" && genre === "站内全文" ? loadCatalog("book", true) : init();
+const startup = bootLibrary();
 
 async function openLinkedBook() {
   const hash = location.hash;

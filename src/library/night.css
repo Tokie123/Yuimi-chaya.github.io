@@ -1,0 +1,158 @@
+/* Reuse the home page's night palette while keeping explicit reader papers. */
+html.night {
+  color-scheme: dark;
+  --ink: #fff5fc;
+  --rose: #ffbadc;
+  --soft: #d1b9d3;
+  --line: #ffccee40;
+  --mist: #382641;
+  --surface: #281c34;
+  --paper: #1b112e;
+  background: var(--paper);
+  color: var(--ink);
+}
+html.night :is(.topbar, nav.dock, #calendar #week, .subject-foot) {
+  background: #21162cf7;
+}
+html.night
+  :is(
+    dialog:not(#work),
+    #daily button,
+    .continue-row button,
+    .options select,
+    #refine select,
+    #refine button,
+    #panel-body textarea,
+    #panel-body input,
+    .cal-art,
+    #timeline fieldset,
+    .subject-meta button:not([aria-pressed="true"]),
+    #choice-list details,
+    .topbar .search
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+}
+html.night
+  :is(
+    .dock #lookup,
+    .dock [aria-pressed="true"],
+    .dock button:hover,
+    #daily button:hover,
+    #timeline label:has(:checked),
+    #choice-list [open] summary,
+    #choice-list :is(button, a):hover,
+    #updates,
+    #updates button,
+    #up,
+    #tune
+  ) {
+  background: var(--mist);
+  color: var(--rose);
+}
+html.night dialog .row [data-close],
+html.night .dismiss {
+  background: #4f334f;
+  color: var(--ink);
+}
+html.night input::placeholder {
+  color: #c9b5ca;
+  opacity: 1;
+}
+html.night #availability button[aria-pressed="true"] {
+  background: var(--rose);
+  color: #35112d;
+}
+html.night #calendar #week [aria-pressed="true"] {
+  background: linear-gradient(transparent, #613451);
+}
+html.night #daily [data-match] em,
+html.night #choice-list summary strong {
+  color: var(--rose);
+}
+html.night #choice-list [data-error] span {
+  color: #ffa5a9;
+}
+html.night .subject-hero::before {
+  background: linear-gradient(#211327a3, #281c34ed 87%, var(--surface));
+}
+html.night .subject-meta button[aria-pressed="true"] {
+  background: #913760;
+  color: white;
+}
+html.night .welcome-art {
+  background-image:
+    linear-gradient(
+      95deg,
+      #432349 0%,
+      #402142 32%,
+      #452a51df 46%,
+      #24152c22 78%
+    ),
+    url("/elysia/A-card.webp");
+  background-color: #402142;
+}
+html.night .welcome-art h1 {
+  color: var(--ink);
+}
+html.night #today-label {
+  color: var(--rose);
+}
+html.night .quick-links button:not(:first-child) {
+  background: #311e38e8;
+  color: #ffeff7;
+}
+html.night #work:not(.reader):not(.cinema),
+html.night #work.reader[data-paper="auto"] {
+  --paper: #21192b;
+  --text: #efe1ec;
+  --soft: #cab8cb;
+  --rose: #f6aed1;
+  --tint: #38263e;
+  --dock: #2c1d35;
+  color-scheme: dark;
+}
+html.night
+  #work.reader:is(
+    [data-paper="rice"],
+    [data-paper="gold"],
+    [data-paper="pink"],
+    [data-paper="green"]
+  ) {
+  color-scheme: light;
+  --line: #83566647;
+}
+#cards .cover:not(.bound) {
+  isolation: isolate;
+}
+#cards .cover:not(.bound)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/brand/ego.svg") center 76% / 72% auto no-repeat;
+  opacity: 0.13;
+}
+#cards .cover img {
+  background: var(--mist);
+}
+#cards .cover img:not([src]) {
+  visibility: hidden;
+}
+#cards .cover:not(.bound) span {
+  text-shadow: 0 1px 6px #fff9;
+}
+@media (max-width: 710px) {
+  html.night .welcome-art {
+    background-image:
+      linear-gradient(95deg, #412348, #422246ce 33%, #28152c22 79%),
+      url("/elysia/A-card.webp");
+  }
+  /* Keep the dock clear of the on-screen keyboard. */
+  body.typing:has(#q:focus) .dock {
+    display: none;
+  }
+  #work:not(.reader) .bar.bottom {
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+}

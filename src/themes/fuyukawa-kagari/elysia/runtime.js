@@ -503,6 +503,21 @@ const systemNight = matchMedia("(prefers-color-scheme: dark)");
 cycle = get("cycle", "0") === "1";
 scheme = get("scheme", "day");
 systemNight.addEventListener("change", applyMode);
+function syncAppearance() {
+  const next=get("cycle","0")==="1";
+  const mode=get("scheme","day");
+  if(next===cycle && scheme===mode)return;
+  cycle=next;
+  scheme=mode;
+  refreshSky();
+  if(!cycle)select(Number(get("wall","0"))||0);
+  applyMode();
+  $("#sun-cycle")?.setAttribute("aria-pressed",String(cycle));
+}
+window.addEventListener("storage",e=>{
+  if(!e.key || ["lyrain-ely3-cycle","lyrain-ely3-scheme"].includes(e.key))syncAppearance();
+});
+window.addEventListener("pageshow",syncAppearance);
 start();
 const glyph = {
   music:
@@ -1696,19 +1711,19 @@ function locate(node, key) {
     if (p?.length === 2) put(node, p[0] * innerWidth, p[1] * innerHeight);
   } catch {}
 }
-function fold(flag) {
+function fold(flag,remember=true) {
   pocket3.setAttribute("aria-expanded", String(!flag));
   pocket3.setAttribute("aria-label", flag ? "展开工具浮窗" : "收起工具浮窗");
   pocket3.setAttribute("aria-controls", "dock");
   dock3.classList.toggle("folded", !!flag);
-  set("folded-" + Number(smallUI.matches), flag ? "1" : "0");
+  if (remember) set("folded-" + Number(smallUI.matches), flag ? "1" : "0");
   requestAnimationFrame(() => fitBox(dock3));
 }
 $("#fold").onclick = () => fold(true);
 $("#unfold").onclick = () => fold(false);
 pocket3.onclick = () => {
   dismiss();
-  fold(dock3.classList.contains("folded"));
+  fold(!dock3.classList.contains("folded"));
 };
 function resetTools() {
   for (let k of ["float", "sprite"]) {
@@ -1723,7 +1738,8 @@ function resetTools() {
 }
 function arrange() {
   let s = Number(smallUI.matches);
-  fold(get("folded-" + s, s ? "1" : "0") === "1");
+  if (s && $("#garden")) fold(true,false);
+  else fold(get("folded-" + s, s ? "1" : "0") === "1");
   locate(dock3, "float");
   locate(sprite, "sprite");
 }
@@ -1747,6 +1763,11 @@ settings = function () {
 };
 $("#settings").hidden || settings();
 
+function tuckPlayer(){
+  if (smallUI.matches && $("#garden") && !dock3.classList.contains("folded")) fold(true,false);
+}
+document.addEventListener("astro:page-load",tuckPlayer);
+document.addEventListener("focusin",e=>{if(e.target.closest("#garden input"))tuckPlayer()});
 function watchFloat() {
   if (
     dock3.classList.toggle(
