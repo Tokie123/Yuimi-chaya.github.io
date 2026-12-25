@@ -81,6 +81,8 @@ const store = (k, v) => {
     localStorage.setItem("lyrain-library-" + k, JSON.stringify(v));
   } catch {}
 };
+import { createRoom, createAlbum, createPicker } from "./personal.js";
+import { dayKey, addActivity } from "./moments.js";
 const work = $("#work"),
   main = $("#detail"),
   player = $("#player"),
@@ -89,6 +91,7 @@ const work = $("#work"),
   chapter = $("#chapter"),
   message = $("#message"),
   prefs = $("#prefs");
+const room = createRoom(work, read, store);
 const historyMap = read("history", {}),
   off = new Set(read("off", [])),
   style = read("style", {
@@ -265,7 +268,7 @@ function go(destination, explore = false, full = false) {
 }
 $("#all-shows").onclick = () => go("anime", true);
 $("#all-text").onclick = () => go("book", false, true);
-$("#surprise").onclick = () => $("#shuffle").click();
+
 function sourcesFor(i) {
   return i.sites
     ? [
@@ -662,6 +665,7 @@ function resumeText(i, r) {
   return r.label + " · " + pad(r.pos / 60) + ":" + pad(r.pos % 60);
 }
 function drawHome() {
+  $("#month-teaser").textContent = new Date().getMonth() + 1 + " 月回忆卡";
   $("#more").hidden = true;
   retryMissing();
   const date = new Date(Date.now() + 28800000);
@@ -1654,6 +1658,7 @@ async function openWork(item, preferred) {
     clean();
   }
   current = item;
+  room.reset(item);
   immerse(false);
   $("#immerse").hidden = true;
   $("#read-state").hidden = true;
@@ -1746,6 +1751,7 @@ async function openWork(item, preferred) {
   }
 }
 $("#save").onclick = () => {
+  if (!record(current).saved) rememberLike(current);
   mark({
     saved: !record(current).saved,
     total: parts.length || current.size || 0,
@@ -1755,6 +1761,7 @@ $("#save").onclick = () => {
   $("#save").textContent = record(current).saved ? "已收藏" : "收藏";
 };
 function clean() {
+  sampleActivity(true);
   resetTools();
   clearTimeout(playTimeout);
   clearTimeout(timer);
@@ -1779,6 +1786,7 @@ function clean() {
   main.scrollTop = 0;
 }
 function failure(err) {
+  room.reset(current);
   message.replaceChildren(
     make("span", err),
     button("重试", () => loadSource(index, record(current).pos || 0)),
@@ -1973,7 +1981,13 @@ work.querySelector("[data-close]").onclick = () => {
   saveProgress();
   work.close();
 };
-work.oncancel = saveProgress;
+work.oncancel = (e) => {
+  if (room.exit()) {
+    e.preventDefault();
+    return;
+  }
+  saveProgress();
+};
 work.onclose = () => {
   checking++;
   stopWatchReviews?.();
@@ -1981,6 +1995,7 @@ work.onclose = () => {
   $("#discuss").ontoggle = null;
   clearTimeout(timer);
   clean();
+  room.reset(null);
   work.classList.remove("wide", "cinema", "immersed");
   roads = [];
   parts = [];
@@ -2503,6 +2518,8 @@ async function select(n, pos, switching = false, manual = false) {
         main.scrollTop = pos * (main.scrollHeight - main.clientHeight);
       }
       ready = true;
+      lastInput = Date.now();
+      sampleActivity();
       readerTools(n);
       updateProgress();
     } else {
@@ -2520,8 +2537,19 @@ async function select(n, pos, switching = false, manual = false) {
           activeSource === "YouTube"
             ? "strict-origin-when-cross-origin"
             : "no-referrer";
+        // Cross-origin players expose the episode opened, never its playback time.
+        frame.addEventListener(
+          "load",
+          () => {
+            if (serial !== token || !frame.isConnected || !current) return;
+            addActivity(stats, new Date(), activityItem(), n, 0, 1);
+            store("stats", stats);
+          },
+          { once: true },
+        );
         frame.src = part.frame;
         player.append(frame);
+        room.available();
         message.replaceChildren(
           make("span", activeSource + " 内嵌播放 · 仅记录集数"),
           button("切换线路", () => watch.tab("roads")),
@@ -2547,6 +2575,7 @@ async function select(n, pos, switching = false, manual = false) {
       video.playsInline = true;
       video.preload = "auto";
       player.append(video);
+      room.available();
       videoTools(video);
       let switchingNow = false;
       const failed = async () => {
@@ -2620,6 +2649,7 @@ async function select(n, pos, switching = false, manual = false) {
       playTimeout = setTimeout(failed, pool.length > 1 ? 8500 : 14000);
       video.onplaying = () => {
         if (serial === token && !switchingNow) {
+          sampleActivity();
           if (!video.videoWidth) return;
           clearTimeout(playTimeout);
           message.replaceChildren();
@@ -2630,6 +2660,7 @@ async function select(n, pos, switching = false, manual = false) {
         }
       };
       video.onwaiting = () => {
+        if (serial === token) sampleActivity(true);
         if (
           serial === token &&
           !switchingNow &&
@@ -2686,6 +2717,7 @@ async function select(n, pos, switching = false, manual = false) {
       };
       video.onpause = () => {
         if (serial === token) {
+          sampleActivity(true);
           if (ready) clearTimeout(playTimeout);
           saveProgress();
         }
@@ -3155,6 +3187,7 @@ async function details(item) {
       saved: () => record(actual).saved,
       favorite() {
         const next = !record(actual).saved;
+        if (next) rememberLike(actual);
         historyMap[identity(actual)] = {
           ...record(actual),
           saved: next,
@@ -3910,48 +3943,99 @@ $("#marks").onclick = () => {
 import { openBackup } from "./portable.js";
 import { pack, mergeRecords, syncDav } from "./records.js";
 const stats = read("stats", {}),
-  todayKey = () =>
-    new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 10);
-let lastInput = Date.now();
+  favorites = read("hearts", {}),
+  todayKey = () => dayKey();
+function rememberLike(item) {
+  const date = todayKey().slice(0, 7);
+  const month = (favorites[date] ??= {});
+  const id = identity(item);
+  if (month[id]) return;
+  month[id] = { kind: item.kind, title: item.title };
+  store("hearts", favorites);
+}
+let lastInput = Date.now(),
+  activityStart = null;
 for (const e of ["scroll", "touchstart", "keydown", "pointerdown"])
-  document.addEventListener(e, () => (lastInput = Date.now()), {
-    passive: true,
-    capture: true,
-  });
-setInterval(() => {
-  if (document.hidden || !current || !work.open || !ready) return;
+  document.addEventListener(
+    e,
+    () => {
+      if (Date.now() - lastInput > 120000 && current?.kind === "book")
+        activityStart = null;
+      lastInput = Date.now();
+      if (current?.kind === "book" && ready && !document.hidden)
+        activityStart ??= Date.now();
+    },
+    { passive: true, capture: true },
+  );
+
+function activeNow() {
+  if (!current || !ready || !work.open || document.hidden) return false;
+  return current.kind === "anime"
+    ? media && !media.paused && !media.seeking && media.readyState >= 3
+    : Date.now() - lastInput <= 120000 || window.speechSynthesis?.speaking;
+}
+function activityItem() {
+  return { key: identity(current), kind: current.kind, title: current.title };
+}
+function sampleActivity(stop = false) {
+  const now = Date.now(),
+    prior = activityStart;
+  activityStart = !stop && activeNow() ? now : null;
+  if (prior === null || !current || now <= prior) return;
   const anime = current.kind === "anime";
-  if (
-    anime
-      ? !media || media.paused || media.readyState < 3
-      : Date.now() - lastInput > 120000 && !window.speechSynthesis?.speaking
-  )
-    return;
-  const day = (stats[todayKey()] ??= {
-    anime: 0,
-    book: 0,
-    items: {},
-    hours: {},
-  });
-  day[current.kind] += 10;
-  const hour = new Date().getHours();
-  day.hours[hour] = (day.hours[hour] || 0) + 10;
-  const id = identity(current),
-    item = (day.items[id] ??= {
-      title: current.title,
-      parts: {},
-      kind: current.kind,
-    });
-  item.parts[index] = anime
-    ? 1
-    : Math.max(
-        item.parts[index] || 0,
-        Math.round(article.innerText.length * progress()),
-      );
+  const end =
+    !anime && !window.speechSynthesis?.speaking
+      ? Math.min(now, lastInput + 120000)
+      : now;
+  if (end <= prior) return;
+  const seconds = Math.min(12, (end - prior) / 1000);
+  const item = activityItem();
+  const extent = anime ? 1 : Math.round(article.innerText.length * progress());
+  const date = new Date(end),
+    midnight = new Date(date).setHours(0, 0, 0, 0);
+  const after = Math.min(seconds, (end - midnight) / 1000);
+  if (seconds > after)
+    addActivity(
+      stats,
+      new Date(midnight - 1),
+      item,
+      index,
+      seconds - after,
+      extent,
+    );
+  if (after > 0) addActivity(stats, date, item, index, after, extent);
   store("stats", stats);
-}, 10000);
+}
+setInterval(() => sampleActivity(), 10000);
+document.addEventListener("visibilitychange", () =>
+  sampleActivity(document.hidden),
+);
+window.addEventListener("pagehide", () => sampleActivity(true));
+
+const showAlbum = createAlbum(stats, favorites, async (id, kind) => {
+  let i = catalog.find((i) => identity(i) === id);
+  if (!i) {
+    await init(kind);
+    i = catalog.find((i) => identity(i) === id);
+  }
+  if (!i || (!i.official && !sourcesFor(i).some((n) => !off.has(n)))) return;
+  return () => {
+    if ($("#panel").open) $("#panel").close();
+    return i.kind === "anime" ? details(i) : openWork(i);
+  };
+});
+$("#bookmarks").onclick = showAlbum;
+$("#surprise").onclick = createPicker({
+  read,
+  store,
+  record,
+  details,
+  items: () => catalog,
+  load: () => init("anime"),
+  playable: (i) =>
+    i.official?.length ||
+    sourcesFor(i).some((n) => n !== "aafun" && !off.has(n)),
+});
 $("#personal").onclick = () => {
   const box = sheet("我的花庭"),
     year = todayKey().slice(0, 4),
@@ -4007,7 +4091,11 @@ $("#personal").onclick = () => {
         : localStorage.getItem("lyrain-ely3-scheme") || "day";
   } catch {}
   modeLabel.append(mode);
-  box.append(modeLabel, button("导航与书影备份 · 导入 / 导出", openBackup));
+  box.append(
+    modeLabel,
+    button("爱莉的书签 · 每月回忆卡", showAlbum),
+    button("导航与书影备份 · 导入 / 导出", openBackup),
+  );
   const report = make("section");
   report.className = "report";
   report.append(

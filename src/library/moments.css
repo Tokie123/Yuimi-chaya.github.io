@@ -1,0 +1,482 @@
+/* A pair of entrances also usable before the full catalogs have loaded. */
+.moment-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 15px 0 6px;
+}
+.moment-links button {
+  --accent-color: #a93563;
+  --wash: #ffdbe5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+  padding: 14px 21px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 30% 150% at 94% 90%, var(--wash), transparent),
+    linear-gradient(108deg, var(--wash), #fff9fb 65%);
+  color: var(--accent-color);
+  text-align: left;
+  font-size: 17px;
+  font-weight: 650;
+  transition: box-shadow 0.18s;
+}
+.moment-links button:hover {
+  box-shadow: 0 4px 15px #81336516;
+}
+.moment-links #surprise {
+  --accent-color: #69489d;
+  --wash: #e4e1ff;
+}
+.moment-links small {
+  display: block;
+  font:
+    400 13px/1.7 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--soft);
+}
+.moment-links svg,
+#room svg,
+#pick-roll svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.7;
+}
+.moment-links .seal {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fff9;
+  transform: rotate(-10deg);
+}
+.seal svg {
+  width: 25px;
+  height: 25px;
+}
+.moment-links button > svg {
+  margin-left: auto;
+}
+html.night .moment-links button {
+  --accent-color: #ffc9e1;
+  --wash: #522841;
+  background: linear-gradient(110deg, var(--wash), #291e33);
+}
+html.night .moment-links #surprise {
+  --accent-color: #d3c5ff;
+  --wash: #412e63;
+}
+html.night .seal {
+  background: #fff1;
+}
+
+.moment-dialog {
+  width: min(530px, 94vw);
+  max-height: 92dvh;
+  padding: 20px 24px 24px;
+  scrollbar-width: thin;
+}
+.moment-dialog h2 {
+  font:
+    650 23px/1.45 system-ui,
+    sans-serif;
+  color: var(--ink);
+}
+.moment-dialog .row {
+  margin-bottom: 17px;
+}
+.moment-dialog button {
+  font-size: 14px;
+}
+.moment-dialog .row [data-close] {
+  font-size: 23px;
+}
+.moment-dialog .moment-hint,
+#memory-note {
+  font-size: 13px;
+  color: var(--soft);
+  line-height: 1.7;
+  margin: 13px 0 0;
+}
+#album {
+  width: min(465px, 94vw);
+}
+.album-tools,
+.pick-actions,
+.pick-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.album-tools {
+  margin-bottom: 14px;
+}
+#album-month {
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 55%;
+  background: var(--mist);
+}
+#memory {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/5;
+  border-radius: 16px;
+  box-shadow: 0 6px 19px #4421391a;
+}
+#memory-list details {
+  border-bottom: 1px solid var(--line);
+  margin: 6px 0;
+}
+#memory-list summary {
+  font-weight: 600;
+  padding: 9px 1px;
+}
+#memory-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+}
+#memory-list button span:first-child {
+  overflow-wrap: anywhere;
+}
+#memory-list button span:last-child {
+  white-space: nowrap;
+  color: var(--rose);
+  font-size: 13px;
+}
+#suggestion {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+  border-radius: 20px;
+  background: linear-gradient(138deg, var(--mist), #ae709b0a);
+  border: 1px solid var(--line);
+}
+#suggestion > p {
+  grid-column: 1/-1;
+  font-size: 15px;
+  padding: 18px 0;
+}
+.pick-poster {
+  aspect-ratio: 2/3;
+  position: relative;
+  border-radius: 12px;
+  background: linear-gradient(147deg, #544679, #bc6992);
+  box-shadow: 0 6px 14px #33062429;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 17px;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.pick-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#suggestion small {
+  display: block;
+  font: 600 13px/1.55 system-ui;
+  letter-spacing: 0;
+}
+#suggestion h3 {
+  font-size: 21px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  margin: 7px 0;
+}
+#suggestion span {
+  color: var(--soft);
+  font-size: 13px;
+}
+#suggestion div p {
+  font-size: 14px;
+  margin-top: 13px;
+  overflow-wrap: anywhere;
+}
+.pick-actions {
+  justify-content: flex-start;
+  margin: 16px 0 22px;
+}
+#pick-roll,
+#room {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#pick-hide,
+#pick-reset {
+  color: var(--soft);
+  border: 0;
+  padding-inline: 5px;
+}
+#pick-hide {
+  margin-left: auto;
+}
+.pick-heading h3 {
+  font-size: 16px;
+}
+.pick-heading button {
+  font-size: 13px;
+  min-height: 34px;
+  padding: 5px 11px;
+}
+#tastes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 11px;
+}
+#tastes button {
+  padding: 6px 13px;
+  font-size: 13px;
+  min-height: 35px;
+}
+#pick-reset {
+  color: var(--rose);
+  padding: 4px 0;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+/* Screen light is derived from a tiny cover sample, never from video frames. */
+#work.screening:not(.reader) {
+  --light-left: 206 96 157;
+  --light-right: 109 95 206;
+  --text: #fff6fb;
+  --soft: #d6c6da;
+  --rose: #f7c4dd;
+  --line: #ffffff36;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #08070d;
+  color: var(--text);
+  color-scheme: dark;
+}
+#work.screening.lit:not(.reader) {
+  background:
+    radial-gradient(
+      ellipse 57% 77% at 20% 46%,
+      rgb(var(--light-left) / 0.34),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 61% 75% at 85% 61%,
+      rgb(var(--light-right) / 0.31),
+      transparent
+    ),
+    #08070d;
+}
+#work.screening:not(.reader) .bar {
+  background: none;
+  border: none;
+  padding: max(10px, env(safe-area-inset-top))
+    max(3.2vw, env(safe-area-inset-right)) 5px
+    max(3.2vw, env(safe-area-inset-left));
+}
+#work.screening .bar.bottom,
+#work.screening .bar :is(#save, [data-close]),
+#work.screening:not(.reader) #detail > :not(#view, #message) {
+  display: none !important;
+}
+#work.screening:not(.reader) #detail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 4vw max(22px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+#work.screening:not(.reader) #view {
+  width: min(92vw, calc((100dvh - 110px) * 16 / 9));
+  height: auto;
+  aspect-ratio: 16/9;
+  flex: 0 1 auto;
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+}
+#work.screening:not(.reader) #player {
+  position: absolute;
+  inset: 0;
+  background: black;
+  box-shadow: 0 13px 48px #0007;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#work.screening #player :is(iframe, video) {
+  border-radius: 0;
+}
+#work.screening.lit #view::before {
+  content: "";
+  position: absolute;
+  inset: -1%;
+  border-radius: 6%;
+  z-index: -1;
+  background: linear-gradient(
+    115deg,
+    rgb(var(--light-left)),
+    rgb(var(--light-right))
+  );
+  filter: blur(clamp(24px, 5vw, 92px));
+  opacity: 0.6;
+  pointer-events: none;
+}
+#work.screening #message {
+  max-width: 90vw;
+  flex: none;
+  color: var(--text);
+}
+#work.screening #detail:has(iframe) #message,
+#work.screening #message:not(:has(button)) {
+  display: none;
+}
+#work.screening #watch-status {
+  margin-right: 9px;
+}
+#work.screening :is(#room, #room-glow) {
+  border-color: #fff3;
+  background: #fff1;
+  color: #fff;
+}
+#work.screening #room-glow[aria-pressed="true"] {
+  background: #fff2;
+  border-color: #fff5;
+}
+#work.screening #room-glow[aria-pressed="false"] {
+  color: #c7bcca;
+}
+#work.screening #room svg {
+  display: none;
+}
+#work:not(.reader) #room svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 710px) {
+  .moment-links {
+    gap: 8px;
+    margin: 11px 0 3px;
+  }
+  .moment-links button {
+    padding: 10px 12px;
+    font-size: 15px;
+    gap: 8px;
+    border-radius: 15px;
+  }
+  .moment-links button > svg {
+    display: none;
+  }
+  .moment-links .seal {
+    width: 33px;
+    height: 33px;
+    flex: none;
+  }
+  .moment-links .seal svg {
+    width: 20px;
+    height: 20px;
+  }
+  .moment-links small {
+    font-size: 11px;
+  }
+  .moment-dialog {
+    padding: 15px;
+  }
+  .moment-dialog h2 {
+    font-size: 20px;
+  }
+  .moment-dialog .row {
+    margin-bottom: 12px;
+  }
+  #suggestion {
+    padding: 13px;
+    gap: 12px;
+  }
+  #suggestion small,
+  #suggestion span {
+    font-size: 12px;
+  }
+  #suggestion h3 {
+    font-size: 17px;
+  }
+  #suggestion div p {
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  #tastes button {
+    padding: 5px 11px;
+  }
+  .pick-actions button,
+  .album-tools > * {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+  #work:not(.reader) #room svg {
+    display: none;
+  }
+  #work:not(.reader) #watch-status {
+    max-width: 17vw;
+    font-size: 11px;
+  }
+  #work.screening:not(.reader) #detail {
+    padding-inline: 2vw;
+  }
+  #work.screening:not(.reader) #view {
+    width: min(96vw, calc((100dvh - 96px) * 16 / 9));
+  }
+}
+@media (max-width: 365px) {
+  .moment-links button {
+    padding: 9px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .moment-links .seal {
+    width: 27px;
+    height: 27px;
+  }
+  .moment-links small {
+    font-size: 10px;
+  }
+  .pick-actions button {
+    padding: 5px 8px;
+  }
+  #pick-roll svg {
+    display: none;
+  }
+  #work:not(.reader) .bar :is(#room, #room-glow, #save, [data-close]) {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #work.screening:not(.reader) .bar {
+    padding-block: 3px;
+  }
+  #work.screening:not(.reader) #detail {
+    padding-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  #work.screening:not(.reader) #view {
+    width: min(94vw, calc((100dvh - 58px) * 16 / 9));
+  }
+}

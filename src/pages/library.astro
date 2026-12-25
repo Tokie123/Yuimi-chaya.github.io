@@ -8,6 +8,7 @@ import "../library/watch.css";
 import "../library/hub.css";
 import "../library/portable.css";
 import "../library/night.css";
+import "../library/moments.css";
 import { listing, counts, shows, web, complete, curated } from "../library/listings";
 import { mainNavigation } from "@/lib/site";
 import { Icon } from "astro-icon/components";
@@ -143,8 +144,16 @@ const initial = JSON.stringify({
           <div class="quick-links">
             <button id="all-shows"><Icon name="tabler:player-play" />全部番剧</button>
             <button id="all-text"><Icon name="tabler:book-2" />站内全文</button>
-            <button id="surprise"><Icon name="tabler:dice-5" />随心选</button>
+
           </div>
+        </div>
+        <div class="moment-links">
+          <button id="bookmarks"><span class="seal"><Icon name="tabler:heart" /></span>
+            <span>爱莉的书签<small id="month-teaser">我的花庭回忆卡</small></span>
+            <Icon name="tabler:arrow-right" /></button>
+          <button id="surprise"><span class="seal"><Icon name="tabler:dice-5" /></span>
+            <span>今天看什么<small>挑一部合口味的番</small></span>
+            <Icon name="tabler:arrow-right" /></button>
         </div>
         <div id="resume-list"></div>
       </section>
@@ -305,9 +314,31 @@ const initial = JSON.stringify({
       </details>
       <p id="notice" role="status"></p>
     </dialog>
+    <dialog class="moment-dialog" id="album" aria-labelledby="album-title">
+      <div class="row"><h2 id="album-title">爱莉的书签</h2><button data-close aria-label="关闭书签">×</button></div>
+      <div class="album-tools"><select id="album-month" aria-label="回忆月份"></select>
+        <button class="accent" id="save-memory">保存回忆卡</button></div>
+      <canvas id="memory" role="img" width="1080" height="1350"></canvas>
+      <p id="memory-note" role="status"></p>
+      <div id="memory-list"></div>
+      <p class="moment-hint">仅在本机记录活跃阅读、站内视频播放和喜欢过的作品。外部播放器的时长无法统计。</p>
+    </dialog>
+    <dialog class="moment-dialog" id="daily-pick" aria-labelledby="pick-title">
+      <div class="row"><h2 id="pick-title">今天看什么</h2><button data-close aria-label="关闭推荐">×</button></div>
+      <div id="suggestion" aria-live="polite"></div>
+      <div class="pick-actions"><button class="accent" id="pick-open">查看详情</button>
+        <button id="pick-roll"><Icon name="tabler:dice-5" />换一部</button>
+        <button id="pick-hide">不感兴趣</button></div>
+      <div class="pick-heading"><h3>偏爱的题材</h3><button id="pick-clear">不限题材</button></div>
+      <div id="tastes" aria-label="偏爱的题材，可多选"></div>
+      <p class="moment-hint">根据收藏、观看记录和所选题材在本机推荐，每天更新。</p>
+      <button id="pick-reset" hidden>恢复已隐藏的作品</button>
+    </dialog>
     <dialog id="work" aria-labelledby="title">
       <div class="bar">
-        <button data-close>‹ 返回</button><strong id="title"></strong><span id="watch-status"></span><button id="immerse" hidden aria-pressed="false">沉浸</button><button
+        <button data-close>‹ 返回</button><strong id="title"></strong><span id="watch-status"></span>
+        <button id="room-glow" hidden aria-pressed="true">环境光</button>
+        <button id="room" aria-pressed="false" hidden><Icon name="tabler:movie" /><span>放映室</span></button><button id="immerse" hidden aria-pressed="false">沉浸</button><button
           id="save">收藏</button
         >
       </div>
