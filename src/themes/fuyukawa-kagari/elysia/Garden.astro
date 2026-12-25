@@ -27,8 +27,15 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
   title="花庭导航 | Lyrain Lab"
   description="从插画、番剧、漫画到音乐与开发工具，收藏你的常用站点。"
 >
-  <link slot="preload" rel="preload" as="image" href="/elysia/A-card.webp?v=2" fetchpriority="high" />
+
   <div id="garden">
+    <script is:inline>
+      try {
+        const h=new Date().getHours();
+        const n=localStorage.getItem("lyrain-ely3-cycle")==="1" ? (h<6||h>=19?1:h<11?0:h<17?3:4) : Number(localStorage.getItem("lyrain-ely3-wall"));
+        document.currentScript.parentElement.style.setProperty("--garden-picture","url(/elysia/"+("ABCDE"[n]||"A")+"-card.webp?v=2)");
+      } catch {}
+    </script>
     <section class="garden-cover">
       <div class="garden-intro">
         <div class="kicker">ELYSIA　/　LINK GARDEN</div>
@@ -36,7 +43,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
         <p>{garden.length} 个分类　·　{total} 个站点</p>
         <form class="garden-search" role="search">
           <select aria-label="搜索范围" title="选择搜索引擎">
-            <option value="">站内搜索</option>
+            <option value="">本站</option>
             {
               engines.map(([type, items]) => (
                 <optgroup label={type}>
@@ -50,18 +57,70 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
           <input
             type="search"
             aria-label="搜索站点"
-            placeholder="搜索站点、分类或用途"
+            placeholder="搜索站点、简称或用途"
             aria-keyshortcuts="/"
           />
           <button aria-label="搜索"
             ><svg viewBox="0 0 24 24" set:html={icon("search")} /></button
           >
         </form>
+          <div class="garden-prompts" aria-label="常用搜索">
+            {["追番","听歌","找画师","找壁纸"].map(word => <button type="button">{word}</button>)}
+          </div>
       </div>
     </section>
+    <div class="garden-personal">
+      <div class="g-line">
+        <h2><svg viewBox="0 0 24 24" set:html={icon("pin")} />我的常用</h2>
+        <div>
+          <button id="g-edit" aria-pressed="false">整理</button>
+          <button id="g-add"><svg viewBox="0 0 24 24" set:html={icon("plus")} />添加网址</button>
+        </div>
+      </div>
+      <div class="g-frequent"></div>
+      <div class="g-line g-history-title">
+        <h2><svg viewBox="0 0 24 24" set:html={icon("history")} />最近访问</h2>
+        <div><button id="g-record"></button><button id="g-clear">清空</button></div>
+      </div>
+      <div class="g-history"></div>
+    </div>
+    <div class="g-line g-directory">
+      <h2><svg viewBox="0 0 24 24" set:html={icon("flower")} />全部分类</h2>
+      <div>
+        <button id="g-fold">展开全部</button>
+        <div class="g-layout" role="group" aria-label="显示方式">
+          {[["card","layout-grid","卡片"],["compact","list","紧凑"],["icon","apps","纯图标"]].map(([key,glyph,title]) =>
+            <button title={title} aria-label={title} data-mode={key}><svg viewBox="0 0 24 24" set:html={icon(glyph)} /></button>
+          )}
+        </div>
+      </div>
+    </div>
+    <div class="g-topics" aria-label="常用分类">
+      {[[0,"插画"],[1,"番剧"],[3,"漫画"],[4,"小说"],[11,"音乐"],[12,"开发"]].map(([i,name])=>
+        <button data-group={"group-"+i}>{name}</button>)}
+      <button data-group="group-mine">我的网址</button>
+    </div>
+    <p id="g-note" role="status"></p>
+    <dialog id="g-dialog" aria-labelledby="g-heading">
+      <form id="g-form" autocomplete="off">
+        <div class="g-line"><h2 id="g-heading">添加网址</h2><button type="button" id="g-cancel" aria-label="关闭">×</button></div>
+        <label>站点名称<input id="g-name" maxlength="36" required placeholder="例如 花庭手记" /></label>
+        <label>网址<input id="g-url" inputmode="url" maxlength="2048" required placeholder="https://example.com" /></label>
+        <label>用途或别名（可选）<input id="g-desc" maxlength="70" placeholder="方便以后搜索" /></label>
+        <label class="g-check"><input type="checkbox" id="g-pin" /> 固定到我的常用</label>
+        <small>仅保存在此浏览器，不会提交到公开目录或链接检测服务。</small>
+        <p role="alert" id="g-error"></p>
+        <div class="g-line"><button type="button" id="g-delete">删除网址</button><button type="submit" id="g-submit">保存</button></div>
+      </form>
+    </dialog>
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+      <defs>{["pin","pencil","heart","grip-vertical","chevron-down","arrow-left","arrow-right","x"].map(glyph =>
+        <symbol id={"garden-icon-"+glyph} viewBox="0 0 24 24" set:html={icon(glyph)} />)}</defs>
+    </svg>
     <div class="garden-toolbar">
       <select id="garden-jump" aria-label="快速定位分类">
         <option value="">快速定位分类</option>
+        <option value="group-mine" hidden>我的网址</option>
         {
           garden.map(([name, , sites], i) => (
             <option value={"group-" + i}>
@@ -70,7 +129,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
           ))
         }
       </select>
-      <span>部分外站含成人内容，仅限成年人访问。</span>
+      <span id="g-health">链接检测待更新</span><span>部分外站含成人内容，仅限成年人访问。</span>
     </div>
     <div class="garden-body">
       <nav aria-label="导航分类" class="garden-menu">
@@ -88,6 +147,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
             </a>
           ))
         }
+        <a href="#group-mine" hidden>我的网址<small>0</small></a>
         <div class="garden-stepper">
           <button type="button" id="garden-prev" aria-label="上一分类"
             ><svg viewBox="0 0 24 24" set:html={icon("chevron-left")} /></button
@@ -124,6 +184,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
           >
         </header>
         <div class="garden-choices">
+          <button type="button" data-target="group-mine" hidden><span>我的网址</span><small>0</small></button>
           {
             garden.map(([name, glyph, sites], i) => (
               <button type="button" data-target={"group-" + i}>
@@ -206,6 +267,10 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
             </section>
           ))
         }
+        <section class="garden-group" data-name="我的网址" id="group-mine" hidden>
+          <h2><svg viewBox="0 0 24 24" set:html={icon("bookmark")} />我的网址<i /><small></small></h2>
+          <div class="garden-grid"></div>
+        </section>
         <p id="garden-none" hidden></p>
       </div>
     </div>

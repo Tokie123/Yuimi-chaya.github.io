@@ -78,6 +78,7 @@ function select(i, manual = false) {
   if (manual) set("wall", i);
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
+  $("#garden")?.style.setProperty("--garden-picture", "url(/elysia/" + id + "-card.webp?v=2)");
   if (!$("#home").hidden) window.lyrainWall(id);
   $(".art-title").innerHTML =
     "<span>0" + (i + 1) + "  /  05</span>" + id + " · " + name + "  ↗";
@@ -202,7 +203,7 @@ function fontsize(d) {
   set("font", size);
   body.style.setProperty("--reading", size + "px");
 }
-import { mountGarden } from "./garden-mode.js";
+
 // Native lazy loading can fetch the entire archive on slow mobile connections.
 // Rebind after an Astro swap, including the persisted (sometimes hidden) home.
 function revealImage(img) {
@@ -268,7 +269,13 @@ function route() {
     } catch {}
   }
   if ($("#save-post")) mountReader();
-  if ($("#garden")) mountGarden($("#garden"));
+  const garden = $("#garden");
+  if (garden && !garden.dataset.mounted) {
+    garden.dataset.mounted = "1";
+    import("./garden-mode.js").then(({ mountGarden }) => {
+      if (garden.isConnected) mountGarden(garden, data[index][0]);
+    }).catch(() => { delete garden.dataset.mounted; });
+  }
   if ($("#entries")) mountArchive();
   if ($("#shelves")) mountProfile();
   watchImages();

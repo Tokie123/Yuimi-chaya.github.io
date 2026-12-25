@@ -1,3 +1,4 @@
+import { searchKey, siteUrl } from "./garden-data.js";
 import { readList, visitDay } from "./journal.js";
 import "./finder.css";
 import { normalize, workKey, resultRank } from "../../../library/catalog.js";
@@ -59,6 +60,7 @@ export function mountFinder(dialog, actions, tracks) {
       ...[["首页","/"],["花庭星邮局 · 给未来的信","/post/"],["雨停以前，末班车","/last-train/"],["书库 · 站内全文","/library/?type=book&full=1"],["追番日历","/library/?type=calendar"],["笔记存档","/blog/"],["花庭导航","/nav/"],["课后游戏室","/games/"],["作品手帐","/projects/"],["关于我","/about/"],["个人网盘","https://pan.lyrain.cn/"]].map(([label,url])=>["站内",label,url]),
       ...tracks.map((t,i) => ["音乐",t.title,()=>window.changeTrack(i,true),t.artist,String(i)]),
       ...(catalog || []),
+      ...list("lyrain-garden-custom").filter(s=>typeof s?.name==="string" && s.url && siteUrl(s.url)===s.url).map(s=>["网站",s.name,s.url,"我的网址 "+(s.desc||"")]),
     ];
     const rows = all.map(([type, label, url, detail = "", id]) => {
       let fav = false, visit, sub = type;
@@ -67,7 +69,7 @@ export function mountFinder(dialog, actions, tracks) {
         visit = journal.history?.[id];
         if (visit) sub += " · " + visit.count + " 次";
       }
-      if (type === "网站") fav = sites.includes(url);
+      if (type === "网站") { fav = sites.includes(url); detail = searchKey(label, detail, url); }
       if (type === "文章") {
         fav = !!get("lyrain-ely3-saved-" + url);
         visit = reads.find(v => v?.id === url);

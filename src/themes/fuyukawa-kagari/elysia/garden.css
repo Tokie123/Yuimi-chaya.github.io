@@ -14,7 +14,8 @@
   content: "";
   position: absolute;
   inset: 0 0 0 26%;
-  background: url("/elysia/A-card.webp?v=2") 78% 35% / cover;
+  background: var(--garden-picture, url("/elysia/A-card.webp?v=2")) 78% 35% /
+    cover;
   mask-image: linear-gradient(90deg, transparent, #000 68%);
   z-index: -1;
 }
@@ -633,4 +634,548 @@ html:has(#garden-sheet[open]) {
       transform: translateY(15px);
     }
   }
+}
+
+/* Personal dashboard */
+.garden-intro {
+  padding-block: 26px;
+}
+.garden-intro p {
+  margin-bottom: 14px;
+}
+.garden-prompts,
+.g-line,
+.g-line > div,
+.g-line h2,
+.g-layout,
+.g-topics,
+.g-shortcut,
+.g-history,
+.g-moves,
+.g-toggle,
+#g-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.garden-prompts {
+  margin-top: 13px;
+  flex-wrap: wrap;
+}
+.garden-prompts button,
+.g-topics button,
+#g-add,
+#g-submit {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  color: var(--deep);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 17px;
+  white-space: nowrap;
+}
+#garden
+  :is(.garden-prompts, .g-topics)
+  button:is(:hover, [aria-pressed="true"]),
+#g-add,
+#g-submit {
+  background: var(--deep);
+  color: var(--paper);
+}
+.g-line {
+  justify-content: space-between;
+  margin: 23px 0 12px;
+}
+.g-line h2 {
+  margin: 0;
+  font: 600 19px/1.5 var(--serif);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.g-line h2 svg {
+  color: var(--rose);
+  width: 21px;
+  height: 21px;
+}
+.g-line button {
+  font-size: 13px;
+  color: var(--deep);
+  min-height: 34px;
+  padding: 4px 9px;
+  border-radius: 14px;
+}
+.g-line button:hover,
+.g-line button[aria-pressed="true"]:not(#g-record) {
+  background: var(--line);
+}
+.g-line button:disabled,
+.g-moves button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+#g-add {
+  padding: 5px 14px;
+  gap: 4px;
+}
+#g-add svg {
+  width: 16px;
+}
+.g-frequent {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.g-pin-item {
+  min-width: 0;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  border-radius: 18px;
+  box-shadow: 0 5px 18px #7d33560a;
+}
+.g-pin-item:is(:hover, .g-over) {
+  border-color: var(--rose);
+  background: var(--paper);
+}
+.g-pin-item.g-over {
+  outline: 2px solid var(--rose);
+}
+.g-pin-item.g-moving {
+  opacity: 0.62;
+}
+.g-shortcut {
+  min-height: 62px;
+  padding: 11px 15px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 550;
+  border-radius: inherit;
+}
+.g-shortcut > span + span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-shortcut:hover {
+  color: var(--rose);
+}
+.g-moves {
+  border-top: 1px solid var(--line);
+  justify-content: space-around;
+  gap: 0;
+}
+.g-moves button {
+  width: 25%;
+  min-height: 38px;
+  color: var(--deep);
+  border-radius: 12px;
+}
+.g-moves button:hover {
+  background: var(--line);
+}
+.g-moves button svg {
+  width: 17px;
+  pointer-events: none;
+}
+.g-grip-vertical {
+  touch-action: none;
+  cursor: grab;
+}
+.g-grip-vertical:active {
+  cursor: grabbing;
+}
+.g-history {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 10px;
+  padding-bottom: 3px;
+}
+.g-history .g-shortcut {
+  min-height: 38px;
+  padding: 4px 12px 4px 6px;
+  flex: none;
+  font-size: 13px;
+  gap: 7px;
+  max-width: 210px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+}
+.g-history .garden-mark {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.g-history .garden-mark svg {
+  width: 16px;
+}
+.g-history p,
+.g-frequent p,
+#g-note {
+  font-size: 13px;
+  opacity: 0.8;
+  grid-column: 1/-1;
+  margin: 0;
+}
+#g-note:empty {
+  display: none;
+}
+.g-directory {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 18px;
+}
+.g-layout {
+  padding: 3px;
+  border-radius: 15px;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  gap: 2px;
+}
+.g-layout button {
+  width: 36px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 12px;
+}
+.g-layout button svg {
+  width: 17px;
+}
+#garden .g-layout button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--deep);
+}
+.g-topics {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.g-topics button {
+  padding: 6px 16px;
+}
+.garden-toolbar {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+#g-health {
+  margin-right: auto;
+  color: var(--ink);
+  opacity: 0.76;
+}
+.garden-group {
+  margin-bottom: 12px;
+}
+.garden-group h2 {
+  margin: 10px 0;
+}
+.g-toggle {
+  text-align: left;
+  width: 100%;
+  padding: 10px 0;
+  font: inherit;
+}
+.g-toggle small {
+  width: auto !important;
+  min-width: 20px;
+  text-align: center;
+}
+.g-toggle > svg:last-child {
+  width: 16px;
+}
+.g-toggle[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+.garden-group:has(.g-toggle[aria-expanded="false"]) {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0;
+}
+.garden-group:has(.g-toggle[aria-expanded="false"]) h2 {
+  margin: 0;
+}
+.garden-link button {
+  width: 36px;
+  height: 36px;
+}
+.garden-link .g-pin {
+  top: 36px;
+}
+.garden-link .g-pencil {
+  top: 72px;
+}
+.garden-link .g-pin[aria-pressed="true"] svg {
+  fill: none;
+  stroke-width: 2.7;
+}
+.garden-link a {
+  padding-right: 37px;
+  min-height: 76px;
+}
+.personal-site a {
+  min-height: 110px;
+}
+.g-status {
+  display: inline-block;
+  background: var(--line);
+  color: var(--deep);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+#garden[data-layout="compact"] .garden-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#garden[data-layout="compact"] .garden-link a {
+  min-height: 46px;
+  flex-direction: row;
+  align-items: center;
+  padding: 7px 76px 7px 10px;
+  gap: 8px;
+}
+#garden[data-layout="compact"] .personal-site a {
+  padding-right: 110px;
+}
+#garden[data-layout="compact"] .garden-link button {
+  top: calc(50% - 18px);
+}
+#garden[data-layout="compact"] .g-pin {
+  right: 36px;
+}
+#garden[data-layout="compact"] .g-pencil {
+  right: 72px;
+}
+#garden[data-layout="compact"] .garden-link small {
+  display: none;
+}
+#garden[data-layout="compact"] .garden-link .garden-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+#garden[data-layout="compact"] .garden-mark svg {
+  width: 17px;
+}
+#garden[data-layout="icon"] .garden-grid {
+  grid-template-columns: repeat(auto-fill, minmax(63px, 1fr));
+  gap: 9px;
+}
+#garden[data-layout="icon"] .garden-link a {
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  min-height: 60px;
+}
+#garden[data-layout="icon"] .garden-link a > span:last-child,
+#garden[data-layout="icon"] .garden-link button {
+  display: none;
+}
+#garden[data-layout="icon"] .garden-link[data-alert]:after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e97f28;
+  pointer-events: none;
+}
+#garden[data-layout="icon"] .personal-site .g-pencil {
+  display: block;
+  top: -4px;
+  right: -4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+#garden[data-layout="icon"] .personal-site .g-pencil svg {
+  width: 13px;
+  opacity: 1;
+}
+#g-dialog {
+  padding: 22px;
+  max-height: 90dvh;
+  color: var(--ink);
+}
+#g-dialog .g-line {
+  margin: 0 0 14px;
+}
+#g-dialog .g-line:last-child {
+  margin: 16px 0 0;
+}
+#g-dialog label {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 13px;
+}
+#g-dialog input:not([type="checkbox"]) {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: block;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  padding: 10px;
+  margin-top: 4px;
+}
+#g-dialog input[type="checkbox"] {
+  accent-color: var(--deep);
+}
+#g-error {
+  color: var(--deep);
+  font-size: 14px;
+}
+#g-cancel {
+  font-size: 22px;
+}
+#g-submit {
+  margin-left: auto;
+  padding: 9px 22px;
+}
+html:has(#g-dialog[open]) {
+  overflow: hidden;
+}
+#garden:not([data-compact-ready])
+  :is(.garden-personal, .g-directory, .g-topics, .garden-prompts) {
+  display: none;
+}
+@media (max-width: 900px) {
+  .g-frequent {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #garden[data-layout="compact"] .garden-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .garden-intro {
+    padding: 18px 12px 13px;
+  }
+  .garden-intro h1 {
+    font-size: 30px;
+    margin: 3px 0;
+  }
+  .garden-intro p {
+    margin-bottom: 10px;
+  }
+  .garden-prompts {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .garden-prompts button,
+  .g-topics button {
+    font-size: 12px;
+    padding: 6px 11px;
+  }
+  .garden-search select {
+    width: 61px;
+    max-width: 24%;
+  }
+  .garden-search input {
+    padding-inline: 5px;
+  }
+  .g-line {
+    margin: 16px 0 9px;
+    gap: 4px;
+  }
+  .g-line h2 {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .g-line h2 svg {
+    width: 17px;
+  }
+  .g-line > div {
+    gap: 3px;
+  }
+  .g-line button {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .g-layout button {
+    width: 32px;
+    padding: 0;
+  }
+  .g-shortcut {
+    padding: 8px;
+    min-height: 51px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .g-pin-item {
+    border-radius: 14px;
+  }
+  .g-history p,
+  .g-frequent p {
+    font-size: 12px;
+  }
+  .g-directory {
+    padding-top: 13px;
+  }
+  .g-topics {
+    gap: 5px;
+  }
+  .g-topics button {
+    flex: auto;
+    padding-inline: 8px;
+  }
+  .garden-link a {
+    padding: 10px 32px 10px 9px;
+    min-height: 110px;
+  }
+  .garden-link strong {
+    font-size: 13px;
+  }
+  .garden-toolbar select {
+    display: none;
+  }
+  .garden-toolbar span {
+    flex: auto;
+  }
+  .garden-toolbar {
+    font-size: 11px;
+    margin-top: 10px;
+  }
+  .garden-body {
+    margin-top: 10px;
+  }
+  .garden-group h2 {
+    font-size: 16px;
+  }
+  .g-toggle {
+    padding-block: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .garden-prompts button {
+    padding-inline: 8px;
+  }
+  .g-layout button {
+    width: 27px;
+  }
+  .g-line h2 {
+    font-size: 15px;
+  }
+  .g-line h2 svg {
+    display: none;
+  }
+}
+
+@media(max-width:600px){
+  .garden-search select {width:72px;max-width:29%;text-overflow:clip}
+  .garden-intro .kicker {justify-content:flex-start}
+  .garden-cover:before {mask-image:linear-gradient(90deg,transparent,#000 66%)}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+  body:has(#garden) #dock.compact.folded:not(.moved){display:none}
+  body:has(#garden) .site-header .tools .pocket {display:flex}
+}
+@media(min-width:901px){
+  .garden-cover:before {background-position:78% 44%}
 }
