@@ -11,6 +11,8 @@ const fileBudgets = [
   ["Fuyukawa Works HTML", "projects/index.html", 198_000],
   ["Fuyukawa About HTML", "about/index.html", 149_000],
   ["Fuyukawa Home HTML", "index.html", 100_000],
+  ["First mobile wallpaper", "elysia/fast/A-portrait.avif", 80000],
+  ["First desktop wallpaper", "elysia/fast/A-wide.avif", 100000],
   ["Wallpaper picker strip", "elysia/picker.webp", 10_000],
 ];
 

@@ -149,7 +149,8 @@ svg {
   left: var(--off);
   top: var(--ty);
   background-size: cover;
-  background-position: var(--spot) center;
+  --focus:var(--spot) center;
+  background-position:var(--focus);
   mask-image: linear-gradient(to right, #0000 0%, #000 29%);
   background-repeat: no-repeat;
 }
@@ -871,7 +872,7 @@ dialog a {
     left: 0;
     top: calc(12% + var(--mt));
     bottom: 12%;
-    background-position: var(--mobile) 50%;
+    --focus:var(--mobile) 50%;
     mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent);
   }
   .wash,
@@ -1034,7 +1035,7 @@ dialog a {
 }
 @media (min-aspect-ratio: 19/10) and (min-width: 965px) {
   .wall {
-    background-position: var(--spot) 23%;
+    --focus:var(--spot) 23%;
   }
   .hero-copy h1 {
     font-size: min(7.8vw, 16vh);
@@ -3681,14 +3682,7 @@ body.inner #home {
 main:focus {
   outline: none;
 }
-body[data-v="A"] .wall {
-  background-image: var(--initial-wall, url("/elysia/A.webp?v=2"));
-}
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  body[data-v="A"] .wall {
-    background-image: var(--initial-wall, url("/elysia/A-mobile.webp?v=2"));
-  }
-}
+.wall {background-image:var(--initial-wall,none)}
 .leaf .image img {
   display: block;
   object-fit: cover;
@@ -4045,7 +4039,7 @@ body.aurora .wash:after,body.anniversary .wash:after {
 }
 .petal-gift {position:fixed;top:48%;left:48%;z-index:150;font-size:34px;color:var(--rose);pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
-  body:not(.still) .wall {transition:background-image .48s,mask-position .48s}
+  body:not(.still) .wall {transition:mask-position .48s}
   body:not(.still).aurora .wash:after {animation:shift-glow 9s ease-in-out infinite alternate}
   body:not(.still) .leaf img {transition:transform .45s ease}
   body:not(.still) .leaf:hover img {transform:scale(1.04)}
@@ -4130,3 +4124,12 @@ a:is(.night-line,.post-line){position:relative;isolation:isolate;display:flex;al
 @media(prefers-reduced-motion:no-preference){:is(.night-line,.post-line) img{transition:transform .6s}:is(.night-line,.post-line):hover img{transform:scale(1.04)}}
 
 .post-line img{object-position:70% 66%}.post-line small{color:#ffcfeb}.post-line:hover b{background:#ffcfeb}
+
+.wall > img {
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;
+  object-fit:cover;object-position:var(--focus);opacity:0;
+}
+.wall > img.sharp {opacity:1}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.still) .wall > img {transition:opacity .42s ease-out}
+}

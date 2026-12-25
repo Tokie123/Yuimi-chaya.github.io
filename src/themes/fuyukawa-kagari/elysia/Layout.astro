@@ -1,6 +1,7 @@
 ---
 import { complete } from "../../../library/listings";
 const fullTexts = JSON.stringify(complete.map(({ title, author }: {title: string; author: string}) => [title, author || ""]));
+import previews from "./previews.json";
 import SiteIcons from "@/core/SiteIcons.astro";
 import { ClientRouter } from "astro:transitions";
 import SeoMeta from "@/core/SeoMeta.astro";
@@ -33,52 +34,71 @@ const recent = (await getPublishedPosts()).slice(0, 3);
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#fff7fb" /><title>{title}</title>
-    <script is:inline>
-      // Share one selection between the preload, the picker and client-side navigation.
-      window.lyrainWall = (id) => {
-        const base = "/elysia/" + id;
-        const portrait = matchMedia("(max-aspect-ratio:4/5)").matches;
-        const light = base + (portrait ? "-mobile" : "") + ".webp?v=2";
-        const net = navigator.connection;
-        const hd = base + (portrait ? "-portrait" : "-wide");
-        const webp = (src) => ({src, css: "url(" + src + ")", type: "image/webp"});
-        if (net?.saveData || /2g/.test(net?.effectiveType)) return webp(light);
-        if (!CSS.supports("background-image", 'image-set(url(x) type("image/avif"))')) {
-          return webp(hd + ".webp");
-        }
-        const src = hd + ".avif";
-        return {
-          src, type: "image/avif",
-          css: 'image-set(url(' + src + ') type("image/avif"), url(' + hd + '.webp) type("image/webp"))'
+    <script is:inline define:vars={{ frames: isHome ? previews : null, ids: wallpapers.map(([id]) => id), isHome }}>
+      // Start before the application bundle. A delayed image or a missing module
+      // must never hide the locally embedded first frame.
+      if (frames) window.lyrainPreviews = frames;
+      if (!window.lyrainWall) {
+        let pending, selected;
+        const root = document.documentElement;
+        window.lyrainWall = (id) => {
+          const portrait = matchMedia("(max-aspect-ratio:4/5)").matches;
+          const net = navigator.connection;
+          const small = net?.saveData || /2g/.test(net?.effectiveType);
+          const full = !small && (!net || !/3g/.test(net.effectiveType)) &&
+            (portrait ? innerHeight > 1050 : innerWidth > 1920);
+          const base = "/elysia/" + id;
+          const variant = id + (portrait ? "-portrait" : "-wide");
+          const fallback = base + (portrait ? "-mobile" : "") + ".webp?v=2";
+          const src = small ? fallback : "/elysia/" + (full ? "" : "fast/") + variant + ".avif";
+          if (selected === src) return;
+          selected = src;
+          const css = root.style;
+          const preview = window.lyrainPreviews?.[id]?.[+portrait];
+          if (preview) css.setProperty("--initial-wall", "url(data:image/webp;base64," + preview + ")");
+          else css.removeProperty("--initial-wall");
+          document.querySelector(".wall img")?.remove();
+          const img = new Image();
+          pending = img;
+          img.alt = "";
+          img.decoding = "async";
+          img.fetchPriority = "high";
+          img.onerror = () => {
+            if (img !== pending) return;
+            if (img.getAttribute("src") !== fallback) img.src = fallback;
+            else selected = null;
+          };
+          img.onload = async () => {
+            try { await img.decode(); } catch {}
+            if (img !== pending || !img.naturalWidth) return;
+            const reveal = () => {
+              const wall = document.querySelector(".wall");
+              if (img !== pending || !wall) return;
+              wall.replaceChildren(img);
+              requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add("sharp")));
+            };
+            if (document.querySelector(".wall")) reveal();
+            else document.addEventListener("readystatechange", reveal, {once:true});
+          };
+          img.src = src;
         };
-      };
+      }
+      if (isHome) {
+        let id = ids[0];
+        try {
+          const h = new Date().getHours();
+          const n = localStorage.getItem("lyrain-ely3-cycle") === "1"
+            ? (h < 6 || h >= 19 ? 1 : h < 11 ? 0 : h < 17 ? 3 : 4)
+            : Number(localStorage.getItem("lyrain-ely3-wall"));
+          if (Number.isInteger(n) && ids[n]) id = ids[n];
+        } catch {}
+        window.lyrainWall(id);
+      }
     </script>
-    {
-      isHome && (
-        <script is:inline define:vars={{ ids: wallpapers.map(([id]) => id) }}>
-          // Resolve the saved choice before CSS can request the default as well.
-          let id = ids[0];
-          try {
-            const hour = new Date().getHours();
-            const n = localStorage.getItem("lyrain-ely3-cycle") === "1"
-              ? (hour < 6 || hour >= 19 ? 1 : hour < 11 ? 0 : hour < 17 ? 3 : 4)
-              : Number(localStorage.getItem("lyrain-ely3-wall"));
-            if (Number.isInteger(n) && ids[n]) id = ids[n];
-          } catch {}
-          const {src, css, type} = window.lyrainWall(id);
-          document.documentElement.style.setProperty("--initial-wall", css);
-          const preload = document.createElement("link");
-          preload.rel = "preload";
-          preload.as = "image";
-          preload.type = type;
-          preload.href = src;
-          preload.fetchPriority = "high";
-          document.head.append(preload);
-        </script>
-      )
-    }
     <slot name="preload" />
-    <noscript><style is:inline>img[data-near] { display: none !important }</style></noscript>
+    <noscript><style is:inline>img[data-near] { display: none !important }
+      :root { --initial-wall:url("/elysia/A.webp?v=2") }
+      @media (max-aspect-ratio:4/5) { :root { --initial-wall:url("/elysia/A-mobile.webp?v=2") } }</style></noscript>
     <link rel="canonical" href={canonical} /><link
       rel="alternate"
       type="application/rss+xml"
@@ -402,7 +422,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
     </main>
     <footer transition:persist="elysia-credits" data-pagefind-ignore>
       <div class="meta" style="justify-content:center">
-        Lyrain Lab　✧　Elysia V6
+        Lyrain Lab　✧　Elysia V6　·　<a id="alternate-site" data-astro-reload href="https://mirror.lyrain.cn/" title="两个站点的收藏和信件分别保存在本机">备用站 ↗</a>
       </div>
       <p id="credits"></p>
       <p id="sources">

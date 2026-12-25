@@ -78,7 +78,7 @@ function select(i, manual = false) {
   if (manual) set("wall", i);
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
-  $(".wall").style.backgroundImage = window.lyrainWall(id).css;
+  if (!$("#home").hidden) window.lyrainWall(id);
   $(".art-title").innerHTML =
     "<span>0" + (i + 1) + "  /  05</span>" + id + " · " + name + "  ↗";
   applyMode();
@@ -232,6 +232,12 @@ function watchImages() {
   for (const img of images) nearImages.observe(img);
 }
 function route() {
+  const alternate = $("#alternate-site");
+  if (alternate) {
+    const mirror = location.hostname === "mirror.lyrain.cn";
+    alternate.textContent = mirror ? "返回主站 ↗" : "备用站 ↗";
+    alternate.href = (mirror ? "https://lyrain.cn" : "https://mirror.lyrain.cn") + location.pathname;
+  }
   let path = location.pathname.replace(/\/+$/, "") + "/";
   home.hidden = path !== "/";
   inside.hidden = !home.hidden;
