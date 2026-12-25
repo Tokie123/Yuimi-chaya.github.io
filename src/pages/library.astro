@@ -1,19 +1,29 @@
 ---
+import { baseTitle } from "../library/catalog.js";
 import SiteIcons from "@/core/SiteIcons.astro";
 import Invitation from "../station/Invitation.astro";
 import "../library/style.css";
 import "../library/screening.css";
 import "../library/watch.css";
+import "../library/hub.css";
 import { listing, counts, shows, web, complete, curated } from "../library/listings";
 import { mainNavigation } from "@/lib/site";
 import { Icon } from "astro-icon/components";
 const days = listing("schedule");
 const airing = new Set(days.flat().map(([id]: [number]) => id));
+const classicTitles = new Set(complete.map((b: { title: string }) => baseTitle(b.title)));
+const alternatives = listing("extra-books").filter((b: { title: string, name: string }) =>
+  Object.hasOwn(counts, b.name) && classicTitles.has(baseTitle(b.title))
+);
+const dates = Object.assign({}, ...Array.from({ length: 12 }, (_, i) => {
+  const profiles: Record<string, { date?: string }> = listing("profile-" + i);
+  return Object.fromEntries(Object.entries(profiles).map(([id, p]) => [id, p.date || ""]));
+}));
 const initial = JSON.stringify({
   edition: Date.now().toString(36),
   counts,
   complete,
-  profiles: Array.from({length:12},(_,i)=>Object.keys(listing("profile-"+i)).map(Number)).flat(),
+  dates,
   shows: shows.filter(
     (s: { id: number }, i: number) =>
       i < 30 || airing.has(s.id) || s.id === 27364,
@@ -21,7 +31,7 @@ const initial = JSON.stringify({
   days,
   web: web
     .filter((b: { name: string }) => Object.hasOwn(counts, b.name))
-    .slice(0, 18).concat(curated),
+    .slice(0, 18).concat(curated, alternatives),
 }).replaceAll("<", "\\u003c");
 ---
 
@@ -87,6 +97,19 @@ const initial = JSON.stringify({
           ><Icon name="tabler:user-circle" /> <span>我的花庭</span></button
         >
       </div>
+      <section id="welcome" hidden aria-label="花庭书影推荐">
+        <div class="welcome-art">
+          <p id="today-label"></p>
+          <h1>花庭书影</h1>
+          <div class="quick-links">
+            <button id="all-shows"><Icon name="tabler:player-play" />全部番剧</button>
+            <button id="all-text"><Icon name="tabler:book-2" />站内全文</button>
+            <button id="surprise"><Icon name="tabler:dice-5" />随心选</button>
+          </div>
+        </div>
+        <div id="resume-list"></div>
+      </section>
+      <div id="updates" hidden></div>
       <section class="toolbar">
         <div class="heading-block">
           <h1 id="library-title">热门番组</h1>
@@ -110,6 +133,19 @@ const initial = JSON.stringify({
             ></select
           >
         </div>
+      </section>
+      <section id="refine" hidden aria-label="番剧筛选">
+        <select id="air-year" aria-label="开播年份"><option value="">全部年份</option></select>
+        <select id="air-season" aria-label="开播季度">
+          <option value="">全部季度</option><option value="1">冬季 · 1–3 月</option><option value="2">春季 · 4–6 月</option>
+          <option value="3">夏季 · 7–9 月</option><option value="4">秋季 · 10–12 月</option>
+        </select>
+        <select id="air-score" aria-label="最低评分">
+          <option value="">全部评分</option>
+          {[9,8.5,8,7.5,7,6].map(score=><option value={score}>{score} 分以上</option>)}
+        </select>
+        <button id="reset-filters">重置筛选</button>
+        <span id="season-note" hidden>仅包含已知开播月份的作品 · 季度数据整理自 <a href="https://github.com/bangumi-data/bangumi-data" rel="noreferrer" target="_blank">bangumi-data</a>（<a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">CC BY 4.0</a>）</span>
       </section>
       <section id="calendar" hidden aria-label="放送日历">
         <div id="week"></div>
@@ -232,7 +268,7 @@ const initial = JSON.stringify({
     </dialog>
     <dialog id="work" aria-labelledby="title">
       <div class="bar">
-        <button data-close>‹ 返回</button><strong id="title"></strong><span id="watch-status"></span><button
+        <button data-close>‹ 返回</button><strong id="title"></strong><span id="watch-status"></span><button id="immerse" hidden aria-pressed="false">沉浸</button><button
           id="save">收藏</button
         >
       </div>
@@ -244,8 +280,10 @@ const initial = JSON.stringify({
           ><select aria-label="追踪状态" id="track"></select><button id="extras"
             >播放设置</button
           ><button id="marks">书签笔记</button>
+          <button id="editions" hidden>切换版本</button>
           <button id="local-edition" hidden>改读站内全文</button>
         </div>
+        <div id="read-state" hidden aria-live="polite"></div>
         <div id="media-tools" class="flow"></div>
         <details id="connections" hidden>
           <summary>线路检测</summary>
@@ -315,8 +353,9 @@ const initial = JSON.stringify({
         >
       </div>
       <label
-        >翻页<select id="paging"
-          ><option value="scroll">连续滚动</option><option value="slide"
+        >自定义纸色<input type="color" id="paper-tint" value="#fff0f5" /></label>
+      <label>翻页<select id="paging"
+          ><option value="scroll">连续滚动</option><option value="leaf">仿真翻页</option><option value="slide"
             >滑动翻页</option
           ><option value="cover">覆盖翻页</option><option value="instant"
             >即时翻页</option

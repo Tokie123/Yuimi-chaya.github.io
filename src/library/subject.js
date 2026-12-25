@@ -239,7 +239,7 @@ export function showSubject(item, ui) {
   }
   update();
   meta.append(heading, data);
-  if (item.sources.length || item.sites || item.official) meta.append(follow);
+  if (item.id || item.sources.length || item.sites || item.official) meta.append(follow);
   let chart = histogram();
   hero.append(bg, poster, meta, chart);
   if (id) footer.append(external("Bangumi ↗", relatedURL(id)));

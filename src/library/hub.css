@@ -1,0 +1,430 @@
+/* The library front page reuses the catalog covers and rating controls. */
+.welcome-art {
+  margin-top: 19px;
+  padding: 24px clamp(20px, 3.5vw, 58px);
+  border-radius: 24px;
+  background:
+    linear-gradient(
+      95deg,
+      #f9dae8 0%,
+      #fce8f1 35%,
+      #fbebf3de 46%,
+      #ffedf000 70%
+    ),
+    url("/elysia/A-card.webp") right 33% / 62% auto no-repeat #fae1ee;
+}
+#today-label {
+  color: #8b3a65;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+.welcome-art h1 {
+  font-size: clamp(28px, 3vw, 42px);
+  letter-spacing: 0.09em;
+  color: #60223f;
+  margin: 5px 0 14px;
+}
+.quick-links,
+#refine,
+#updates,
+#read-state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.quick-links button,
+#refine > *,
+#updates button {
+  background: #fffc;
+  min-height: 36px;
+  padding: 6px 15px;
+  font-size: 13px;
+}
+.quick-links button {
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #7a2851;
+  font-weight: 600;
+}
+.quick-links svg {
+  width: 17px;
+  height: 17px;
+}
+.quick-links button:first-child {
+  color: white;
+  background: #9a3f69;
+}
+.quick-links button:hover,
+#updates button:hover,
+#refine button:hover {
+  box-shadow: 0 2px 12px #9b366325;
+}
+#refine {
+  margin-bottom: 16px;
+}
+#refine #season-note {
+  color: var(--soft);
+  background: none;
+  font-size: 12px;
+  padding-inline: 0;
+}
+#updates {
+  margin: 18px 0;
+  padding: 12px 18px;
+  background: #f7e5ee;
+  color: var(--rose);
+  border-radius: 16px;
+}
+#updates button {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#cards.hub {
+  display: block;
+  margin: 0;
+}
+.shelf-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 21px 0 12px;
+}
+.shelf-heading h2 {
+  font-size: clamp(18px, 1.55vw, 22px);
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shelf-heading h2::before {
+  content: "";
+  width: 5px;
+  height: 1em;
+  border-radius: 4px;
+  background: linear-gradient(#f092b5, #b34c87);
+}
+#cards .shelf-heading button,
+.shelf-heading button {
+  color: var(--rose);
+  font-weight: 500;
+  font-size: 14px;
+  padding: 5px 2px;
+  border: 0;
+  min-height: 34px;
+  content-visibility: visible;
+}
+.shelf-heading button:hover {
+  text-decoration: underline;
+}
+.shelf-strip,
+.continue-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 84px) / 7);
+  gap: 14px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #ecd2df transparent;
+  padding: 5px 5px 10px;
+  margin: -5px;
+}
+.shelf-strip > button,
+.continue-row > button {
+  scroll-snap-align: start;
+  scroll-margin-inline: 5px;
+}
+#cards.hub .shelf-strip button {
+  content-visibility: visible;
+}
+#cards.hub section:first-child .cover {
+  aspect-ratio: 0.79;
+}
+#cards.hub section:first-child button > span {
+  display: none;
+}
+#cards.hub section > p {
+  font-size: 14px;
+  color: var(--soft);
+}
+#cards .cover span.version-count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: auto;
+  background: #fff5fbef;
+  color: #652143 !important;
+  writing-mode: horizontal-tb;
+  letter-spacing: 0;
+  font: 600 12px/1.6 system-ui;
+  border: 0;
+  border-radius: 20px;
+  padding: 1px 8px;
+  text-shadow: none;
+}
+.continue-row {
+  grid-auto-columns: calc((100% - 28px) / 3);
+}
+.continue-row button {
+  border-radius: 16px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  background: #fff;
+  text-align: left;
+  padding: 10px 15px 10px 10px;
+}
+.continue-row button:hover {
+  border-color: #be6f97;
+}
+.continue-row button > div:first-child {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 72px;
+  border-radius: 10px;
+  color: white;
+  background: linear-gradient(150deg, #595577, #ad6986);
+  font: 22px serif;
+  overflow: hidden;
+}
+.continue-row img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.continue-row :is(strong, span) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.continue-row span {
+  color: var(--soft);
+  font-size: 12px;
+  margin: 4px 0 9px;
+}
+.continue-row progress {
+  position: static;
+  display: block;
+  height: 5px;
+  appearance: none;
+  border-radius: 6px;
+  background: var(--mist);
+  overflow: hidden;
+}
+.continue-row progress::-webkit-progress-bar {
+  background: var(--mist);
+}
+.continue-row progress::-webkit-progress-value {
+  background: #c5548c;
+}
+#read-state {
+  max-width: var(--measure);
+  margin: 8px auto;
+  color: var(--soft);
+  font-size: 13px;
+}
+#read-state strong {
+  color: var(--rose);
+}
+#read-state button {
+  padding: 3px 11px;
+  min-height: 32px;
+  font-size: 13px;
+}
+#panel .edition-btn {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  border-radius: 15px;
+  white-space: normal;
+  margin: 12px 0;
+}
+.edition-btn span {
+  font-size: 13px;
+}
+#work.reader.immersed {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#work.reader.immersed #detail > :not(#view, #turn, #message),
+#work.reader.immersed .bar > :not(#immerse),
+#work.reader.immersed .bottom {
+  display: none;
+}
+#work.reader.immersed .bar:not(.bottom) {
+  justify-content: flex-end;
+  padding: max(4px, env(safe-area-inset-top)) 10px 3px;
+  border: 0;
+}
+#work.reader.immersed #detail {
+  padding-top: 0;
+}
+#work.reader #detail:has(#turn:not(:empty)) {
+  padding-bottom: 0;
+}
+#work.reader #turn:not(:empty) {
+  margin-block: 0;
+  bottom: 0;
+  padding-bottom: max(5px, env(safe-area-inset-bottom));
+}
+#panel .row [data-close] {
+  width: auto;
+  min-width: 54px;
+  white-space: nowrap;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.5;
+}
+#immerse[aria-pressed="true"] {
+  min-height: 35px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.turn-leaf {
+  position: fixed;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--paper);
+  box-shadow: 5px 0 30px #1b10274d;
+}
+.turn-leaf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    #12071826,
+    transparent 25%,
+    transparent 80%,
+    #2c143320,
+    #fffa
+  );
+}
+@media (max-width: 1180px) {
+  .shelf-strip {
+    grid-auto-columns: calc((100% - 70px) / 6);
+  }
+  .continue-row {
+    grid-auto-columns: calc((100% - 14px) / 2);
+  }
+}
+@media (max-width: 970px) {
+  .shelf-strip {
+    grid-auto-columns: calc((100% - 56px) / 5);
+  }
+  .welcome-art {
+    background-size:
+      100% 100%,
+      auto 120%;
+  }
+}
+@media (max-width: 710px) {
+  .shelf-strip {
+    grid-auto-columns: 26%;
+    gap: 10px;
+    scrollbar-width: none;
+  }
+  .continue-row {
+    grid-auto-columns: 79%;
+    gap: 10px;
+    scrollbar-width: none;
+  }
+  .welcome-art {
+    padding: 17px 15px 12px;
+    border-radius: 18px;
+    margin-top: 12px;
+    background:
+      linear-gradient(96deg, #fae1ee 0%, #fce6f0f5 24%, #fce6f000 70%),
+      url("/elysia/A-card.webp") right top / auto 112% no-repeat #fae1ee;
+  }
+  #today-label {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .welcome-art h1 {
+    font-size: 26px;
+    letter-spacing: 0.08em;
+    margin: 5px 0 22px;
+  }
+  .quick-links {
+    gap: 6px;
+  }
+  .quick-links button {
+    font-size: 12px;
+    min-height: 34px;
+    padding: 5px 11px;
+    gap: 4px;
+    background: #fffefdf2;
+  }
+  .quick-links svg {
+    width: 14px;
+    height: 14px;
+  }
+  .shelf-heading {
+    margin: 13px 0 9px;
+  }
+  .shelf-heading button,
+  #cards .shelf-heading button {
+    font-size: 13px;
+  }
+  #refine {
+    gap: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+  }
+  #refine > * {
+    min-width: 0;
+    padding: 6px 5px;
+    font-size: 12px;
+  }
+  #season-note {
+    grid-column: 1/-1;
+  }
+  #cards .cover span.version-count {
+    font-size: 10px;
+  }
+  #cards.hub .cover b {
+    font-size: 10px;
+    letter-spacing: 0;
+    max-width: calc(100% - 10px);
+  }
+  #cards.hub .shelf-strip {
+    grid-auto-columns: 28%;
+  }
+  #work.reader .bar button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 370px) {
+  .quick-links svg {
+    display: none;
+  }
+  .quick-links button {
+    padding-inline: 9px;
+  }
+  #cards.hub .shelf-strip {
+    grid-auto-columns: 31%;
+  }
+  #work.reader .bottom {
+    gap: 3px;
+  }
+  #work.reader .bottom button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+}

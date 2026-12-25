@@ -13,7 +13,6 @@ export function mergeRecords(local, data) {
       throw Error("记录格式错误");
     // A series followed from its detail page may not have been played yet.
     if (
-      key.startsWith("anime:") &&
       typeof r.saved === "boolean" &&
       ["index", "pos", "label", "at", "source"].every(
         (k) => !Object.hasOwn(r, k),
@@ -44,6 +43,8 @@ export function mergeRecords(local, data) {
       saved: r.saved === true,
       changed: time,
     };
+    if (n(r.duration)) clean.duration = r.duration;
+    if (n(r.total) && Number.isInteger(r.total)) clean.total = r.total;
     for (const f of ["intro", "outro"])
       if (n(r[f]) && r[f] <= 600) clean[f] = r[f];
     if (typeof r.status === "string") clean.status = r.status;
