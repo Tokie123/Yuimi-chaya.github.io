@@ -64,6 +64,12 @@ function preview(l, sealed = false) {
       l.when +
       " 回到这台设备，用同一个浏览器拆信。"
     : l.body;
+  const extra=$("keepsake");extra.replaceChildren();
+  if(!locked){
+  if(typeof l.work==="string"&&l.work)extra.append(document.createTextNode("那时喜欢的作品 · "+l.work));
+  if(typeof l.wall==="string"&&/^[ABCDE]$/.test(l.wall)){
+  const art=new Image();art.alt="信中壁纸 "+l.wall;art.src="/elysia/"+l.wall+"-card.webp";extra.append(art);}
+  }
   $("date").textContent = l.when
     ? l.created + " 写下　·　" + l.when + " 可拆"
     : "海岸支局　/　第 001 号来信";
@@ -132,6 +138,7 @@ function draft() {
     return;
   }
   return {
+    work:$("enclosed-work").value,wall:$("enclosed-wall").value,
     who: $("who").value.trim(),
     body: body.value.trim(),
     created: day(),
@@ -233,3 +240,12 @@ for (const button of document.querySelectorAll(".export"))
       button.disabled = false;
     }
   };
+try{
+const history=JSON.parse(localStorage.getItem("lyrain-library-history")||"{}");
+for(const [k,row] of Object.entries(history))if(row.saved){
+const t=row.title||k.split(":")[1];$("enclosed-work").add(new Option(t,t));}
+if(new URLSearchParams(location.search).get("capsule")==="1"){
+$("write").click();document.querySelector(".enclose").open=true;
+$("enclosed-wall").value="ABCDE"[Number(localStorage.getItem("lyrain-ely3-wall"))]||"A";
+}
+}catch{}

@@ -1,0 +1,222 @@
+#my-day {
+  scroll-margin-top: 4rem;
+  padding-top: 3rem;
+}
+#day-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.day-unit {
+  padding: 21px 24px;
+  display: flex;
+  flex-flow: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 9px;
+  background: linear-gradient(140deg, var(--glass), #f198bb1a);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  min-height: 108px;
+}
+.day-unit:nth-child(3n + 2) {
+  background: linear-gradient(145deg, var(--glass), #a986e01f);
+}
+.day-unit small {
+  color: var(--rose);
+  font-weight: bold;
+  letter-spacing: 0.14em;
+}
+.day-unit span {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font: 13px/1.8 system-ui;
+  color: var(--rose);
+  margin-top: 6px;
+}
+.day-unit :is(a, button) {
+  display: block;
+  color: inherit;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.day-unit :is(a, button):hover {
+  color: var(--rose);
+}
+.day-unit.today {
+  position: relative;
+  background:
+    linear-gradient(115deg, #1d102cda, #3d18434f),
+    url(/elysia/B-card.webp) center/cover;
+  color: white;
+}
+.day-unit.today small {
+  color: white;
+}
+.day-unit.today time {
+  font: 38px/1 Georgia;
+}
+.day-unit.today button {
+  font-size: 13px;
+}
+.day-unit.today button:first-of-type {
+  position: absolute;
+  right: 16px;
+  top: 17px;
+}
+.day-config,
+#garden-focus {
+  margin: auto;
+  color: var(--ink);
+  background: var(--paper);
+  border: none;
+  padding: 25px;
+  border-radius: 22px;
+  max-height: 88dvh;
+  width: min(420px, 92vw);
+}
+.day-config::backdrop,
+#garden-focus::backdrop {
+  background: #18072491;
+}
+.day-config > div {
+  display: flex;
+  gap: 6px;
+  margin-block: 6px;
+  flex-wrap: wrap;
+}
+.day-config > div button[aria-pressed] {
+  margin-right: auto;
+}
+.day-config button,
+#garden-focus button {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 8px 14px;
+  margin: 3px;
+  color: inherit;
+  background: #aa508613;
+}
+.day-config button:disabled {
+  opacity: 0.3;
+}
+.day-config img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.day-config button[aria-pressed="true"],
+.day-config > button:last-child {
+  background: #a33469;
+  color: #fff;
+}
+#garden-focus {
+  border-radius: 0;
+  color: white;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  background-size: cover;
+  background-position: center;
+  text-align: center;
+}
+#garden-focus[open] {
+  display: grid;
+  place-items: center;
+}
+#garden-focus time {
+  font: clamp(64px, 13vw, 160px) / 1 Georgia;
+}
+#garden-focus button {
+  background: #2b16386e;
+  border-color: #fffa;
+}
+body:has(#garden-focus[open]) {
+  overflow: hidden;
+}
+.trail-flower {
+  position: fixed;
+  pointer-events: none;
+  width: 9px;
+  height: 6px;
+  border-radius: 100% 0;
+  background: #ef90bc;
+  box-shadow: 0 0 8px #ffd3e6;
+  z-index: 500;
+}
+body[data-sky="rain"] .wash {
+  box-shadow: inset 0 0 15vw #2a476351;
+}
+body[data-sky="snow"] .wash {
+  box-shadow: inset 0 0 18vw #fcffff85;
+}
+body[data-sky="sun"] .wash {
+  box-shadow: inset 0 0 12vw #ffd0742b;
+}
+body.midnight .wall {
+  filter: brightness(0.76) saturate(0.85);
+}
+body.midnight .stars {
+  opacity: 1;
+  filter: drop-shadow(0 0 10px #fff);
+}
+@media (max-width: 760px) {
+  #day-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .day-unit {
+    padding: 14px 12px;
+    gap: 7px;
+    border-radius: 16px;
+  }
+  .day-unit :is(a, button) {
+    font-size: 14px;
+  }
+  .day-unit.today time {
+    font-size: 30px;
+  }
+  .day-unit.today button {
+    font-size: 11px;
+  }
+  .day-unit.today button:first-of-type {
+    right: 8px;
+    top: 15px;
+  }
+  #my-day .cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #my-day .cap h2 {
+    font-size: 23px;
+  }
+  #my-day .cap p {
+    font-size: 10px;
+  }
+  #edit-day {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+.rest-note {
+  position: fixed;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #35213e;
+  color: #fff;
+  border-radius: 28px;
+  padding: 12px 20px;
+  white-space: nowrap;
+  z-index: 98;
+}

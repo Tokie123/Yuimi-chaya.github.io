@@ -239,7 +239,8 @@ export function showSubject(item, ui) {
   }
   update();
   meta.append(heading, data);
-  if (item.id || item.sources.length || item.sites || item.official) meta.append(follow);
+  if (item.id || item.sources.length || item.sites || item.official)
+    meta.append(follow);
   let chart = histogram();
   hero.append(bg, poster, meta, chart);
   if (id) footer.append(external("Bangumi ↗", relatedURL(id)));
@@ -351,6 +352,16 @@ export function showSubject(item, ui) {
       const rows = saved?.[key] || (id ? await once(base + "/" + key) : null);
       if (!present()) return;
       page.replaceChildren();
+      if (key === "subjects" && ui.related().length) {
+        page.append(node("h3", "站内系列 · 按发行时间"));
+        for (const s of ui.related())
+          page.append(
+            btn([s.year, s.title].filter(Boolean).join(" · "), () =>
+              ui.visit(s.id),
+            ),
+          );
+        if (rows?.length) page.append(node("h3", "更多关联作品"));
+      }
       if (Array.isArray(rows))
         for (const row of rows.slice(0, 60)) {
           const name = row.name_cn || row.name;

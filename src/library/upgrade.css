@@ -1,0 +1,29 @@
+#work.reader[data-paper="ink"] {
+  --paper: #e7ebe9;
+  --text: #1d3335;
+  --soft: #3d555a;
+  --rose: #1e6662;
+  background:
+    radial-gradient(ellipse at 98% 99%, #76938d57, transparent 35%),
+    var(--paper);
+}
+#work:not(.reader) video {
+  touch-action: pinch-zoom;
+}
+#prefs #repair {
+  width: 18px;
+  accent-color: var(--rose);
+}
+#tools small {
+  color: var(--soft);
+  font-size: 12px;
+  padding-inline: 5px;
+}
+html.quiet-hours #work.reader[data-paper="auto"] {
+  --paper: #231d2c;
+  --text: #e3d6dc;
+  --soft: #cdb9c6;
+  --rose: #f8b3d1;
+  background: var(--paper);
+  color: var(--text);
+}

@@ -1,4 +1,10 @@
 import {
+  qualityWarning,
+  locate,
+  bufferPlan,
+  attachGestures,
+} from "./continuity.js";
+import {
   normalize as key,
   workKey,
   baseTitle,
@@ -193,6 +199,7 @@ function mark(data) {
   historyMap[identity(current)] = {
     ...record(current),
     ...data,
+    title: current.title,
     changed: Date.now(),
   };
   store("history", historyMap);
@@ -1569,14 +1576,141 @@ function showReadState(problem = "") {
     store("book-checks", sourceStates);
   }
 }
+let meter,
+  textSize = 0;
+function paragraph() {
+  const top = main.getBoundingClientRect().top;
+  return [...article.querySelectorAll("p")]
+    .find((p) => p.getBoundingClientRect().bottom > top + 25)
+    ?.textContent.trim()
+    .slice(0, 36);
+}
+function jumpEdition(book) {
+  const match = parts[index] && {
+    title: parts[index].title,
+    anchor: paragraph(),
+    pos: ready ? progress() : 0,
+  };
+  openWork(book, undefined, match);
+}
+async function recover(title, serial, where, reason, automatic) {
+  const item = current;
+  for (const [name, rows] of item.custom) {
+    if (off.has(name) || name === activeSource) continue;
+    const i = locate(rows, title);
+    if (
+      i < 0 ||
+      !rows[i].blocks ||
+      qualityWarning(rows[i].blocks, null, rows[i].partial)
+    )
+      continue;
+    const go = () => {
+      if (panel.open) panel.close();
+      route.value = name;
+      void loadSource(i, 0, false, true, {
+        title,
+        pos: 0,
+        reason: "已匹配本地章节",
+      });
+    };
+    if (automatic && read("repair", true)) {
+      go();
+      return;
+    }
+    where.append(button("用" + name + "补读 · " + rows[i].title, go));
+    return;
+  }
+  for (const other of versionsOf(item)) {
+    if (other === item || !other.complete || !other.volume) continue;
+    try {
+      const rows = (other.parts ||= await json(other.volume));
+      if (serial !== token || !work.open || where.hidden || !where.isConnected)
+        return;
+      const i = locate(rows, title);
+      if (
+        i < 0 ||
+        qualityWarning(rows[i].blocks, rows[i - 1]?.blocks, rows[i].partial)
+      )
+        continue;
+      const go = () => {
+        if (panel.open) panel.close();
+        void openWork(other, other.name, { title, pos: 0, reason });
+      };
+      if (automatic && read("repair", true)) {
+        go();
+        return;
+      }
+      where.append(button("用站内全文补读 · " + rows[i].title, go));
+      return;
+    } catch {}
+  }
+}
+const repair = $("#repair");
+repair.checked = read("repair", true);
+repair.onchange = () => store("repair", repair.checked);
+async function shelfCache(btn) {
+  const snapshot = catalog.filter(
+    (i) =>
+      i.complete &&
+      record(i).saved &&
+      i.volume &&
+      i.volume.startsWith("/library/"),
+  );
+  if (!snapshot.length) {
+    btn.textContent = "请先收藏站内全文";
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const cache = await readerCache();
+    let ok = 0;
+    for (const book of snapshot) {
+      btn.textContent = "已离线 " + ok + " / " + snapshot.length;
+      try {
+        await cache.add(book.volume);
+        ok++;
+      } catch {}
+    }
+    btn.textContent = "已离线 " + ok + " / " + snapshot.length + " 本 · 正文";
+  } catch {
+    btn.textContent = "离线失败，检查存储空间";
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function readerCache() {
+  await navigator.serviceWorker.register("/library/offline.js", {
+    scope: "/library/",
+  });
+  await navigator.serviceWorker.ready;
+  const cache = await caches.open("lyrain-reader-v1");
+  const assets = [
+    "/library/",
+    ...Array.from(
+      document.querySelectorAll(
+        "script[src],link[rel=stylesheet],link[rel=modulepreload]",
+      ),
+      (el) => el.href || el.src,
+    ),
+  ];
+  await cache.addAll([
+    ...new Set(assets.filter((a) => url(a).startsWith(location.origin + "/"))),
+  ]);
+  return cache;
+}
 function chooseEdition() {
   const el = sheet("切换版本");
-  el.append(make("p", "各版本的章节划分可能不同，进度和书签分开保存。"));
+  el.append(
+    make(
+      "p",
+      "优先匹配同章同段，无法确定时沿用该版本进度。各版本书签独立保存。",
+    ),
+  );
   for (const b of versionsOf(current)) {
     const r = record(b);
     const btn = button("", () => {
       panel.close();
-      if (b !== current) openWork(b);
+      if (b !== current) jumpEdition(b);
     });
     btn.className = "edition-btn";
     btn.setAttribute("aria-pressed", String(b === current));
@@ -1652,7 +1786,7 @@ function turnLeaf(dir) {
     )
     .finished.then(() => leaf.remove());
 }
-async function openWork(item, preferred) {
+async function openWork(item, preferred, seek) {
   if (current) {
     saveProgress();
     clean();
@@ -1737,7 +1871,7 @@ async function openWork(item, preferred) {
     route.value = [preferred, filterSource.value, prev.source, routes[0]].find(
       (n) => routes.includes(n),
     );
-    void loadSource(prev.index || 0, prev.pos || 0);
+    void loadSource(prev.index || 0, prev.pos || 0, false, !!seek, seek);
   }
   if (item.id) {
     try {
@@ -1762,6 +1896,7 @@ $("#save").onclick = () => {
 };
 function clean() {
   sampleActivity(true);
+  meter = null;
   resetTools();
   clearTimeout(playTimeout);
   clearTimeout(timer);
@@ -1817,7 +1952,7 @@ async function routeFile(item) {
   }
   return (await routeRequests.get(path))[item.index];
 }
-async function loadSource(n, pos = 0, switching = false, manual = false) {
+async function loadSource(n, pos = 0, switching = false, manual = false, seek) {
   clean();
   const serial = token;
   activeSource = route.value;
@@ -1891,7 +2026,33 @@ async function loadSource(n, pos = 0, switching = false, manual = false) {
         parts.map((p, i) => [i, (gaps.has(i) ? "⚠ " : "") + p.title]),
       );
     }
-    await select(Math.min(n, parts.length - 1), pos, switching, manual);
+    const matched = seek ? locate(parts, seek.title) : -1;
+    await select(
+      matched >= 0 ? matched : Math.min(n, parts.length - 1),
+      matched >= 0 ? seek.pos : pos,
+      switching,
+      manual,
+    );
+    if (seek && ready && item === current && parts === items) {
+      if (matched >= 0 && seek.anchor?.length >= 8) {
+        const line = [...article.querySelectorAll("p")].find((p) =>
+          p.textContent.includes(seek.anchor),
+        );
+        if (line)
+          main.scrollTop +=
+            line.getBoundingClientRect().top -
+            main.getBoundingClientRect().top -
+            16;
+      }
+      $("#read-state").append(
+        make(
+          "span",
+          matched < 0
+            ? "同章不确定，已沿用本版进度"
+            : seek.reason || "已对齐同章",
+        ),
+      );
+    }
   } catch {
     if (serial === token) {
       if (current.kind === "book") {
@@ -1950,8 +2111,24 @@ function switchRoad(name, n) {
   route.value = name;
   void loadSource(n, target.kind === "direct" ? pos : 0, false, true);
 }
-route.onchange = () =>
-  loadSource(index, ready ? progress() : record(current).pos || 0);
+route.onchange = () => {
+  const seek =
+    current.kind === "book" && parts[index]
+      ? {
+          title: parts[index].title,
+          anchor: paragraph(),
+          pos: ready ? progress() : 0,
+        }
+      : null;
+  saveProgress();
+  loadSource(
+    seek ? 0 : index,
+    seek ? 0 : ready ? progress() : record(current).pos || 0,
+    false,
+    true,
+    seek,
+  );
+};
 chapter.onchange = () => select(+chapter.value);
 $("#prev").onclick = () => select(index - 1);
 $("#next").onclick = () => select(index + 1);
@@ -1963,7 +2140,18 @@ $("#top").onclick = () => {
 };
 function updateProgress() {
   if (!ready) return;
-  $("#work progress").value = progress();
+  const p = Math.max(0, Math.min(1, progress()));
+  $("#work progress").value = p;
+  if (meter)
+    meter.textContent =
+      "全书约 " +
+      Math.floor((100 * (index + p)) / parts.length) +
+      "% · 本章" +
+      (p > 0.995
+        ? "已读完"
+        : "约剩 " +
+          Math.max(1, Math.ceil((textSize * (1 - p)) / 450)) +
+          " 分钟");
 }
 let timer;
 main.onscroll = () => {
@@ -2047,7 +2235,10 @@ async function inspectRoutes(item, title, fresh = false, pos = 0) {
         (r) => {
           candidate.result = r;
           if (generation === checking && current === item)
-            watch.status(name, r);
+            watch.status(name, {
+              ...r,
+              quality: Math.round(100 / (1 + quality(name, r.latency) / 1800)),
+            });
           if (r.status === "ok") {
             const h = (health[name] ??= {});
             h.ms = r.latency;
@@ -2097,6 +2288,15 @@ async function select(n, pos, switching = false, manual = false) {
         select(n, 0);
       }),
     );
+    const missing = /第 (\d+).* ([回章节话])$/.exec(gaps.get(n));
+    if (missing)
+      void recover(
+        "第" + missing[1] + missing[2],
+        token,
+        prompt,
+        "已补读缺章",
+        false,
+      );
     if (!$("#editions").hidden)
       prompt.append(button("切换版本", chooseEdition));
     return;
@@ -2256,6 +2456,14 @@ async function select(n, pos, switching = false, manual = false) {
                     : "本章暂时读取失败，已保留上次阅读进度。",
             ),
           );
+          if (!closeSource)
+            void recover(
+              part.title,
+              serial,
+              status,
+              "当前源不可用，已匹配站内全文",
+              !manual && !closeSource,
+            );
           if (e.message !== "restricted") showSource();
           if (!$("#local-edition").hidden)
             status.append(button("改读站内全文", $("#local-edition").onclick));
@@ -2302,6 +2510,16 @@ async function select(n, pos, switching = false, manual = false) {
         )
       )
         throw Error("empty");
+      const warning = qualityWarning(
+        blocks,
+        parts[n - 1]?.blocks,
+        part.partial,
+      );
+      if (warning) {
+        const tip = make("aside", warning + " · ");
+        article.append(tip);
+        void recover(part.title, serial, tip, "已换至站内完整章节", false);
+      }
       part.unreadable = false;
       part.loaded = true;
       showReadState();
@@ -2521,6 +2739,10 @@ async function select(n, pos, switching = false, manual = false) {
       lastInput = Date.now();
       sampleActivity();
       readerTools(n);
+      textSize = article.textContent.length;
+      meter = make("small");
+      meter.style.whiteSpace = "nowrap";
+      tools.prepend(meter);
       updateProgress();
     } else {
       watch.render(roads, activeSource, n, record(current));
@@ -2577,6 +2799,7 @@ async function select(n, pos, switching = false, manual = false) {
       player.append(video);
       room.available();
       videoTools(video);
+      attachGestures(video, tools, make);
       let switchingNow = false;
       const failed = async () => {
         if (serial !== token || switchingNow) return;
@@ -2741,7 +2964,7 @@ async function select(n, pos, switching = false, manual = false) {
         if (serial !== token) return;
         if (!Hls.isSupported()) return failed();
         const h = (engine = new Hls({
-          maxBufferLength: 24,
+          maxBufferLength: bufferPlan(navigator.connection),
           enableWorker: true,
           capLevelToPlayerSize: true,
           startLevel: 0,
@@ -2775,6 +2998,8 @@ async function select(n, pos, switching = false, manual = false) {
         showReadState();
       }
       failure("内容加载失败，请检查来源或切换线路。");
+      if (book)
+        void recover(part.title, serial, message, "已换至站内完整章节", true);
     }
   }
 }
@@ -3201,12 +3426,19 @@ async function details(item) {
         search();
       },
       related: () =>
-        catalog.filter(
-          (i) =>
-            i.kind === "anime" &&
-            i.id !== actual.id &&
-            family(i) === family(actual),
-        ),
+        catalog
+          .filter(
+            (i) =>
+              i.kind === "anime" &&
+              i.id !== actual.id &&
+              family(i) === family(actual),
+          )
+          .sort(
+            (a, b) =>
+              String(a.date || a.year || "9999").localeCompare(
+                String(b.date || b.year || "9999"),
+              ) || a.title.localeCompare(b.title, "zh", { numeric: true }),
+          ),
       canPlay:
         actual.sources.some((n) => !off.has(n)) ||
         !!(actual.sites?.DM84 && !off.has("DM84")) ||
@@ -3551,7 +3783,7 @@ function videoTools(video) {
       make("h3", "本集弹幕"),
       make(
         "p",
-        '导入有权使用的 JSON 文件，格式为 [[秒数,"文字"]]。左右轻扫视频可快退或快进 10 秒。',
+        '导入有权使用的 JSON 文件，格式为 [[秒数,"文字"]]。左右轻扫快退或快进 10 秒，上下滑动调亮度，双击暂停或播放。',
       ),
     );
     const provider = make("select");
@@ -3796,11 +4028,20 @@ function readerTools(n) {
   )
     tools.append(button("存为离线", (e) => cacheReading(e.currentTarget)));
   turns();
-  const next = parts[n + 1]?.url;
-  if (next && url(next).startsWith(location.origin + "/library/"))
-    resource(next)
-      .then((r) => r.text())
-      .catch(() => {});
+  if (!navigator.connection?.saveData)
+    for (const next of parts.slice(n + 1, n + 3)) {
+      if (
+        next.url &&
+        !next.blocks &&
+        url(next.url).startsWith(location.origin + "/library/")
+      )
+        resource(next.url)
+          .then((r) => r.text())
+          .then((t) => {
+            if (t.trim()) next.blocks = [t];
+          })
+          .catch(() => {});
+    }
   if (parts.some((p) => p.blocks?.some((b) => typeof b !== "string")))
     tools.append(
       button("插画馆", () => {
@@ -4093,9 +4334,19 @@ $("#personal").onclick = () => {
   modeLabel.append(mode);
   box.append(
     modeLabel,
+    button("个人数据中心 · 同步与恢复", async () => {
+      const { openCenter } = await import("./cloud.js");
+      openCenter();
+    }),
+    Object.assign(
+      button("访问诊断 · 主站与镜像", () => {}),
+      { id: "check-network" },
+    ),
     button("爱莉的书签 · 每月回忆卡", showAlbum),
+    button("离线收藏的站内全文", (e) => shelfCache(e.currentTarget)),
     button("导航与书影备份 · 导入 / 导出", openBackup),
   );
+  $("#check-network").setAttribute("data-diagnose", "");
   const report = make("section");
   report.className = "report";
   report.append(
@@ -4213,7 +4464,7 @@ $("#personal").onclick = () => {
   );
   const dav = make("details");
   dav.append(
-    make("summary", "WebDAV 账户同步"),
+    make("summary", "旧版 WebDAV · 仅书影进度"),
     make(
       "p",
       "使用你信任的个人 HTTPS 目录，需支持跨域和条件写入。仅点击同步时发送至所填服务器，不保存密码。",
@@ -4331,7 +4582,12 @@ const startup = bootLibrary();
 async function openLinkedBook() {
   const hash = location.hash;
   const requested = new URLSearchParams(hash.slice(1)).get("read");
-  if (!requested || tab !== "book") return;
+  if (
+    !requested ||
+    !["book", "anime"].includes(tab) ||
+    !requested.startsWith(tab + ":")
+  )
+    return;
   let cancelled = false;
   const cancel = () => {
     cancelled = true;
@@ -4340,13 +4596,13 @@ async function openLinkedBook() {
   document.addEventListener("click", cancel, { once: true });
   try {
     await startup;
-    if (cancelled || tab !== "book" || hash !== location.hash) return;
+    if (!catalog.some((i) => identity(i) === requested)) await init(tab);
+    if (cancelled || hash !== location.hash) return;
     const item = catalog.find(
-      (i) => i.kind === "book" && identity(i) === requested,
+      (i) => i.kind === tab && identity(i) === requested,
     );
     if (!item) {
-      $("#stats").textContent =
-        "未能加载这本书，请检查网络或在书库中重新搜索。";
+      $("#stats").textContent = "未能加载这部作品，请检查网络或重新搜索。";
       return;
     }
     history.replaceState(

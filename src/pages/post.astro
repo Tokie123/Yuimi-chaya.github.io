@@ -41,13 +41,13 @@ import "../post/post.css";
       <label>收信人<input id="who" maxlength="18" required value="未来的我" autocomplete="off"/></label>
       <label>信的内容<textarea id="body" maxlength="420" required rows="5" placeholder="今天有一件小事，我想让你记得……"></textarea></label>
       <div class="row"><button type="button" id="prompt">换个开头 ↻</button><span id="counter">0 / 420</span></div>
-      <label class="date">拆信日期<input type="date" id="when" required max="9999-12-31"/></label>
+      <details class="enclose"><summary>时间胶囊 · 附上喜欢的作品和壁纸</summary><label>作品<select id="enclosed-work"><option value="">不附作品</option></select></label><label>壁纸<select id="enclosed-wall"><option value="">不附壁纸</option>{["A","B","C","D","E"].map(i=><option value={i}>花庭壁纸 {i}</option>)}</select></label></details><label class="date">拆信日期<input type="date" id="when" required max="9999-12-31"/></label>
       <p class="hint">信件仅明文保存在此浏览器，到期后回这里拆信。清除网站数据会丢失信件，重要内容请另存。</p>
       <div class="tools"><button class="dark" type="submit">封好这封信　→</button><button type="button" class="export">保存明信片</button></div>
     </form>
     <section id="box" hidden><div id="letters"></div><p class="hint">仅展示此浏览器里保存的信件。</p></section>
     <section id="preview" hidden>
-      <div id="text"></div>
+      <div id="text"></div><aside id="keepsake"></aside>
       <div id="date"></div>
       <div class="tools"><button type="button" class="export dark">保存明信片</button><button id="back">我的信箱</button><button id="erase">删除</button></div>
     </section>

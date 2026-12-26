@@ -1,0 +1,32 @@
+{
+  "name": "Lyrain Lab · 爱莉希雅的花庭",
+  "short_name": "花庭",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "zh-CN",
+  "display": "standalone",
+  "theme_color": "#ab376a",
+  "background_color": "#fff8fa",
+  "icons": [
+    {
+      "src": "/brand/ego.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "/brand/ego-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "花庭书影",
+      "url": "/library/"
+    },
+    {
+      "name": "常用导航",
+      "url": "/nav/"
+    }
+  ]
+}

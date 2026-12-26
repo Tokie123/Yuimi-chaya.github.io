@@ -79,3 +79,9 @@ html.night dialog.portable {
   background: #2f2533;
   color: #fff0f6;
 }
+dialog.portable form{display:grid;gap:10px}
+dialog.portable :is(form input,form select){border:1px solid #ad668e66;font:inherit;padding:9px 12px;border-radius:12px;width:100%;min-width:0;color:inherit;background:#9d507612}
+dialog.portable form option{color:#42263e;background:white}
+dialog.portable .center{margin-bottom:12px}
+dialog.portable section button{margin:3px 4px 3px 0}
+dialog.portable h3{font-size:16px;margin:16px 0 0}

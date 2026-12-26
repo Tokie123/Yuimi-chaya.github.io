@@ -43,6 +43,7 @@ export function mergeRecords(local, data) {
       saved: r.saved === true,
       changed: time,
     };
+    if (typeof r.title === "string") clean.title = r.title.slice(0, 200);
     if (n(r.duration)) clean.duration = r.duration;
     if (n(r.total) && Number.isInteger(r.total)) clean.total = r.total;
     for (const f of ["intro", "outro"])
@@ -84,7 +85,24 @@ export function mergeRecords(local, data) {
 }
 export const pack = (history) =>
   JSON.stringify({ format: "lyrain-history-1", history });
-export async function syncDav(base, user, password, records) {
+export function syncDav(base, user, password, records) {
+  return exchange(
+    base,
+    user,
+    password,
+    "lyrain-history-v1.json",
+    (data) => (data ? mergeRecords(records, data) : records),
+    pack,
+  );
+}
+export async function exchange(
+  base,
+  user,
+  password,
+  filename,
+  combine,
+  encode = JSON.stringify,
+) {
   const target = new URL(base.endsWith("/") ? base : base + "/");
   if (
     target.protocol !== "https:" ||
@@ -104,7 +122,7 @@ export async function syncDav(base, user, password, records) {
       ).join(""),
     );
   const request = (method, headers = {}, body) =>
-    fetch(new URL("lyrain-history-v1.json", target), {
+    fetch(new URL(filename, target), {
       method,
       body,
       headers: { ...headers, Authorization: auth },
@@ -115,19 +133,25 @@ export async function syncDav(base, user, password, records) {
       signal: AbortSignal.timeout(12000),
     });
   const res = await request("GET");
-  let merged = records,
+  let merged,
     condition = { "If-None-Match": "*" };
   if (res.ok) {
     const tag = res.headers.get("etag");
     if (!tag || tag.startsWith("W/"))
       throw Error("需要服务器向浏览器提供强 ETag，已停止写入");
-    merged = mergeRecords(records, await res.json());
+    const data = await res.text();
+    if (data.length > 8 * 1024 * 1024) throw Error("文件超过 8 MB");
+    const file = JSON.parse(data);
+    if (!file || typeof file !== "object" || Array.isArray(file))
+      throw Error("无法识别同步文件，已停止写入");
+    merged = combine(file);
     condition = { "If-Match": tag };
   } else if (res.status !== 404) throw Error("读取失败 " + res.status);
+  else merged = combine(null);
   const saved = await request(
     "PUT",
     { "Content-Type": "application/json", ...condition },
-    pack(merged),
+    encode(merged),
   );
   if (!saved.ok)
     throw Error(

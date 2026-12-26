@@ -75,7 +75,7 @@ function changeMode(value) {
 function select(i, manual = false) {
   if (manual && cycle) { cycle = false; set("cycle", 0); refreshSky(); }
   index = i;
-  if (manual) set("wall", i);
+  if (manual) { set("dailyWall",0); set("wall", i); }
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
   $("#garden")?.style.setProperty("--garden-picture", "url(/elysia/" + id + "-card.webp?v=2)");
@@ -178,7 +178,7 @@ function start() {
       select((index + (e.key === "ArrowRight" ? 1 : 4)) % 5, true);
     if (e.key === "Escape" && shown) showCard(false);
   });
-  const saved = cycle ? phase().index : Number(get("wall", 0));
+  const saved = cycle ? phase().index : get("dailyWall","0")==="1"?wallToday():Number(get("wall", 0));
   refreshSky();
   select(Number.isInteger(saved) && data[saved] ? saved : 0);
   profile(false);
@@ -548,7 +548,7 @@ $("#utilities").insertAdjacentHTML(
 <aside id="dock" class="glass" aria-label="乐土工具箱">${tools.map(([k, n]) => `<button title="${n}" aria-label="${n}" data-panel="${k}" onclick="panel('${k}')">${sym(k)}</button>`).join("")}</aside>
 <button class="pocket glass" onclick="panel('settings')" aria-label="打开工具箱">${icon("flower")}</button>
 <aside id="drawer" class="glass" aria-label="花庭手帐" hidden><header><div class="meta">${icon("flower")}　LYRAIN LAB</div><button aria-label="收起" onclick="dismiss()">${icon("close")}</button></header><div id="tabstrip">${tools.map(([k, n]) => `<button data-panel="${k}" onclick="panel('${k}',true)">${n}</button>`).join("")}</div>
-<div class="panel" id="music" hidden><div class="album"><div class="disc"><i></i></div><div><div class="meta">Elysia Radio</div><h3 id="song"></h3><small id="tracknum"></small></div></div>
+<div class="panel" id="music" hidden><a href="/music/" class="pill">花庭音乐厅 · 本地歌单与白噪音 ↗</a><div class="album"><div class="disc"><i></i></div><div><div class="meta">Elysia Radio</div><h3 id="song"></h3><small id="tracknum"></small></div></div>
 <input type="range" aria-label="播放进度" min="0" max="1000" step="1" value="0" id="seek"><div class="dur"><span id="elapsed"></span><span id="duration"></span></div>
 <div class="transport"><button aria-label="上一首" onclick="stepSong(-1)">${sym("prev")}</button><button id="play" aria-label="播放或暂停">${sym("play")}</button><button aria-label="下一首" onclick="stepSong(1)">${sym("next")}</button></div>
 <div class="vol">音量 <input type="range" aria-label="音量" id="vol" min="0" max="100" value="50"><button id="loop">顺序播放</button></div><div id="playlist">${tracks.map((t, i) => `<button onclick="changeTrack(${i},true)"><em>${pad(i + 1)}</em>${esc(t.title)}</button>`).join("")}</div></div>
@@ -1170,8 +1170,13 @@ function wxRender(loc, data, source) {
   );
   const label = loc.city + " · " + t + "°C " + text;
   wxUpdateButtons(label);
-  if (source === "IP 自动定位")
-    set("wx-cache", JSON.stringify({ label, at: Date.now() }));
+  document.body.dataset.sky=/雪/.test(text)?"snow":/雨|雷/.test(text)?"rain":/晴/.test(text)?"sun":"cloud";
+  if (source)
+    set("wx-cache", JSON.stringify({ label, at: Date.now(),sky:document.body.dataset.sky }));
+}
+async function myLocation(){
+  try{const loc=JSON.parse(get("city","null"));if(loc?.city&&Number.isFinite(loc.latitude)&&Number.isFinite(loc.longitude))return loc;}catch{}
+  return wxIpLocation();
 }
 async function weather() {
   const seq = ++wxSeq;
@@ -1179,13 +1184,14 @@ async function weather() {
     "天气手记",
     '<div class="wx" data-wx><p class="wx-status">正在根据当前网络定位…</p></div>' +
       '<div class="wx-tools"><input id="wxCity" type="search" placeholder="搜索其他城市，如 成都" aria-label="城市名" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();searchWeather()}" /><button class="pill" type="button" onclick="searchWeather()">查询</button></div>' +
-      '<p class="wx-note">默认按当前 IP 自动定位；天气数据来自 Open-Meteo。</p>',
+      '<p class="wx-note">查询后记住城市。天气来自 Open-Meteo。<button id="wx-reset">恢复自动定位</button></p>',
   );
+  $("#wx-reset").onclick=()=>{set("city","");set("wx-cache","");void weather()};
   try {
-    const loc = await wxIpLocation();
+    const loc = await myLocation();
     const data = await wxForecast(loc.latitude, loc.longitude);
     if (seq !== wxSeq) return;
-    wxRender(loc, data, "IP 自动定位");
+    wxRender(loc,data,get("city","")?"所选城市":"IP 自动定位");
   } catch {
     if (seq !== wxSeq) return;
     wxStatus(
@@ -1218,6 +1224,7 @@ async function searchWeather() {
       [hit.admin1, hit.name, hit.country]
         .filter((v, i, a) => v && a.indexOf(v) === i)
         .join(" ") || hit.name;
+    set("city",JSON.stringify({city:hit.name,place,latitude:hit.latitude,longitude:hit.longitude}));
     wxRender({ city: hit.name, place }, data, "手动查询");
   } catch (e) {
     if (seq !== wxSeq) return;
@@ -1237,14 +1244,15 @@ async function wxPrewarm() {
   try {
     const cached = JSON.parse(get("wx-cache", "") || "null");
     if (cached?.label && Date.now() - Number(cached.at || 0) < 30 * 60 * 1000) {
+      if(cached.sky)document.body.dataset.sky=cached.sky;
       wxUpdateButtons(cached.label);
       return;
     }
   } catch {}
   try {
-    const loc = await wxIpLocation();
+    const loc = await myLocation();
     const data = await wxForecast(loc.latitude, loc.longitude);
-    wxRender(loc, data, "IP 自动定位");
+    wxRender(loc,data,get("city","")?"所选城市":"IP 自动定位");
   } catch {}
 }
 
@@ -2149,16 +2157,18 @@ if ("IntersectionObserver" in window) {
   $$(".weather").forEach((button) => weatherVisible.observe(button));
 }
 
+function wallToday(){return Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)%data.length}
 function refreshSky() {
   const current = phase();
   body.dataset.phase = cycle ? current.name : "manual";
   if (cycle && index !== current.index) select(current.index);
+  if(!cycle&&get("dailyWall","0")==="1"&&index!==wallToday())select(wallToday());
   const today = new Date();
   body.classList.toggle("anniversary", today.getMonth() === 10 && today.getDate() === 11);
 }
 function setCycle(on) {
   if (on === cycle) return;
-  if (on) set("wall", index);
+  if (on){set("wall", index);set("dailyWall",0);}
   cycle = on;
   set("cycle", on ? 1 : 0);
   if (!on && get("wall", "") !== "") {
@@ -2208,6 +2218,11 @@ async function openFinder(tab = 0) {
   } finally { button.removeAttribute("aria-busy"); }
 }
 $(".seek-lab").onclick = () => openFinder();
+const showDashboard=()=>import("./dashboard.js").then(({mount})=>mount({
+ get,set,weather,openFinder,select,setCycle,index:()=>index,quiet,wallToday
+}));
+if(!home.hidden)void showDashboard();
+document.addEventListener("astro:page-load",()=>{if(!home.hidden)void showDashboard()});
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();

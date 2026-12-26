@@ -89,7 +89,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           const h = new Date().getHours();
           const n = localStorage.getItem("lyrain-ely3-cycle") === "1"
             ? (h < 6 || h >= 19 ? 1 : h < 11 ? 0 : h < 17 ? 3 : 4)
-            : Number(localStorage.getItem("lyrain-ely3-wall"));
+            : localStorage.getItem("lyrain-ely3-dailyWall")==="1" ? Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)%ids.length : Number(localStorage.getItem("lyrain-ely3-wall"));
           if (Number.isInteger(n) && ids[n]) id = ids[n];
         } catch {}
         window.lyrainWall(id);
@@ -295,13 +295,14 @@ const recent = (await getPublishedPosts()).slice(0, 3);
               <Social />
             </div>
             <div class="picker" aria-label="切换壁纸"></div>
-            <a href="#chapters" class="cue"
+            <a href="#my-day" class="cue"
               >翻开下一页<svg><use href="#down"></use></svg></a
             >
             <button class="art-title" onclick="sourceInfo()"></button>
           </section>
         </div>
 
+        <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items"></div></section>
         <section class="wrap" id="chapters">
           <div class="cap">
             <div>
@@ -422,7 +423,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
     </main>
     <footer transition:persist="elysia-credits" data-pagefind-ignore>
       <div class="meta" style="justify-content:center">
-        Lyrain Lab　✧　Elysia V6　·　<a id="alternate-site" data-astro-reload href="https://mirror.lyrain.cn/" title="两个站点的收藏和信件分别保存在本机">备用站 ↗</a>
+        Lyrain Lab　✧　Elysia V6　·　<button data-diagnose>访问诊断</button>　·　<a id="alternate-site" data-astro-reload href="https://mirror.lyrain.cn/" title="两个站点的收藏和信件分别保存在本机">备用站 ↗</a>
       </div>
       <p id="credits"></p>
       <p id="sources">

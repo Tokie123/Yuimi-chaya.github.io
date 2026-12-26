@@ -362,3 +362,4 @@ textarea {
 [hidden] {
   display: none !important;
 }
+.enclose{margin:12px 0;font-size:14px}.enclose summary{cursor:pointer}.enclose select{max-width:100%;padding:8px;border:1px solid #9a607348;background:transparent;color:inherit;border-radius:10px}#keepsake img{display:block;width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin:14px 0}

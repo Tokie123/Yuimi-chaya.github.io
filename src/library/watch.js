@@ -194,7 +194,9 @@ export function createWatch({
       el.textContent = !r
         ? "测速中…"
         : r.status === "ok"
-          ? r.latency + " ms"
+          ? r.latency +
+            " ms" +
+            (Number.isFinite(r.quality) ? " · " + r.quality + " 分" : "")
           : r.status === "failed"
             ? "请求失败"
             : "待验证";

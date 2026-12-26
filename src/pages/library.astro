@@ -8,7 +8,7 @@ import "../library/watch.css";
 import "../library/hub.css";
 import "../library/portable.css";
 import "../library/night.css";
-import "../library/moments.css";
+import "../library/moments.css";import "../library/upgrade.css";
 import { listing, counts, shows, web, complete, curated } from "../library/listings";
 import { mainNavigation } from "@/lib/site";
 import { Icon } from "astro-icon/components";
@@ -55,6 +55,7 @@ const initial = JSON.stringify({
             const scheme = localStorage.getItem(key+"scheme") || "day";
             const dark = cycle ? h < 6 || h >= 19 : scheme === "night" || (scheme === "system" && system.matches);
             root.classList.toggle("night", dark);
+            root.classList.toggle("quiet-hours",(h>=22||h<5)&&localStorage.getItem(key+"nightSky")!=="0");
             const control = document.querySelector("#library-mode");
             if (control) control.value = cycle ? "cycle" : scheme;
             const meta = document.querySelector('meta[name="theme-color"]');
@@ -413,7 +414,7 @@ const initial = JSON.stringify({
     </dialog>
     <dialog id="prefs">
       <div class="row"><h2>阅读设置</h2><button data-close>完成</button></div>
-      <div id="papers">
+      <label><input id="repair" type="checkbox"/>章节失效时自动匹配站内全文</label><div id="papers"><button data-paper="ink">水墨</button>
         <button data-paper="auto">跟随全站</button>
         <button data-paper="rice">暖纸</button><button data-paper="green"
           >青瓷</button

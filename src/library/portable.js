@@ -5,7 +5,7 @@ const keys = ["custom", "favorites", "recent", "pins"];
 const gardenKey = (field) => "lyrain-garden-" + field;
 const libraryKey = "lyrain-library-history";
 const format = "lyrain-personal-1";
-function snapshot(storage) {
+export function snapshot(storage) {
   const garden = {};
   for (const k of keys) {
     const value = storage.getItem(gardenKey(k));
@@ -142,7 +142,7 @@ export function openBackup() {
   dialog.innerHTML = `<header><h2>导航与书影备份</h2><button aria-label="关闭">×</button></header>
     <p class="summary"></p>
     <p>包含网址、访问记录、书架、进度与笔记。备份是明文文件，请妥善保管。不会导出密码、本地书籍或影音文件。</p>
-    <div><button class="download">导出备份</button><button class="choose">选择备份文件</button>
+    <button class="center">个人数据中心 · 云同步与历史版本</button><div><button class="download">导出备份</button><button class="choose">选择备份文件</button>
     <input type="file" accept=".json,application/json" hidden></div>
     <p role="status"></p><button class="apply" hidden>确认合并并刷新</button>`;
   document.body.append(dialog);
@@ -158,6 +158,10 @@ export function openBackup() {
   } catch {
     msg.textContent = "暂时无法读取本机记录。";
   }
+  find(".center").onclick = async () => {
+    const { openCenter } = await import("./cloud.js");
+    openCenter();
+  };
   find(".download").onclick = () => {
     try {
       const blob = new Blob([JSON.stringify(get())], {

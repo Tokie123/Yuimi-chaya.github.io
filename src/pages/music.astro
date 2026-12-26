@@ -1,0 +1,30 @@
+---
+import Layout from "@/themes/fuyukawa-kagari/elysia/Layout.astro";
+import "../library/lounge.css";
+---
+<Layout title="花庭音乐厅 | Lyrain Lab" description="本机歌单、同步歌词和自然白噪音。">
+<div id="lounge">
+<header><div><small>LYRAIN　/　SOUND ROOM</small><h1>花庭音乐厅</h1></div><a data-astro-reload href="/music/?window=1" target="_blank" rel="noopener">独立窗口 ↗</a></header>
+<div class="roomstage">
+<div class="sleeve"><img src="/elysia/B-card.webp" alt="" /><canvas aria-hidden="true" width="500" height="115"></canvas></div>
+<div class="deck">
+<div class="deck-row"><small id="medium">你的私人歌单</small><button id="enlarge">沉浸全屏</button></div>
+<h2 id="playing-title">今晚，听些什么？</h2>
+<div id="verses"><span></span><strong>选择本地音乐，或听一会儿雨声。</strong><span></span></div>
+<input aria-label="歌曲进度" type="range" min="0" max="1000" id="position" value="0" disabled />
+<div class="deck-row"><output id="stamp">00:00</output><output id="length">00:00</output></div>
+<div class="deck-buttons"><button id="backtrack" aria-label="上一首">|◀</button><button id="listen">播放</button><button id="forwardtrack" aria-label="下一首">▶|</button><button id="adore" aria-label="收藏当前曲目" aria-pressed="false">♡</button></div>
+<div class="deck-row"><label>音量 <input id="loud" type="range" min="0" max="100" value="43"/></label>
+<select aria-label="睡眠定时" id="sleep"><option value="0">定时关闭</option>{[1,10,20,30,45,60,90].map(t=><option value={t}>{t} 分钟</option>)}</select></div>
+<output id="sleep-at"></output></div></div>
+<section class="desk"><div class="deck-row"><h2>我的歌单</h2><button id="only-liked" aria-pressed="false">只听收藏</button></div>
+<div class="deck-files">
+<label>＋ 添加音乐<input id="pick-audio" type="file" accept="audio/*" multiple hidden/></label>
+<label>导入 LRC 歌词<input id="pick-lrc" type="file" accept=".lrc,.txt" hidden/></label>
+<button id="remove-track">移除当前</button><label>选择封面<input id="pick-sleeve" type="file" accept="image/png,image/jpeg,image/webp" hidden/></label>
+</div>
+<p id="tune-note" role="status">文件仅在当前窗口使用，收藏标记保留在本机。切换至书影等独立页面时，可用独立窗口继续听。</p>
+<div id="my-tracks"></div></section>
+</div>
+<script>import "../library/lounge.js"</script>
+</Layout>

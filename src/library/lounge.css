@@ -1,0 +1,189 @@
+body:has(#lounge) :is(#dock, #buddy) {
+  display: none !important;
+}
+#lounge {
+  width: min(1050px, 100%);
+  margin: 0 auto;
+  padding: 12px 0 100px;
+}
+#lounge header,
+#lounge .deck-row,
+.deck-buttons,
+.deck-files {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#lounge header {
+  margin-bottom: 22px;
+}
+#lounge h1 {
+  font: 600 clamp(27px, 4vw, 46px) / 1.4 var(--serif);
+  margin: 0;
+}
+#lounge header small {
+  letter-spacing: 0.26em;
+  font: 11px Georgia;
+  color: var(--rose);
+}
+#lounge header a {
+  font-size: 13px;
+  color: var(--rose);
+}
+.roomstage {
+  --halo: 217 113 177;
+  background:
+    radial-gradient(
+      ellipse 80% 120% at 20% 35%,
+      rgb(var(--halo) / 0.72),
+      transparent
+    ),
+    linear-gradient(120deg, #31253e, #180f24);
+  border-radius: 30px;
+  color: white;
+  padding: clamp(24px, 5vw, 60px);
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr);
+  align-items: center;
+  gap: 6%;
+  box-shadow: 0 16px 40px #34133325;
+}
+.roomstage:fullscreen,
+.roomstage.expanded {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  width: 100%;
+  height: 100dvh;
+  z-index: 999;
+  border-radius: 0;
+}
+.sleeve {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: 0 10px 40px #1e082767;
+}
+.sleeve img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% center;
+}
+.sleeve canvas {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  background: linear-gradient(transparent, #36162c6b);
+}
+#lounge h2 {
+  font-size: clamp(19px, 2vw, 28px);
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+  color: inherit;
+}
+#verses {
+  display: grid;
+  min-height: 100px;
+  align-content: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+#verses span {
+  opacity: 0.6;
+  font-size: 13px;
+}
+#lounge :is(button, select, .deck-files label) {
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  border-radius: 24px;
+  color: inherit;
+  background: #dd93af1c;
+  border: 1px solid #ebadd53d;
+  cursor: pointer;
+}
+#lounge option {
+  background: white;
+  color: #51334c;
+}
+#lounge input {
+  accent-color: #fcaad4;
+  vertical-align: middle;
+}
+#lounge #listen,
+#lounge [aria-pressed="true"] {
+  background: #f8d0e4;
+  color: #552339;
+}
+#lounge #listen {
+  padding: 12px 30px;
+}
+#lounge .deck-buttons {
+  justify-content: center;
+  margin: 18px auto;
+  gap: 6px;
+}
+#lounge .deck-row {
+  font-size: 13px;
+}
+#lounge #position {
+  width: 100%;
+  margin: 12px auto 0;
+}
+#lounge #loud {
+  width: 100px;
+}
+#lounge .desk {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--glass);
+}
+#lounge .deck-files {
+  justify-content: flex-start;
+}
+#lounge #tune-note {
+  font-size: 13px;
+  color: var(--rose);
+}
+#my-tracks {
+  display: grid;
+  gap: 8px;
+}
+#my-tracks button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .roomstage {
+    grid-template-columns: 100%;
+    gap: 16px;
+    padding: 18px;
+  }
+  .sleeve {
+    width: min(48vw, 30dvh);
+    margin: auto;
+  }
+  #lounge #verses {
+    min-height: 78px;
+    font-size: 14px;
+  }
+  #lounge :is(button, select, .deck-files label) {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  #lounge #listen {
+    padding: 10px 18px;
+  }
+  #lounge .desk {
+    padding: 15px;
+  }
+  #lounge #loud {
+    width: 76px;
+  }
+}

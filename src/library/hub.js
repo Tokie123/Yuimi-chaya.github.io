@@ -35,7 +35,7 @@ export function uniqueWorks(items) {
   });
 }
 
-function chapterNumber(text) {
+export function chapterNumber(text) {
   if (/^\d{1,6}$/.test(text)) return Number(text);
   const digits = "零一二三四五六七八九";
   let value = 0,
