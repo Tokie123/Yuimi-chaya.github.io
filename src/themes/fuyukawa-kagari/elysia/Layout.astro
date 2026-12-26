@@ -302,7 +302,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           </section>
         </div>
 
-        <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items"></div></section>
+        <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items"><a class="pill" href="/library/" data-astro-reload>花庭书影</a> <a class="pill" href="/music/">音乐厅</a> <a class="pill" href="/post/" data-astro-reload>星邮局</a></div></section>
         <section class="wrap" id="chapters">
           <div class="cap">
             <div>
@@ -445,6 +445,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
     </footer>
     <script>
       import "./runtime";
+      void import("../../../core/network.js").catch(()=>{});
     </script>
   </body>
 </html>

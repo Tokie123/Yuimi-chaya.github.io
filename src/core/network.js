@@ -1,34 +1,31 @@
 if ("serviceWorker" in navigator && window.isSecureContext) {
-  window.addEventListener(
-    "load",
-    () => {
-      const install = async () => {
-        try {
-          const first = !navigator.serviceWorker.controller;
-          const reg = await navigator.serviceWorker.register("/garden-sw.js", {
-            scope: "/",
-          });
-          if (first && !navigator.connection?.saveData) {
-            await navigator.serviceWorker.ready;
-            const files = performance
-              .getEntriesByType("resource")
-              .map((r) => new URL(r.name))
-              .filter(
-                (u) =>
-                  u.origin === location.origin &&
-                  /^\/_astro\//.test(u.pathname),
-              )
-              .map((u) => u.pathname);
-            reg.active?.postMessage({ type: "warm", files });
-          }
-        } catch {}
-      };
-      if (window.requestIdleCallback)
-        requestIdleCallback(install, { timeout: 6500 });
-      else setTimeout(install, 1500);
-    },
-    { once: true },
-  );
+  const start = () => {
+    const install = async () => {
+      try {
+        const first = !navigator.serviceWorker.controller;
+        const reg = await navigator.serviceWorker.register("/garden-sw.js", {
+          scope: "/",
+        });
+        if (first && !navigator.connection?.saveData) {
+          await navigator.serviceWorker.ready;
+          const files = performance
+            .getEntriesByType("resource")
+            .map((r) => new URL(r.name))
+            .filter(
+              (u) =>
+                u.origin === location.origin && /^\/_astro\//.test(u.pathname),
+            )
+            .map((u) => u.pathname);
+          reg.active?.postMessage({ type: "warm", files });
+        }
+      } catch {}
+    };
+    if (window.requestIdleCallback)
+      requestIdleCallback(install, { timeout: 6500 });
+    else setTimeout(install, 1500);
+  };
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
 }
 let lcp = 0;
 try {

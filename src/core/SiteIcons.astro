@@ -1,6 +1,29 @@
 <link rel="manifest" href="/garden.webmanifest" />
-<script>
-  import "./network.js";
+<script is:inline>
+  (()=>{
+    const mirror=location.hostname==="mirror.lyrain.cn";
+    if(!mirror&&location.hostname!=="lyrain.cn")return;
+    const route=location.pathname;
+    const ready=()=>document.readyState!=="loading"&&(
+      route==="/"?!!document.querySelector(".day-unit"):
+      route==="/music/"?!!document.querySelector("#my-tracks button"):
+      route==="/library/"?!!document.querySelector("#bookmarks")?.onclick:
+      route==="/nav/"?!!document.querySelector("#garden[data-compact-ready]"):
+      document.readyState==="complete");
+    setTimeout(()=>{
+      if(route!==location.pathname||ready()||!document.body)return;
+      const row=document.createElement("div"),link=document.createElement("a"),close=document.createElement("button");
+      row.style.cssText="position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 16px;z-index:99999;background:#48223f;color:white;font:14px/1.6 system-ui;border-radius:25px;white-space:nowrap";
+      link.textContent=mirror?"加载较慢，切到主站 ↗":"加载较慢，试试镜像 ↗";
+      link.href=(mirror?"https://lyrain.cn":"https://mirror.lyrain.cn")+route;
+      link.setAttribute("data-astro-reload","");link.style.color="white";
+      close.textContent="×";close.ariaLabel="关闭";close.style.cssText="border:none;background:transparent;color:white;margin-left:12px;font-size:18px";
+      row.append(link,close);document.body.append(row);
+      const done=()=>{clearInterval(timer);row.remove()};
+      const timer=setInterval(()=>{if(ready()||!row.isConnected||location.pathname!==route)done()},800);
+      close.onclick=done;
+    },7500);
+  })();
 </script>
 <link rel="icon" type="image/png" sizes="16x16" href="/brand/ego-16.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="/brand/ego-32.png" />
