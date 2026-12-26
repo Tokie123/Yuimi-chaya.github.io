@@ -115,7 +115,8 @@ body:has(#lounge) :is(#dock, #buddy) {
   vertical-align: middle;
 }
 #lounge #listen,
-#lounge [aria-pressed="true"] {
+#lounge button[aria-pressed="true"],
+#lounge button[aria-expanded="true"] {
   background: #f8d0e4;
   color: #552339;
 }
@@ -185,5 +186,184 @@ body:has(#lounge) :is(#dock, #buddy) {
   }
   #lounge #loud {
     width: 76px;
+  }
+}
+
+#lounge [hidden] {
+  display: none !important;
+}
+#lounge .sound-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 0 18px;
+}
+#lounge .sound-tabs button {
+  min-width: 0;
+  padding: 10px 0;
+}
+#lounge :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#lounge #record-credit,
+#lounge #sleep-at {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  color: #ffd1e9;
+}
+#cloud-room {
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  overflow: hidden;
+  padding: clamp(14px, 3.6vw, 38px);
+  --pad: clamp(14px, 3.6vw, 38px);
+}
+#cloud-room a {
+  color: var(--rose);
+  font-size: 14px;
+}
+#cloud-room .cloud-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: var(--pad);
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  color: white;
+  background:
+    linear-gradient(105deg, #311834 2%, #57213fc4 55%, #44243f45),
+    url(/elysia/A-card.webp) center 38% / cover;
+}
+#cloud-room .cloud-entry small {
+  font: 10px Georgia;
+  letter-spacing: 0.22em;
+}
+#cloud-room .cloud-entry h2 {
+  margin: 6px 0;
+}
+#cloud-room .cloud-entry a {
+  background: #fff0f6;
+  color: #67223d;
+  padding: 10px 15px;
+  border-radius: 28px;
+  font-weight: 600;
+}
+.cloud-note {
+  margin: 14px 0;
+}
+#cloud-meta,
+.cloud-note {
+  font-size: 13px;
+  line-height: 1.7;
+}
+#cloud-room :is(form, #cloud-filters, #saved-links > div) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px auto;
+}
+#lounge :is(#cloud-room input, #local-search) {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  background: #dc8bae12;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 16px;
+}
+#lounge #local-search {
+  margin: 0 auto 15px;
+}
+#cloud-category {
+  min-width: 0;
+  flex: 1;
+}
+#cloud-links {
+  padding: 2px 14px;
+  background: #e994bc13;
+  border-radius: 20px;
+}
+#saved-links > div {
+  justify-content: space-between;
+}
+#saved-links a {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+#cloud-room .deck-row {
+  margin-top: 22px;
+  padding-bottom: 12px;
+}
+#cloud-results > div {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 42px auto;
+  align-items: center;
+  gap: 15px;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+#cloud-results > div > small {
+  font: italic 17px Georgia;
+  color: var(--rose);
+  text-align: center;
+}
+#cloud-results > div > div > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cloud-results strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+#cloud-results div div small {
+  opacity: 0.78;
+  margin-top: 3px;
+}
+#lounge #cloud-results button {
+  padding: 0;
+  height: 40px;
+  width: 40px;
+  font-size: 20px;
+}
+#lounge :is(#cloud-next, #more-local) {
+  display: block;
+  margin: 16px auto 0;
+}
+@media (max-width: 720px) {
+  #lounge .sound-tabs {
+    gap: 4px;
+  }
+  #cloud-room .cloud-entry {
+    padding: 22px 16px;
+  }
+  #cloud-room .cloud-entry a {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  #cloud-results > div {
+    gap: 6px;
+    grid-template-columns: 24px minmax(0, 1fr) 41px auto;
+  }
+  #cloud-results strong {
+    font-size: 15px;
+  }
+  #link-form {
+    flex-wrap: wrap;
+  }
+  #lounge #link-form input {
+    flex-basis: 100%;
+  }
+  #lounge #cloud-form input {
+    font-size: 14px;
+    padding: 10px;
   }
 }

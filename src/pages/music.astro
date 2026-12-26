@@ -2,29 +2,61 @@
 import Layout from "@/themes/fuyukawa-kagari/elysia/Layout.astro";
 import "../library/lounge.css";
 ---
-<Layout title="花庭音乐厅 | Lyrain Lab" description="本机歌单、同步歌词和自然白噪音。">
+<Layout title="花庭音乐厅 | Lyrain Lab" description="中国早期唱片、本地曲库与网易云音乐榜单。">
 <div id="lounge">
 <header><div><small>LYRAIN　/　SOUND ROOM</small><h1>花庭音乐厅</h1></div><a data-astro-reload href="/music/?window=1" target="_blank" rel="noopener">独立窗口 ↗</a></header>
+<div class="sound-tabs" role="group" aria-label="音乐来源">
+<button data-room="records" aria-pressed="true">老唱片</button>
+<button data-room="files" aria-pressed="false">本机曲库</button>
+<button data-room="nature" aria-pressed="false">白噪音</button>
+<button data-room="cloud" aria-pressed="false">网易云</button>
+</div>
+<section id="cloud-room" hidden aria-label="网易云音乐">
+  <div class="cloud-entry">
+    <div><small>NETEASE CLOUD MUSIC</small><h2>网易云音乐</h2><span id="cloud-meta">正在加载榜单…</span></div>
+    <a href="https://music.163.com/#/my/m/music/playlist" target="_blank" rel="noopener noreferrer" data-astro-reload>去官网登录 ↗</a>
+  </div>
+  <p class="cloud-note">登录和播放均在网易云网页完成。收藏只保存在本机。</p>
+  <form id="cloud-form" role="search"><input type="search" aria-label="搜索网易云榜单" placeholder="搜歌名、歌手或两者" maxlength="90" id="cloud-query" />
+    <button type="submit">去网易云搜 ↗</button></form>
+  <div id="cloud-filters"><select id="cloud-category" aria-label="网易云榜单"><option value="">全部榜单</option></select>
+    <button id="cloud-saved" aria-pressed="false">收藏</button>
+    <button id="cloud-bookmarks" aria-expanded="false">歌单链接</button>
+  </div>
+  <div id="cloud-links" hidden>
+    <p class="cloud-note">把常听的网易云歌单留在本机。保存的是链接，打开时由网易云判断访问权限。</p>
+    <form id="link-form">
+      <input required id="link-title" placeholder="歌单名称" aria-label="歌单名称" maxlength="38" />
+      <input required id="link-url" placeholder="网页版歌单地址或数字 ID" aria-label="网易云歌单地址或数字 ID" maxlength="600" />
+      <button type="submit">保存链接</button>
+    </form>
+    <div id="saved-links"></div>
+  </div>
+  <div class="deck-row"><output id="cloud-status" role="status"></output><a id="cloud-origin" target="_blank" rel="noopener noreferrer" hidden>原榜单 ↗</a></div>
+  <div id="cloud-results"></div><button id="cloud-next" hidden>显示更多</button>
+</section>
+<div id="local-room">
 <div class="roomstage">
 <div class="sleeve"><img src="/elysia/B-card.webp" alt="" /><canvas aria-hidden="true" width="500" height="115"></canvas></div>
 <div class="deck">
-<div class="deck-row"><small id="medium">你的私人歌单</small><button id="enlarge">沉浸全屏</button></div>
-<h2 id="playing-title">今晚，听些什么？</h2>
-<div id="verses"><span></span><strong>选择本地音乐，或听一会儿雨声。</strong><span></span></div>
+<div class="deck-row"><small id="medium">老唱片</small><button id="enlarge">沉浸全屏</button></div>
+<h2 id="playing-title">普天乐</h2>
+<div id="verses"><span></span><strong>1914 · Victor 军乐团</strong><span></span></div>
 <input aria-label="歌曲进度" type="range" min="0" max="1000" id="position" value="0" disabled />
-<div class="deck-row"><output id="stamp">00:00</output><output id="length">00:00</output></div>
+<div class="deck-row"><output id="stamp">00:00</output><output id="length">02:17</output></div>
 <div class="deck-buttons"><button id="backtrack" aria-label="上一首">|◀</button><button id="listen">播放</button><button id="forwardtrack" aria-label="下一首">▶|</button><button id="adore" aria-label="收藏当前曲目" aria-pressed="false">♡</button></div>
 <div class="deck-row"><label>音量 <input id="loud" type="range" min="0" max="100" value="43"/></label>
 <select aria-label="睡眠定时" id="sleep"><option value="0">定时关闭</option>{[1,10,20,30,45,60,90].map(t=><option value={t}>{t} 分钟</option>)}</select></div>
-<output id="sleep-at"></output></div></div>
-<section class="desk"><div class="deck-row"><h2>我的歌单</h2><button id="only-liked" aria-pressed="false">只听收藏</button></div>
-<div class="deck-files">
+<a id="record-credit" target="_blank" rel="noopener noreferrer" hidden>录音出处 ↗</a><output id="sleep-at"></output></div></div>
+<section class="desk"><div class="deck-row"><h2 id="shelf-name">老唱片</h2><button id="only-liked" aria-pressed="false">只听收藏</button></div>
+<div class="deck-files" hidden>
 <label>＋ 添加音乐<input id="pick-audio" type="file" accept="audio/*" multiple hidden/></label>
-<label>导入 LRC 歌词<input id="pick-lrc" type="file" accept=".lrc,.txt" hidden/></label>
+<label>＋ 选文件夹<input id="pick-folder" type="file" webkitdirectory multiple hidden/></label><label>导入 LRC 歌词<input id="pick-lrc" type="file" accept=".lrc,.txt" hidden/></label>
 <button id="remove-track">移除当前</button><label>选择封面<input id="pick-sleeve" type="file" accept="image/png,image/jpeg,image/webp" hidden/></label>
 </div>
-<p id="tune-note" role="status">文件仅在当前窗口使用，收藏标记保留在本机。切换至书影等独立页面时，可用独立窗口继续听。</p>
-<div id="my-tracks"></div></section>
+<p id="tune-note" role="status"></p>
+<input id="local-search" type="search" aria-label="搜索本机曲库" placeholder="搜本机歌名或歌手" hidden/>
+<div id="my-tracks"></div><button id="more-local" hidden>显示更多</button></section></div>
 </div>
 <script>import "../library/lounge.js"</script>
 </Layout>

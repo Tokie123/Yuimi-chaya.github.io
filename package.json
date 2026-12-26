@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "postbuild": "node scripts/library-refresh.mjs",
+    "music:refresh": "node scripts/music-charts.mjs",
+    "postbuild": "node scripts/library-refresh.mjs && node scripts/music-charts.mjs --build",
     "build": "npm run generate:assets && npm run prepare:covers && astro build && npm run prune:media && npm run check:modules && npm run check:performance && node scripts/check-links.mjs",
     "check:modules": "node --experimental-vm-modules scripts/check-built-modules.mjs",
     "prepare:covers": "node scripts/prepare-responsive-covers.mjs",
