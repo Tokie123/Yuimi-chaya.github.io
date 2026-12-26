@@ -4181,7 +4181,6 @@ $("#marks").onclick = () => {
   }
 };
 
-import { openBackup } from "./portable.js";
 import { pack, mergeRecords, syncDav } from "./records.js";
 const stats = read("stats", {}),
   favorites = read("hearts", {}),
@@ -4344,7 +4343,18 @@ $("#personal").onclick = () => {
     ),
     button("爱莉的书签 · 每月回忆卡", showAlbum),
     button("离线收藏的站内全文", (e) => shelfCache(e.currentTarget)),
-    button("导航与书影备份 · 导入 / 导出", openBackup),
+    button("导航与书影备份 · 导入 / 导出", async (event) => {
+      const trigger = event.currentTarget;
+      trigger.disabled = true;
+      try {
+        const { openBackup } = await import("./portable.js");
+        if (trigger.closest("dialog[open]")) openBackup();
+      } catch {
+        result.textContent = "备份工具加载失败，请稍后重试。";
+      } finally {
+        trigger.disabled = false;
+      }
+    }),
   );
   $("#check-network").setAttribute("data-diagnose", "");
   const report = make("section");

@@ -6,7 +6,6 @@
     const route=location.pathname;
     const ready=()=>document.readyState!=="loading"&&(
       route==="/"?!!document.querySelector(".day-unit"):
-      route==="/music/"?!!document.querySelector("#my-tracks button"):
       route==="/library/"?!!document.querySelector("#bookmarks")?.onclick:
       route==="/nav/"?!!document.querySelector("#garden[data-compact-ready]"):
       document.readyState==="complete");

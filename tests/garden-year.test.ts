@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { yearData } from "../src/library/annual.js";
-import { parseLrc } from "../src/library/timed-lines.js";
 test("the annual garden counts unique works, preserves local streaks, and excludes other years", () => {
   const row = {
     anime: 17,
@@ -24,12 +23,4 @@ test("the annual garden counts unique works, preserves local streaks, and exclud
   assert.equal(a.hour, 13);
   assert.equal(a.awards[1][1], 3);
   assert.equal(a.awards[3][1], 1);
-});
-test("timed text accepts multiple timestamps, ignores metadata, applies offset", () => {
-  assert.deepEqual(
-    parseLrc("[offset:100]\n[00:01.10][01:00.10]测试\n[00:78.5]末尾").map(
-      (x) => x.at,
-    ),
-    [1, 60],
-  );
 });

@@ -1,11 +1,11 @@
 // Cache public shells only. Personal data and media never pass through this cache.
-const bucket = "lyrain-shell-1";
-const pages = new Set(["/", "/nav/", "/library/", "/music/", "/post/"]);
+const bucket = "lyrain-shell-2";
+const pages = new Set(["/", "/nav/", "/library/", "/post/"]);
 const staticAsset = (u) =>
   /^\/_astro\/[^/]+\.(js|css|woff2)$/.test(u.pathname) ||
   /^\/(brand\/ego|elysia\/fast\/[A-E]-)/.test(u.pathname);
 self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting()));
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil(Promise.all([self.clients.claim(), caches.delete("lyrain-shell-1")])));
 self.addEventListener("fetch", (e) => {
   const r = e.request,
     u = new URL(r.url);

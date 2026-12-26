@@ -6,11 +6,10 @@
   "preview_urls": false,
   "routes": [{ "pattern": "mirror.lyrain.cn", "custom_domain": true }],
   "assets": {
-    "binding": "ASSETS",
     "directory": "./.wrangler/site",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/library/api/read/*", "/phonograph/*"]
+    "run_worker_first": ["/library/api/read/*"]
   },
   "services": [{ "binding": "READER", "service": "lyrain-library-reader" }]
 }

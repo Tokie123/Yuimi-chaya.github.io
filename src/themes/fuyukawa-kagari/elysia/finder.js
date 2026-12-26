@@ -4,7 +4,7 @@ import { readList, visitDay } from "./journal.js";
 import "./finder.css";
 import { normalize, workKey, resultRank } from "../../../library/catalog.js";
 
-export function mountFinder(dialog, actions, tracks) {
+export function mountFinder(dialog, actions) {
   const input = dialog.querySelector("input");
   const result = dialog.querySelector(".find-results");
   const status = dialog.querySelector(".find-status");
@@ -84,14 +84,13 @@ export function mountFinder(dialog, actions, tracks) {
     const sites = list("lyrain-garden-favorites");
     const stars = list("lyrain-arcade-favorites");
     const journal = parse("lyrain-arcade-journal-v1", {});
-    const reads = readList("reads"), songs = readList("songs");
+    const reads = readList("reads");
     const days = readList("days");
     const year = new Date().getFullYear();
     const flowers = readList("flowers");
     const all = [
       ...Object.keys(actions).map(label => ["指令", label, actions[label]]),
       ...[["首页","/"],["花庭星邮局 · 给未来的信","/post/"],["雨停以前，末班车","/last-train/"],["书库 · 站内全文","/library/?type=book&full=1"],["追番日历","/library/?type=calendar"],["笔记存档","/blog/"],["花庭导航","/nav/"],["课后游戏室","/games/"],["作品手帐","/projects/"],["关于我","/about/"],["个人网盘","https://pan.lyrain.cn/"]].map(([label,url])=>["站内",label,url]),
-      ...tracks.map((t,i) => ["音乐",t.title,()=>window.changeTrack(i,true),t.artist,String(i)]),
       ...(catalog || []),
       ...list("lyrain-garden-custom").filter(s=>typeof s?.name==="string" && s.url && siteUrl(s.url)===s.url).map(s=>["网站",s.name,s.url,"我的网址 "+(s.desc||"")]),
     ];
@@ -108,7 +107,6 @@ export function mountFinder(dialog, actions, tracks) {
         visit = reads.find(v => v?.id === url);
         if (visit) sub += " · " + visit.progress + "%";
       }
-      if (type === "音乐") visit = songs.find(v => v?.id === id);
       return { type, label, url, sub, fav, at: visit?.at || 0, detail };
     });
     let summary = ["常用指令 · 输入关键词查找全站内容","文章、书影、网站和游戏的收藏","最近阅读、播放和游玩 · 仅存本机",""][tab];
@@ -149,7 +147,7 @@ export function mountFinder(dialog, actions, tracks) {
     if (tab === 2) view.sort((a,b) => b.at - a.at);
     if (tab === 3) {
       const recent = rows.filter(r => r.at && new Date(r.at).getFullYear() === year);
-      const recap = ["文章","小说","番剧","音乐","游戏"].map(type => type + " " + recent.filter(r => r.type === type).length).join(" · ");
+      const recap = ["文章","小说","番剧","游戏"].map(type => type + " " + recent.filter(r => r.type === type).length).join(" · ");
       const medals = Array.isArray(journal.medals) ? journal.medals : [];
       const visits = days.filter(d => String(d).startsWith(year + "-")).length;
       summary = year + " 年来访 " + visits + " 天 · 累计 " + days.length + " 天";

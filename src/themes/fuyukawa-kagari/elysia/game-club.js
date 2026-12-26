@@ -53,7 +53,6 @@ export function mountClub(root, { on, favorites, open }) {
     audio = null,
     mute = false,
     round = null,
-    resume = null,
     mode = daily(dayOf()),
     today = dayOf();
   const buddy = $("[data-speech]");
@@ -340,10 +339,6 @@ export function mountClub(root, { on, favorites, open }) {
     round();
     round = null;
     stop();
-    if (resume) {
-      resume.play().catch(() => {});
-      resume = null;
-    }
     $("[data-begin]").disabled = false;
   }
   const modeButtons = modes.map((m) => {
@@ -389,11 +384,6 @@ export function mountClub(root, { on, favorites, open }) {
   });
   on($("[data-begin]"), "click", () => {
     if (round) return;
-    const radio = document.querySelector("#player");
-    if (radio && !radio.paused && !radio.ended) {
-      resume = radio;
-      radio.pause();
-    }
     loaded(mode.id);
     const startDay = dayOf();
     try {

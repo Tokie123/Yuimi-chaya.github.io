@@ -143,16 +143,6 @@
 body:has(#garden-focus[open]) {
   overflow: hidden;
 }
-.trail-flower {
-  position: fixed;
-  pointer-events: none;
-  width: 9px;
-  height: 6px;
-  border-radius: 100% 0;
-  background: #ef90bc;
-  box-shadow: 0 0 8px #ffd3e6;
-  z-index: 500;
-}
 body[data-sky="rain"] .wash {
   box-shadow: inset 0 0 15vw #2a476351;
 }
@@ -207,16 +197,4 @@ body.midnight .stars {
     font-size: 13px;
     white-space: nowrap;
   }
-}
-.rest-note {
-  position: fixed;
-  bottom: 110px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #35213e;
-  color: #fff;
-  border-radius: 28px;
-  padding: 12px 20px;
-  white-space: nowrap;
-  z-index: 98;
 }

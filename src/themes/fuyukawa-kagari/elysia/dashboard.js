@@ -31,14 +31,12 @@ export function mount(api) {
     select,
     setCycle,
     index,
-    quiet,
     wallToday,
   } = api;
   const labels = {
     today: "此刻",
     book: "继续阅读",
     anime: "接着追番",
-    studio: "花庭音乐厅",
     year: "花庭足迹",
     find: "搜索全站",
   };
@@ -49,7 +47,8 @@ export function mount(api) {
       ...ids,
     ]),
   ];
-  const hidden = new Set(parse("lyrain-ely3-hidden", []));
+  const hidden = new Set(parse("lyrain-ely3-hidden", []).filter(k=>ids.includes(k)));
+  if (hidden.size===ids.length) hidden.delete("today");
   const style = document.createElement("style");
   style.textContent = css;
   $("#scene").append(style);
@@ -57,10 +56,8 @@ export function mount(api) {
   const focus = document.createElement("dialog");
   focus.id = "garden-focus";
   focus.innerHTML =
-    "<div><time></time><p></p><button>音乐厅 ↗</button><button>退出专注</button></div>";
+    "<div><time></time><p></p><button>退出专注</button></div>";
   $("#scene").append(focus);
-  focus.querySelector("button").onclick = () =>
-    window.open("/music/?window=1", "_blank", "noopener");
   focus.querySelector("button:last-child").onclick = () => focus.close();
   const enter = () => {
     focus.style.backgroundImage =
@@ -140,8 +137,6 @@ export function mount(api) {
         item.append(a);
       } else if (k === "find")
         item.append(control("找作品、文章和工具   ⌕", () => openFinder()));
-      else if (k === "studio")
-        item.append(control("打开音乐厅  ↗", "/music/", "a"));
       else
         item.append(
           control("我的四季与回忆  →", async () => {
@@ -237,48 +232,11 @@ export function mount(api) {
     configure();
     drawer.showModal();
   };
-  let last = 0;
-  $(".hero").addEventListener("pointermove", (e) => {
-    if (
-      e.pointerType !== "mouse" ||
-      quiet() ||
-      get("petals", "1") === "0" ||
-      Date.now() - last < 140
-    )
-      return;
-    last = Date.now();
-    const petal = document.createElement("i");
-    petal.className = "trail-flower";
-    petal.style.left = e.clientX + "px";
-    petal.style.top = e.clientY + "px";
-    document.body.append(petal);
-    petal
-      .animate(
-        [
-          { opacity: 0.9 },
-          { opacity: 0, transform: "translate(12px,46px) rotate(125deg)" },
-        ],
-        850,
-      )
-      .finished.finally(() => petal.remove());
-  });
   function night() {
     const h = new Date().getHours();
     if (h < 5) set("late", 1);
     const on = (h >= 22 || h < 5) && get("nightSky", "1") === "1";
     document.body.classList.toggle("midnight", on);
-    if (
-      on &&
-      h >= 23 &&
-      !document.querySelector(".rest-note") &&
-      get("rested", "") !== new Date().toDateString()
-    ) {
-      set("rested", new Date().toDateString());
-      const note = control("夜深了，早点休息吧。　×", () => note.remove());
-      note.className = "rest-note";
-      document.body.append(note);
-      setTimeout(() => note.remove(), 9500);
-    }
   }
   active = () => {
     render();
@@ -286,7 +244,7 @@ export function mount(api) {
   };
   active();
   setInterval(() => {
-    if (!document.hidden) {
+    if (!document.hidden && !$("#home").hidden) {
       tick();
       night();
     }

@@ -145,7 +145,6 @@ function mount(root) {
   let active = null,
     slow,
     late,
-    resume = null,
     winY = 0;
   full.classList.toggle("web-only", !document.fullscreenEnabled);
   // A few desktop games use a fixed-width board even in narrow windows.
@@ -216,18 +215,12 @@ function mount(root) {
     sizeFrame();
   }
   function start(e, g) {
-    const radio = document.querySelector("#player");
     if (e && (g.external || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey)) {
-      radio?.pause();
       return;
     }
     e?.preventDefault();
     if (room.open) return;
     winY = window.scrollY;
-    if (radio && !radio.paused && !radio.ended) {
-      resume = radio;
-      radio.pause();
-    }
     active = g;
     screen.dataset.game = g.id;
     $("#arc-playing").textContent =
@@ -249,10 +242,6 @@ function mount(root) {
     syncFull();
     document.documentElement.classList.remove("arc-busy");
     if (root.isConnected) window.scrollTo({ top: winY, behavior: "instant" });
-    if (resume) {
-      resume.play().catch(() => {});
-      resume = null;
-    }
   }
   function syncFull() {
     const enlarged =
@@ -283,7 +272,6 @@ function mount(root) {
   });
   for (const link of all("[data-open],.arc-help a"))
     on(link, "click", () => {
-      resume = null;
       room.close();
     });
   on($("[data-feature]"), "click", (e) => start(e, byId(picks[slide])));
