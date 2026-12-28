@@ -1,0 +1,94 @@
+// Start the active page's module graph with the HTML. Keep optional dialogs,
+// viewers and other routes out of the cold-load queue.
+import { readFile, writeFile, readdir } from "node:fs/promises";
+import { posix } from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const root = new URL("../dist/", import.meta.url);
+const assets = new URL("_astro/", root);
+
+export function insertHints(html, files) {
+  const unique = [...new Set(files)].filter(
+    (file) =>
+      /^[\w.-]+\.js$/.test(file) &&
+      !html.includes('rel="modulepreload" href="/_astro/' + file + '"'),
+  );
+  if (!unique.length) return html;
+  const links = unique
+    .map((file) => '<link rel="modulepreload" href="/_astro/' + file + '">')
+    .join("");
+  return html.replace("</head>", links + "</head>");
+}
+
+// Only inline small build outputs whose URLs stay valid at the page URL.
+export async function embedStyles(html, readCss) {
+  const links = [
+    ...html.matchAll(
+      /<link rel="stylesheet" href="\/_astro\/([\w.-]+\.css)">/g,
+    ),
+  ];
+  let size = 0;
+  for (const [link, name] of links) {
+    const css = await readCss(name);
+    const unsafe =
+      /<\/style|@import/i.test(css) ||
+      [...css.matchAll(/url\(\s*['"]?([^'")]+)/gi)].some(
+        ([, u]) => !u.startsWith("/") && !u.startsWith("data:"),
+      );
+    if (unsafe || size + Buffer.byteLength(css) > 75000) continue;
+    size += Buffer.byteLength(css);
+    html = html.replace(
+      link,
+      () => "<style data-page-theme>" + css + "</style>",
+    );
+  }
+  return html;
+}
+async function prime() {
+  const names = await readdir(assets);
+  const graph = new Map();
+  async function collect(name, out) {
+    if (out.has(name)) return;
+    if (!names.includes(name)) throw Error("Missing entry dependency " + name);
+    out.add(name);
+    if (!graph.has(name)) {
+      const code = await readFile(new URL(name, assets), "utf8");
+      graph.set(name, new vm.SourceTextModule(code).dependencySpecifiers);
+    }
+    for (const specifier of graph.get(name)) {
+      if (/^\.\/[\w.-]+\.js$/.test(specifier))
+        await collect(posix.basename(specifier), out);
+    }
+  }
+  for (const [page, immediate] of [
+    ["index.html", "dashboard"],
+    ["nav/index.html", "garden-mode"],
+    ["library/index.html", null],
+  ]) {
+    const file = new URL(page, root);
+    const html = await readFile(file, "utf8");
+    const files = new Set();
+    for (const [, name] of html.matchAll(
+      /<script\b[^>]*\bsrc="\/_astro\/((?:Layout|library)\.[\w.-]+\.js)"/g,
+    )) {
+      await collect(name, files);
+    }
+    // These dynamic imports run on every visit to the respective page.
+    const extra =
+      immediate &&
+      names.find((n) => n.startsWith(immediate + ".") && n.endsWith(".js"));
+    if (extra) await collect(extra, files);
+    if (files.size > 7) throw Error("Review initial module graph for " + page);
+    const output =
+      page === "index.html"
+        ? html
+        : await embedStyles(html, (name) =>
+            readFile(new URL(name, assets), "utf8"),
+          );
+    await writeFile(file, insertHints(output, files));
+    console.log(page, files.size, "early modules");
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await prime();

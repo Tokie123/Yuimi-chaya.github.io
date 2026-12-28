@@ -1,0 +1,208 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { insertHints, embedStyles } from "../scripts/prime-shells.mjs";
+
+test("preload hints are local, unique and repeatable", () => {
+  const html = "<head></head><body></body>";
+  const hints = insertHints(html, [
+    "one.js",
+    "one.js",
+    "../two.js",
+    "/private.js",
+    "x.css",
+    'x".js',
+  ]);
+  assert.equal(
+    hints,
+    '<head><link rel="modulepreload" href="/_astro/one.js"></head><body></body>',
+  );
+  assert.equal(insertHints(hints, ["one.js"]), hints);
+});
+
+const origin = "https://example.test";
+function simulate(
+  fetchImpl: (
+    req: Request | string,
+    settings?: RequestInit,
+  ) => Promise<Response>,
+) {
+  const handlers: Record<string, Function> = {};
+  const timers = new Set<() => void>();
+  const entries = new Map<string, Response>();
+  const key = (r: Request | string) =>
+    typeof r === "string" ? r : r.url.slice(origin.length);
+  const cache = {
+    match: async (k: Request | string) => entries.get(key(k))?.clone(),
+    put: async (k: Request | string, v: Response) => {
+      entries.set(key(k), v);
+    },
+  };
+  const context = {
+    location: { origin },
+    URL,
+    caches: { open: async () => cache },
+    self: {
+      addEventListener: (type: string, fn: Function) => {
+        handlers[type] = fn;
+      },
+    },
+    fetch: fetchImpl,
+    setTimeout: (f: () => void) => {
+      timers.add(f);
+      return f;
+    },
+    clearTimeout: (f: () => void) => timers.delete(f),
+  };
+  vm.runInNewContext(readFileSync("public/garden-sw.js", "utf8"), context);
+  function trigger(path: string, options: RequestInit = {}) {
+    let answer: Promise<Response> | undefined,
+      done: Promise<unknown> | undefined;
+    handlers.fetch({
+      request: new Request(new URL(path, origin), {
+        headers: { accept: "text/html" },
+        ...options,
+      }),
+      respondWith: (r: Promise<Response>) => (answer = r),
+      waitUntil: (p: Promise<unknown>) => (done = p),
+    });
+    return { answer, done };
+  }
+  return {
+    entries,
+    trigger,
+    handlers,
+    elapse: () => timers.forEach((fn) => fn()),
+  };
+}
+const page = (text: string, cache = "public") =>
+  new Response(text, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": cache,
+    },
+  });
+
+test("a slow repeat navigation uses a saved shell while updating the next visit", async () => {
+  const network = Promise.withResolvers<Response>();
+  const sw = simulate(() => network.promise);
+  sw.entries.set("/", page("saved"));
+  const { answer, done } = sw.trigger("/");
+  sw.elapse();
+  assert.equal(await (await answer)?.text(), "saved");
+  network.resolve(page("fresh"));
+  await done;
+  assert.equal(await sw.entries.get("/")?.text(), "fresh");
+  assert.equal(sw.entries.size, 1);
+});
+test("a search can reuse the public shell but does not save its URL or response", async () => {
+  const sw = simulate(async () => page("query result"));
+  sw.entries.set("/nav/", page("shared"));
+  const { answer, done } = sw.trigger("/nav/?q=private");
+  assert.equal(await (await answer)?.text(), "query result");
+  await done;
+  assert.equal(await sw.entries.get("/nav/")?.text(), "shared");
+  assert.equal(sw.entries.size, 1);
+});
+
+test("cold visits without a cache still complete after the deadline", async () => {
+  const network = Promise.withResolvers<Response>();
+  const sw = simulate(() => network.promise);
+  const { answer, done } = sw.trigger("/nav/");
+  sw.elapse();
+  network.resolve(page("new"));
+  assert.equal(await (await answer)?.text(), "new");
+  await done;
+  assert.equal(await sw.entries.get("/nav/")?.text(), "new");
+});
+test("offline, private and server error responses never poison a cached page", async () => {
+  for (const failure of [
+    () => Promise.reject(Error("offline")),
+    async () => new Response("unavailable", { status: 503 }),
+    async () => page("personal", "private, no-store"),
+  ]) {
+    const sw = simulate(failure);
+    sw.entries.set("/library/", page("good"));
+    const { answer, done } = sw.trigger("/library/");
+    const result = await answer;
+    assert.equal(
+      await result?.text(),
+      result?.headers.has("Cache-Control") &&
+        result.headers.get("Cache-Control")?.startsWith("private")
+        ? "personal"
+        : "good",
+    );
+    await done;
+    assert.equal(await sw.entries.get("/library/")?.text(), "good");
+  }
+});
+test("cache policy excludes chapter content, searches in URLs of assets, authenticated requests and byte ranges", () => {
+  const { trigger } = simulate(async () => {
+    throw Error("unexpected fetch");
+  });
+  for (const path of [
+    "/library/api/read/123",
+    "/library/thumbs/42.webp",
+    "/_astro/a.js?secret=1",
+    "https://elsewhere.test/",
+    "/music/",
+  ]) {
+    assert.equal(trigger(path).answer, undefined);
+  }
+  for (const options of [
+    { method: "POST" },
+    { cache: "no-store" as const },
+    { headers: { range: "bytes=0-2" } },
+    { headers: { authorization: "test" } },
+  ]) {
+    assert.equal(trigger("/", options).answer, undefined);
+  }
+});
+test("warming reuses the HTTP cache without fetching external or private URLs", async () => {
+  const paths: string[] = [];
+  const sw = simulate(async (req, opts) => {
+    assert.equal(opts?.cache, "only-if-cached");
+    assert.equal(opts?.mode, "same-origin");
+    paths.push(String(req));
+    return new Response("miss", { status: 504 });
+  });
+  let done: Promise<unknown> | undefined;
+  sw.handlers.message({
+    source: { url: origin + "/nav/?q=a" },
+    data: {
+      type: "warm",
+      files: [
+        "/_astro/app.js",
+        "/_astro/app.js",
+        "/elysia/A-card.webp?v=2",
+        "//elsewhere.test/_astro/app.js",
+        "/library/api/read/11",
+      ],
+    },
+    waitUntil: (p: Promise<unknown>) => (done = p),
+  });
+  await done;
+  assert.deepEqual(
+    paths.sort(),
+    ["/nav/", "/_astro/app.js", "/elysia/A-card.webp?v=2"].sort(),
+  );
+  assert.equal(sw.entries.size, 0);
+});
+
+test("inline only bounded, root-relative style assets", async () => {
+  const link = '<link rel="stylesheet" href="/_astro/theme.test.css">';
+  const html = "<head>" + link + "</head>";
+  const valid = '.hero{background:url("/elysia/A-card.webp")}';
+  assert.equal(
+    await embedStyles(html, async () => valid),
+    "<head><style data-page-theme>" + valid + "</style></head>",
+  );
+  for (const invalid of [
+    "a{background:url(./tile.png)}",
+    'a{content:"</style>"}',
+    '@import "x";',
+    "x".repeat(75001),
+  ])
+    assert.equal(await embedStyles(html, async () => invalid), html);
+});

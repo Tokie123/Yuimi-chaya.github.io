@@ -34,7 +34,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#fff7fb" /><title>{title}</title>
-    <script is:inline define:vars={{ frames: isHome ? previews : null, ids: wallpapers.map(([id]) => id), isHome }}>
+    <script is:inline define:vars={{ frames: isHome ? previews : null, ids: wallpapers.map(([id]) => id), isHome, isNav: path === "/nav/" }}>
       // Start before the application bundle. A delayed image or a missing module
       // must never hide the locally embedded first frame.
       if (frames) window.lyrainPreviews = frames;
@@ -83,16 +83,30 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           img.src = src;
         };
       }
-      if (isHome) {
-        let id = ids[0];
+      window.lyrainAppearance = () => {
+        let id = ids[0], night = false;
         try {
-          const h = new Date().getHours();
-          const n = localStorage.getItem("lyrain-ely3-cycle") === "1"
-            ? (h < 6 || h >= 19 ? 1 : h < 11 ? 0 : h < 17 ? 3 : 4)
-            : localStorage.getItem("lyrain-ely3-dailyWall")==="1" ? Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)%ids.length : Number(localStorage.getItem("lyrain-ely3-wall"));
+          const now = new Date(), hour = now.getHours();
+          const get = name => localStorage.getItem("lyrain-ely3-" + name);
+          const cycle = get("cycle") === "1";
+          night = cycle ? hour < 6 || hour >= 19 :
+            get("scheme")==="night" || (get("scheme")==="system" && matchMedia("(prefers-color-scheme:dark)").matches);
+          const n = cycle ? (night ? 1 : hour < 11 ? 0 : hour < 17 ? 3 : 4)
+            : get("dailyWall")==="1" ? Math.floor((now.getTime()-now.getTimezoneOffset()*60000)/86400000)%ids.length
+            : Number(get("wall"));
           if (Number.isInteger(n) && ids[n]) id = ids[n];
         } catch {}
-        window.lyrainWall(id);
+        return {id,night};
+      };
+      const appearance = window.lyrainAppearance();
+      if (appearance.night) document.querySelector('meta[name="theme-color"]').content = "#1b112e";
+      if (isHome) window.lyrainWall(appearance.id);
+      if (isNav) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.href = "/elysia/" + appearance.id + "-card.webp?v=2";
+        document.head.append(link);
       }
     </script>
     <slot name="preload" />
@@ -125,6 +139,14 @@ const recent = (await getPublishedPosts()).slice(0, 3);
     data-v="A"
     class:list={{ inner: !isHome, reading: !!article }}
   >
+    <script is:inline>
+      (() => {
+        const state = window.lyrainAppearance?.();
+        if (!state) return;
+        document.body.classList.toggle("night",state.night);
+        document.body.dataset.v = state.id;
+      })();
+    </script>
     <a class="skip-link" href="#page-content">跳至正文</a>
     <div id="scene" transition:persist="elysia" data-pagefind-ignore>
       <svg
@@ -229,7 +251,8 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           <button class="glass notice"
             ><svg><use href="#envelope"></use></svg><span>今日公告</span
             ></button
-          ><button class="glass mode" aria-label="切换明暗模式"></button>
+          ><button class="glass mode" aria-label="切换明暗模式"><svg><use href="#moon"/></svg></button>
+          <button class="pocket glass" aria-label="打开工具箱" title="时间表、公告与设置"><svg><use href="#flower"/></svg></button>
         </div>
       </header>
       <div id="home" hidden={!isHome}>

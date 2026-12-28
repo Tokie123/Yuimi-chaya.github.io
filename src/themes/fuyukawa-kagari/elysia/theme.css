@@ -3158,5 +3158,5 @@ a:is(.night-line,.post-line){position:relative;isolation:isolate;display:flex;al
 }
 .wall > img.sharp {opacity:1}
 @media(prefers-reduced-motion:no-preference) {
-  body:not(.still) .wall > img {transition:opacity .42s ease-out}
+  body:not(.still) .wall > img {transition:opacity .2s ease-out}
 }

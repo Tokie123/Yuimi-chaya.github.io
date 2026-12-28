@@ -508,16 +508,16 @@ html:has(#garden-sheet[open]) {
   font-size: 14px;
 }
 @media (max-width: 900px), (max-aspect-ratio: 4/5) {
-  #garden[data-compact-ready] #garden-jump {
+  #garden:is([data-compact-ready],[data-start]) #garden-jump {
     display: none;
   }
-  #garden[data-compact-ready] .garden-toolbar {
+  #garden:is([data-compact-ready],[data-start]) .garden-toolbar {
     justify-content: center;
   }
-  #garden[data-compact-ready] .garden-toolbar span {
+  #garden:is([data-compact-ready],[data-start]) .garden-toolbar span {
     text-align: center;
   }
-  #garden[data-compact-ready] .garden-menu {
+  #garden:is([data-compact-ready],[data-start]) .garden-menu {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -529,12 +529,12 @@ html:has(#garden-sheet[open]) {
     background: var(--paper);
     margin-bottom: 14px;
   }
-  #garden[data-compact-ready] .garden-menu > a,
-  #garden[data-compact-ready] #garden-saved span:first-of-type,
-  #garden[data-compact-ready] #garden-saved small {
+  #garden:is([data-compact-ready],[data-start]) .garden-menu > a,
+  #garden:is([data-compact-ready],[data-start]) #garden-saved span:first-of-type,
+  #garden:is([data-compact-ready],[data-start]) #garden-saved small {
     display: none;
   }
-  #garden[data-compact-ready] .garden-menu button {
+  #garden:is([data-compact-ready],[data-start]) .garden-menu button {
     justify-content: center;
     flex: 0 0 auto;
     padding: 0;
@@ -545,7 +545,7 @@ html:has(#garden-sheet[open]) {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
-  #garden[data-compact-ready] .garden-menu :is(#garden-saved, #garden-all) {
+  #garden:is([data-compact-ready],[data-start]) .garden-menu :is(#garden-saved, #garden-all) {
     display: flex;
     flex-direction: column;
     width: clamp(46px, 14vw, 66px);
@@ -554,18 +554,18 @@ html:has(#garden-sheet[open]) {
     color: var(--deep);
     background: none;
   }
-  #garden[data-compact-ready] #garden-saved[aria-pressed="true"] svg {
+  #garden:is([data-compact-ready],[data-start]) #garden-saved[aria-pressed="true"] svg {
     fill: var(--rose);
     stroke: var(--rose);
   }
   .garden-short {
     display: inline;
   }
-  #garden[data-compact-ready] .garden-menu :is(#garden-saved, #garden-all) svg {
+  #garden:is([data-compact-ready],[data-start]) .garden-menu :is(#garden-saved, #garden-all) svg {
     width: 18px;
     height: 18px;
   }
-  #garden[data-compact-ready] .garden-stepper {
+  #garden:is([data-compact-ready],[data-start]) .garden-stepper {
     flex: 1;
     min-width: 0;
     display: flex;
@@ -575,11 +575,11 @@ html:has(#garden-sheet[open]) {
     border-radius: 16px;
     touch-action: pan-y pinch-zoom;
   }
-  #garden[data-compact-ready] .garden-stepper button {
+  #garden:is([data-compact-ready],[data-start]) .garden-stepper button {
     color: inherit;
     touch-action: pan-y pinch-zoom;
   }
-  #garden[data-compact-ready] .garden-stepper #garden-current {
+  #garden:is([data-compact-ready],[data-start]) .garden-stepper #garden-current {
     flex: 1;
     min-width: 0;
     gap: 6px;
@@ -596,19 +596,19 @@ html:has(#garden-sheet[open]) {
   .garden-stepper button:active:not(:disabled) {
     background: #8883;
   }
-  #garden[data-compact-ready] .garden-menu :focus-visible {
+  #garden:is([data-compact-ready],[data-start]) .garden-menu :focus-visible {
     outline-offset: -3px;
     outline-color: currentColor;
   }
 }
 @media (max-width: 370px) {
-  #garden[data-compact-ready] .garden-menu {
+  #garden:is([data-compact-ready],[data-start]) .garden-menu {
     gap: 0;
   }
   #garden-current small {
     display: none;
   }
-  #garden[data-compact-ready] .garden-stepper #garden-current {
+  #garden:is([data-compact-ready],[data-start]) .garden-stepper #garden-current {
     font-size: 12px;
   }
   .garden-choices {
@@ -1040,9 +1040,18 @@ html:has(#garden-sheet[open]) {
 html:has(#g-dialog[open]) {
   overflow: hidden;
 }
-#garden:not([data-compact-ready])
-  :is(.garden-personal, .g-directory, .g-topics, .garden-prompts) {
+#garden[data-filtered] .garden-personal,
+#garden[data-start] .garden-grid {
   display: none;
+}
+#garden:not([data-compact-ready]) :is(.g-line button,.g-topics button,.garden-prompts button) {
+  pointer-events:none;
+}
+#garden[data-start] .g-pin-item:empty {min-height:64px}
+#garden[data-start] .g-frequent p:empty {height:1.5em}
+.g-history {min-height:41px}
+@media(max-width:600px) {
+  #garden[data-start] .g-pin-item:empty {min-height:53px}
 }
 @media (max-width: 900px) {
   .g-frequent {
@@ -1173,7 +1182,6 @@ html:has(#g-dialog[open]) {
   .garden-cover:before {mask-image:linear-gradient(90deg,transparent,#000 66%)}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5){
-  body:has(#garden) #dock.compact.folded{display:none}
   body:has(#garden) .site-header .tools .pocket {display:flex}
 }
 @media(min-width:901px){

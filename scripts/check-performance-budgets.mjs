@@ -11,6 +11,8 @@ const fileBudgets = [
   ["Fuyukawa Works HTML", "projects/index.html", 198_000],
   ["Fuyukawa About HTML", "about/index.html", 149_000],
   ["Fuyukawa Home HTML", "index.html", 100_000],
+  ["Navigation HTML with styles", "nav/index.html", 201_000],
+  ["Library HTML with styles", "library/index.html", 193_000],
   ["First mobile wallpaper", "elysia/fast/A-portrait.avif", 80000],
   ["First desktop wallpaper", "elysia/fast/A-wide.avif", 100000],
   ["Wallpaper picker strip", "elysia/picker.webp", 10_000],
@@ -92,6 +94,16 @@ try {
   for (const page of [home, about]) {
     if (!page.includes("data-fuyukawa") || page.includes("data-theme-select")) failures.push("Unexpected theme markup");
     if (!page.includes('href="https://pan.lyrain.cn/"')) failures.push("Missing drive link");
+  }
+  // Verify the initial graph after Astro has named the final chunks.
+  for (const [route, budget] of [["", 50_000], ["nav/", 61_000], ["library/", 132_000]]) {
+    const html = await readFile(new URL(route+"index.html",distDir),"utf8");
+    const hints = [...html.matchAll(/rel="modulepreload" href="\/_astro\/([\w.-]+\.js)"/g)].map(m=>m[1]);
+    if (!hints.length || hints.length!==new Set(hints).size) failures.push("No usable module hints on /"+route);
+    const sizes=await Promise.all(hints.map(file=>stat(new URL(file,astroDir))));
+    recordBudget("Preloaded modules on /"+route, sizes.reduce((n,f)=>n+f.size,0), budget);
+    if (route && (!html.includes("<style data-page-theme>") || html.includes('rel="stylesheet"')))
+      failures.push("Review render-blocking styles on /"+route);
   }
   const covers = JSON.parse(await readFile(new URL("../src/core/content/responsive-covers.json", import.meta.url), "utf8"));
   let bytes = 0;

@@ -31,6 +31,13 @@ const brandOf = (name:string,key:string) => {
 };
 const brands = [...new Set(garden.flatMap(([, , sites]) => sites.map(([name,,,key]) => brandOf(name,key))).filter(Boolean))];
 const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
+const shortcuts = garden.flatMap(([, , sites], group) =>
+  sites.map(([name,,url,key], index) => ({
+    name, url, mark: brandOf(name,key), color: colors[(group + 3 * index) % colors.length]
+  }))
+);
+const defaults = ["pixiv", "哔哩哔哩番剧", "GitHub", "网易云音乐"]
+  .flatMap(name => shortcuts.filter(site => site.name === name).slice(0,1));
 ---
 
 <Layout
@@ -40,11 +47,16 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
 
   <div id="garden">
     <script is:inline>
-      try {
-        const h=new Date().getHours();
-        const n=localStorage.getItem("lyrain-ely3-cycle")==="1" ? (h<6||h>=19?1:h<11?0:h<17?3:4) : Number(localStorage.getItem("lyrain-ely3-wall"));
-        document.currentScript.parentElement.style.setProperty("--garden-picture","url(/elysia/"+("ABCDE"[n]||"A")+"-card.webp?v=2)");
-      } catch {}
+      (() => {
+        const root = document.currentScript.parentElement;
+        root.dataset.start = "";
+        const params = new URLSearchParams(location.search);
+        if (params.get("q")?.trim() || params.get("saved")==="1") root.dataset.filtered="";
+        // If the application cannot load, leave the static directory usable.
+        setTimeout(() => {delete root.dataset.start; delete root.dataset.filtered},6000);
+        const id = window.lyrainAppearance?.().id || "A";
+        root.style.setProperty("--garden-picture","url(/elysia/"+id+"-card.webp?v=2)");
+      })();
     </script>
     <section class="garden-cover">
       <div class="garden-intro">
@@ -88,12 +100,41 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
           <button id="g-add"><svg viewBox="0 0 24 24" set:html={icon("plus")} />添加网址</button>
         </div>
       </div>
-      <div class="g-frequent"></div>
+      <div class="g-frequent">
+        {defaults.map(({name,url,mark,color}) => (
+          <div class="g-pin-item"><a class="g-shortcut" href={url} target="_blank" rel="noopener noreferrer">
+            <span class="garden-mark" aria-hidden="true" style={"--tint:"+color}>
+              {mark ? <svg viewBox="0 0 24 24"><use href={"#garden-logo-"+mark}/></svg> : name[0]}
+            </span><span>{name}</span>
+          </a></div>
+        ))}
+      </div>
+      <script is:inline>
+        // Reserve the correct row count for a returning visitor before the app starts.
+        (() => {
+          const grid = document.currentScript.previousElementSibling;
+          const form = document.querySelector(".garden-search");
+          form.onsubmit = e => e.preventDefault();
+          try {
+            const saved = JSON.parse(localStorage.getItem("lyrain-garden-pins"));
+            if (!Array.isArray(saved)) return;
+            grid.dataset.defaults = JSON.stringify([...grid.querySelectorAll("a")].map(a => a.getAttribute("href")));
+            grid.replaceChildren();
+            for(let i=0;i<Math.min(400,saved.length);i++){
+              const tile = document.createElement("div");
+              tile.className="g-pin-item";
+              tile.setAttribute("aria-hidden","true");
+              grid.append(tile);
+            }
+            if (!saved.length) grid.append(document.createElement("p"));
+          } catch {}
+        })();
+      </script>
       <div class="g-line g-history-title">
         <h2><svg viewBox="0 0 24 24" set:html={icon("history")} />最近访问</h2>
-        <div><button id="g-record"></button><button id="g-clear">清空</button></div>
+        <div><button id="g-record">暂停记录</button><button id="g-clear">清空</button></div>
       </div>
-      <div class="g-history"></div>
+      <div class="g-history"><p>从这里打开的站点会留在本机，最多显示 12 个。</p></div>
     </div>
     <div class="g-line g-directory">
       <h2><svg viewBox="0 0 24 24" set:html={icon("flower")} />全部分类</h2>
@@ -109,7 +150,7 @@ const total = garden.reduce((sum, [, , links]) => sum + links.length, 0);
     <div class="g-topics" aria-label="常用分类">
       {[[0,"插画"],[1,"番剧"],[3,"漫画"],[4,"小说"],[11,"音乐"],[12,"开发"]].map(([i,name])=>
         <button data-group={"group-"+i}>{name}</button>)}
-      <button data-group="group-mine">我的网址</button>
+      <button hidden data-group="group-mine">我的网址</button>
     </div>
     <p id="g-note" role="status"></p>
     <dialog id="g-dialog" aria-labelledby="g-heading">

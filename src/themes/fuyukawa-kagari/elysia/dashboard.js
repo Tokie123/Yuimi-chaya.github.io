@@ -53,6 +53,15 @@ export function mount(api) {
   style.textContent = css;
   $("#scene").append(style);
   const list = $("#day-items");
+  const revealCover = () => list.style.setProperty("--day-cover","url(/elysia/B-card.webp)");
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(item=>item.isIntersecting)) return;
+      observer.disconnect();
+      revealCover();
+    },{rootMargin:"60px"});
+    observer.observe(list);
+  } else revealCover();
   const focus = document.createElement("dialog");
   focus.id = "garden-focus";
   focus.innerHTML =

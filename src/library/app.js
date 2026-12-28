@@ -87,7 +87,7 @@ const store = (k, v) => {
     localStorage.setItem("lyrain-library-" + k, JSON.stringify(v));
   } catch {}
 };
-import { createRoom, createAlbum, createPicker } from "./personal.js";
+import { createRoom } from "./room.js";
 import { dayKey, addActivity } from "./moments.js";
 const work = $("#work"),
   main = $("#detail"),
@@ -592,6 +592,7 @@ function search() {
       results.sort((a, b) => rank(a) - rank(b));
     }
   }
+  $("#cards").removeAttribute("aria-busy");
   $("#shuffle").disabled = !results.length;
   shown = 24;
   $("#cards").replaceChildren();
@@ -1052,7 +1053,7 @@ async function bookListing(name) {
   }
   return json(base + ".json?v=7", AbortSignal.timeout(12000));
 }
-async function loadCatalog(kind, seedOnly = false) {
+async function loadCatalog(kind, seedOnly = false, batch = false) {
   const anime = kind === "anime";
   const completeBooks = anime
     ? []
@@ -1072,7 +1073,7 @@ async function loadCatalog(kind, seedOnly = false) {
   }
   if (!core.some((i) => i.kind === kind)) {
     core.push(...seed);
-    await merge(false);
+    if (!batch) await merge(false);
   }
   if (anime && !calendarStarted) {
     calendarStarted = true;
@@ -1082,7 +1083,7 @@ async function loadCatalog(kind, seedOnly = false) {
     schedule = fresh ? last.days : initial.days;
     trackWeek(schedule);
     if (!fresh && navigator.onLine) {
-      json(bgm + "calendar", AbortSignal.timeout(6500))
+      const refreshCalendar = () => json(bgm + "calendar", AbortSignal.timeout(6500))
         .then((data) => {
           const days = calendarRows(data, initial.days);
           if (days === initial.days) return;
@@ -1093,6 +1094,8 @@ async function loadCatalog(kind, seedOnly = false) {
           else if (home || tab === "shelf") search();
         })
         .catch(() => {});
+      if (tab === "calendar") void refreshCalendar();
+      else setTimeout(refreshCalendar, 2200);
     }
   }
   if (seedOnly) return;
@@ -4252,30 +4255,51 @@ document.addEventListener("visibilitychange", () =>
 );
 window.addEventListener("pagehide", () => sampleActivity(true));
 
-const showAlbum = createAlbum(stats, favorites, async (id, kind) => {
-  let i = catalog.find((i) => identity(i) === id);
-  if (!i) {
-    await init(kind);
-    i = catalog.find((i) => identity(i) === id);
-  }
-  if (!i || (!i.official && !sourcesFor(i).some((n) => !off.has(n)))) return;
-  return () => {
-    if ($("#panel").open) $("#panel").close();
-    return i.kind === "anime" ? details(i) : openWork(i);
-  };
-});
-$("#bookmarks").onclick = showAlbum;
-$("#surprise").onclick = createPicker({
-  read,
-  store,
-  record,
-  details,
-  items: () => catalog,
-  load: () => init("anime"),
-  playable: (i) =>
-    i.official?.length ||
-    sourcesFor(i).some((n) => n !== "aafun" && !off.has(n)),
-});
+let personalActions;
+async function openPersonal(kind,event){
+  const trigger=event?.currentTarget;
+  if (trigger?.getAttribute("aria-busy")==="true") return;
+  trigger?.setAttribute("aria-busy","true");
+  try {
+    if (!personalActions) {
+      const api=await import("./personal.js");
+      personalActions??=personalTools(api);
+    }
+    if (!trigger || (trigger.isConnected && trigger.getClientRects().length)) await personalActions[kind]();
+  } catch {
+    const message=sheet("我的花庭");
+    message.append(button("加载失败，点击重试",()=>{panel.close();void openPersonal(kind)}));
+  } finally {trigger?.removeAttribute("aria-busy")}
+}
+function personalTools({createAlbum,createPicker}){
+  const album = createAlbum(stats, favorites, async (id, kind) => {
+    let i = catalog.find((i) => identity(i) === id);
+    if (!i) {
+      await init(kind);
+      i = catalog.find((i) => identity(i) === id);
+    }
+    if (!i || (!i.official && !sourcesFor(i).some((n) => !off.has(n)))) return;
+    return () => {
+      if ($("#panel").open) $("#panel").close();
+      return i.kind === "anime" ? details(i) : openWork(i);
+    };
+  });
+  const pick = createPicker({
+    read,
+    store,
+    record,
+    details,
+    items: () => catalog,
+    load: () => init("anime"),
+    playable: (i) =>
+      i.official?.length ||
+      sourcesFor(i).some((n) => n !== "aafun" && !off.has(n)),
+  });
+  return {album,pick};
+}
+const showAlbum = e => openPersonal("album",e);
+$("#bookmarks").onclick=showAlbum;
+$("#surprise").onclick=e=>openPersonal("pick",e);
 $("#personal").onclick = () => {
   const box = sheet("我的花庭"),
     year = todayKey().slice(0, 4),
@@ -4562,7 +4586,7 @@ async function cacheReading(btn) {
     btn.textContent = "缓存失败 · 重试";
   }
 }
-if (params.get("q")) {
+if (params.get("q") && !$("#q").value) {
   $("#q").value = params.get("q").slice(0, 160);
   linePrefs.sourceMode = "";
 }
@@ -4572,7 +4596,10 @@ async function bootLibrary() {
       ? loadCatalog("book", true)
       : init();
   // Draw from local data first. Fetch full catalogs only for missing history or active searches.
-  await Promise.all([loadCatalog("anime", true), loadCatalog("book", true)]);
+  // A single merge avoids rebuilding the same rows for each half of the seed.
+  const previous = core.length;
+  await Promise.all([loadCatalog("anime", true, true), loadCatalog("book", true, true)]);
+  if (core.length !== previous) await merge(false);
   const known = new Set(catalog.map(identity));
   const missing = Object.keys(historyMap).filter((k) => !known.has(k));
   const needs = ["anime", "book"].filter(

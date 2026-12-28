@@ -80,6 +80,17 @@ const initial = JSON.stringify({
         });
       })();
     </script>
+    <script is:inline>
+      (() => {
+        const params=new URLSearchParams(location.search);
+        if ((params.get("type") || "anime") !== "anime" || params.get("q")?.trim()) return;
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.href = "/elysia/A-card.webp";
+        document.head.append(link);
+      })();
+    </script>
     <SiteIcons />
     <meta
       name="viewport"
@@ -96,7 +107,6 @@ const initial = JSON.stringify({
     <link rel="canonical" href="https://lyrain.cn/library/" />
   </head>
   <body>
-    <script is:inline type="application/json" id="initial" set:html={initial} />
     <nav class="dock" aria-label="书影馆">
       <a class="garden" href="/" aria-label="返回 Lyrain Lab"
         ><img src="/brand/ego.svg" width="28" height="28" alt="" /></a
@@ -213,6 +223,22 @@ const initial = JSON.stringify({
       <div id="train" hidden><Invitation /></div>
       <div id="cards"></div>
       <button id="more" hidden>再看一些 ↓</button>
+      <script is:inline>
+        // Paint the recommendation header while the larger catalog is still in transit.
+        (() => {
+          const params = new URLSearchParams(location.search);
+          if ((params.get("type") || "anime") !== "anime" || params.get("q")?.trim()) return;
+          const now = new Date(Date.now() + 8 * 3600000);
+          document.querySelector("#today-label").textContent =
+            (now.getUTCMonth()+1)+" 月 "+now.getUTCDate()+" 日　星期"+"日一二三四五六"[now.getUTCDay()];
+          document.querySelector("#month-teaser").textContent = (new Date().getMonth()+1)+" 月回忆卡";
+          document.querySelector("#welcome").hidden = false;
+          document.querySelector(".toolbar").hidden = true;
+          document.querySelector('[data-tab="anime"]').setAttribute("aria-pressed", "true");
+          document.querySelector("#cards").classList.add("hub");
+          document.querySelector("#cards").setAttribute("aria-busy","true");
+        })();
+      </script>
       <button id="up" aria-label="回到顶部" hidden
         ><Icon name="tabler:arrow-up" /></button
       >
@@ -460,6 +486,7 @@ const initial = JSON.stringify({
     </dialog><dialog id="zoom">
       <button data-close>关闭</button><img alt="章节插图" />
     </dialog>
+    <script is:inline type="application/json" id="initial" set:html={initial} />
     <script>
       import "../library/app.js";
       void import("../core/network.js").catch(()=>{});

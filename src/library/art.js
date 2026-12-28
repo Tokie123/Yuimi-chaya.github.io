@@ -56,9 +56,11 @@ export function loadCover(img, source, fallback, book = false) {
   const local = source?.startsWith(location.origin + "/")
     ? source.slice(location.origin.length)
     : source;
+  const compact = globalThis.matchMedia?.("(max-width: 600px)")?.matches ||
+    globalThis.navigator?.connection?.saveData;
   const path = local?.replace(
     /^\/library\/posters\/(\d+\.webp)$/,
-    "/library/thumbs/$1",
+    compact ? "/library/thumbs/s/$1" : "/library/thumbs/$1",
   );
   loadArt(
     img,

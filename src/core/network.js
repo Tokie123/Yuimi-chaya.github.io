@@ -3,20 +3,18 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     const install = async () => {
       try {
         const first = !navigator.serviceWorker.controller;
-        const reg = await navigator.serviceWorker.register("/garden-sw.js", {
+        await navigator.serviceWorker.register("/garden-sw.js", {
           scope: "/",
         });
         if (first && !navigator.connection?.saveData) {
-          await navigator.serviceWorker.ready;
-          const files = performance
-            .getEntriesByType("resource")
-            .map((r) => new URL(r.name))
-            .filter(
-              (u) =>
-                u.origin === location.origin && /^\/_astro\//.test(u.pathname),
-            )
-            .map((u) => u.pathname);
-          reg.active?.postMessage({ type: "warm", files });
+          const ready = await navigator.serviceWorker.ready;
+          const files = performance.getEntriesByType("resource")
+            .filter(entry => entry.decodedBodySize > 0)
+            .map(entry => new URL(entry.name))
+            .filter(u => u.origin === location.origin &&
+              /^\/(?:_astro|elysia|brand|themes\/fuyukawa-kagari\/assets)\//.test(u.pathname))
+            .map(u => u.pathname + u.search);
+          ready.active?.postMessage({ type: "warm", files });
         }
       } catch {}
     };

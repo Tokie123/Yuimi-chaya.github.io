@@ -5,7 +5,6 @@ import {
   movePin,
   statusLabel,
 } from "./garden-data.js";
-import { phase } from "./journal.js";
 
 export function mountGarden(root, wall) {
   const one = (s) => root.querySelector(s);
@@ -260,13 +259,13 @@ export function mountGarden(root, wall) {
   }
   populate();
   const keep = (urls) => [...new Set(urls)].filter((url) => byUrl.has(url));
-  const defaults = ["pixiv", "哔哩哔哩番剧", "GitHub", "网易云音乐"].map(
-    (n) => [...byUrl.values()].find((s) => s.name === n)?.url,
-  );
+  const quick = one(".g-frequent");
+  const defaults = quick.dataset.defaults
+    ? JSON.parse(quick.dataset.defaults)
+    : [...quick.querySelectorAll("a")].map(a => a.getAttribute("href"));
   pins = keep(read("pins", null) === null ? defaults : list("pins"));
   recent = keep(list("recent")).slice(0, 12);
-  const quick = one(".g-frequent"),
-    historyBox = one(".g-history");
+  const historyBox = one(".g-history");
   function paintPin(s) {
     if (!s.pin) return;
     const on = pins.includes(s.url);
@@ -518,7 +517,7 @@ export function mountGarden(root, wall) {
     foldLabel();
     track();
   };
-  box.value = params.get("q") || "";
+  if (!box.value) box.value = params.get("q") || "";
   let previous;
   function render() {
     const q = engine.value ? "" : box.value.trim();
@@ -858,6 +857,8 @@ export function mountGarden(root, wall) {
     reset.click();
   };
   root.setAttribute("data-compact-ready", "");
+  delete root.dataset.start;
+  delete root.dataset.filtered;
   const track = () => {
     if (sheet.open && !compact.matches) sheet.close();
     if (!pending) pending = requestAnimationFrame(update);
@@ -884,15 +885,12 @@ export function mountGarden(root, wall) {
         (g) => "#" + g.section.id === location.hash && !g.section.hidden,
       ),
     );
-  void loadHealth();
+  // Do not compete with the visible banner and the search controls.
+  const checkHealth = () => { if (root.isConnected) void loadHealth(); };
+  if (document.readyState==="complete") checkHealth();
+  else window.addEventListener("load", checkHealth, {once:true});
   function refreshWall() {
-    try {
-      const n =
-        localStorage.getItem("lyrain-ely3-cycle") === "1"
-          ? phase().index
-          : Number(localStorage.getItem("lyrain-ely3-wall"));
-      wallpaper("ABCDE"[n] || "A");
-    } catch {}
+    wallpaper(window.lyrainAppearance?.().id || "A");
   }
   window.addEventListener("storage", refreshWall);
   document.addEventListener(

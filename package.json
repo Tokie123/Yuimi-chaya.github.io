@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "postbuild": "node scripts/library-refresh.mjs",
-    "build": "npm run generate:assets && npm run prepare:covers && astro build && npm run prune:media && npm run check:modules && npm run check:performance && node scripts/check-links.mjs",
+    "build": "npm run generate:assets && npm run prepare:covers && astro build && node --experimental-vm-modules scripts/prime-shells.mjs && npm run prune:media && npm run check:modules && npm run check:performance && node scripts/check-links.mjs",
     "check:modules": "node --experimental-vm-modules scripts/check-built-modules.mjs",
     "prepare:covers": "node scripts/prepare-responsive-covers.mjs",
     "prune:media": "node scripts/prune-published-media.mjs",

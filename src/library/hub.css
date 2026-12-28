@@ -1,3 +1,13 @@
+/* Reserve the first shelf until the initial rows replace the loading state. */
+#cards.hub[aria-busy="true"] {
+  min-height: 70vh;
+}
+#cards.hub[aria-busy="true"]::before {
+  content:"正在整理今日书影…";
+  color:var(--accent, #9b5375);
+  padding-top:24px;
+  font-size:14px;
+}
 /* The library front page reuses the catalog covers and rating controls. */
 .welcome-art {
   margin-top: 19px;

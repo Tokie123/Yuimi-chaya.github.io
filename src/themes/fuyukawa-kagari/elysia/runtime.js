@@ -1,7 +1,5 @@
 import { phase, rememberVisit, visitDay, readList } from "./journal.js";
-import { termIndex } from "./terms.js";
 import { wallpapers as data } from "./theme";
-import { noticeContent as noticeData } from "../data/noticeContent";
 import { profileIdentity } from "@/core/data/profile";
 const $ = (s) => document.querySelector(s),
   icon = (n) => '<svg aria-hidden="true"><use href="#' + n + '"/></svg>';
@@ -40,6 +38,8 @@ function applyMode() {
   const night = cycle ? body.dataset.phase === "night" :
     scheme === "night" || (scheme === "system" && systemNight.matches);
   document.body.classList.toggle("night", night);
+  const theme = document.querySelector('meta[name="theme-color"]');
+  if (theme) theme.content=night?"#1b112e":"#fff7fb";
   $(".mode").innerHTML = icon(night ? "sun" : "moon");
   $(".mode").setAttribute("aria-pressed", String(night));
   $("#follow-system")?.setAttribute(
@@ -460,7 +460,10 @@ function syncAppearance() {
   cycle=next;
   scheme=mode;
   refreshSky();
-  if(!cycle)select(Number(get("wall","0"))||0);
+  if(!cycle){
+    const saved=get("dailyWall","0")==="1"?wallToday():Number(get("wall","0"));
+    select(Number.isInteger(saved)&&data[saved]?saved:0);
+  }
   applyMode();
   $("#sun-cycle")?.setAttribute("aria-pressed",String(cycle));
 }
@@ -488,7 +491,7 @@ const tools = [
 $("#utilities").insertAdjacentHTML(
   "beforeend",
   `
-<button class="pocket glass" onclick="panel('settings')" aria-label="打开工具箱">${icon("flower")}</button>
+
 <aside id="drawer" class="glass" aria-label="花庭手帐" hidden><header><div class="meta">${icon("flower")}　LYRAIN LAB</div><button aria-label="收起" onclick="dismiss()">${icon("close")}</button></header><div id="tabstrip">${tools.map(([k, n]) => `<button data-panel="${k}" onclick="panel('${k}',true)">${n}</button>`).join("")}</div>
 <div class="panel" id="clock" hidden><div class="nowblock"><span data-date></span><strong data-clock></strong><small data-zone></small></div><div id="month"></div><button class="weather" onclick="weather()">查询本地天气 · 自动定位</button></div>
 <div class="panel" id="mail" hidden></div><div class="panel" id="settings" hidden></div></aside>
@@ -542,9 +545,8 @@ function panel(k, force = false) {
   if (opening && panelTrigger?.matches("button"))
     $("#drawer header button").focus({ preventScroll: true });
   if (k === "settings") settings();
-  if (k === "mail") letter();
+  if (k === "mail" || k === "clock") void showDay(k);
   if (k === "clock") {
-    calendar();
     tick();
     clockTimer=setInterval(tick,1000);
   }
@@ -588,8 +590,6 @@ document.addEventListener("keydown", (e) => {
   });
 });
 
-const terms = [...noticeData.solarTerms2026];
-terms.splice(6, 0, ["", "清明", "今天把声音放轻一点，把想念放稳一点。"]);
 const dateKey = (d) =>
   [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 const dateText = (d) =>
@@ -623,25 +623,27 @@ function tick() {
   $$("[data-date]").forEach((x) => {if(x.textContent!==clockDate)x.textContent=clockDate;});
   $$("[data-zone]").forEach((x) => {if(x.textContent!==clockZone)x.textContent=clockZone;});
 }
-function dayInfo(d) {
-  let k = dateKey(d).slice(5),
-    seed = d.getMonth() * 31 + d.getDate(),
-    { festivals, histories, fallbackThemes, fallbackActions } = noticeData;
-  let f = festivals.find((x) => x.date === k && x.title !== "清明"),
-    term = terms[termIndex(d)],
-    hist = histories.find((x) => x[0] === k),
-    fallback = fallbackThemes[seed % fallbackThemes.length];
-  return [
-    f?.title || term?.[1] || (hist ? "历史上的今天" : fallback[1]),
-    f?.lines[seed % f.lines.length] || term?.[2] || hist?.[2] || fallback[2],
-    fallbackActions[seed % fallbackActions.length],
-    !!(f || term || hist),
-  ];
+let viewed = new Date(), dayInfo;
+async function showDay(k) {
+  if (!dayInfo) {
+    const slot = $(k === "mail" ? "#mail" : "#month");
+    slot.textContent = "正在打开…";
+    try {
+      ({dayInfo} = await import("./calendar-day.js"));
+    } catch {
+      const retry = document.createElement("button");
+      retry.textContent = "加载失败，点击重试";
+      retry.onclick = () => showDay(k);
+      slot.replaceChildren(retry);
+      return;
+    }
+  }
+  if (active !== k) return;
+  if (k === "mail") letter();
+  else calendar();
 }
-let viewed = new Date(),
-  chosen = new Date();
 function letter(d = new Date()) {
-  let [title, note, tip] = dayInfo(d),
+  let [title, note, tip] = dayInfo(d, dateKey(d)),
     today = dateKey(d) === dateKey(new Date());
   $("#mail").innerHTML =
     `<div class="letter"><div class="seal">${icon("flower")}</div><div class="meta">${today ? "今日公告" : "日历手记"}</div><small>${dateText(d)}</small><h2>${esc(title)}</h2><p>${esc(note)}</p><p>今日小事　·　${esc(tip)}</p><i>With love, Lyrain</i></div>${today ? `<label class="check"><input type="checkbox" ${get("muted", "") === dateKey(d) ? "checked" : ""} onchange="set('muted',this.checked?dateKey(new Date()):'')"> 今日不再弹出</label>` : '<button class="pill" onclick="panel(\'clock\')">返回时间表</button>'}`;
@@ -658,7 +660,7 @@ function calendar(step = 0) {
       { length: new Date(y, m + 1, 0).getDate() },
       (_, i) => {
         let d = new Date(y, m, i + 1);
-        return `<button class="${dayInfo(d)[3] ? "special " : ""}${dateKey(d) === dateKey(new Date()) ? "today" : ""}" onclick="panel('mail');letter(new Date(${y},${m},${i + 1}))">${i + 1}</button>`;
+        return `<button class="${dayInfo(d, dateKey(d))[3] ? "special " : ""}${dateKey(d) === dateKey(new Date()) ? "today" : ""}" onclick="panel('mail');letter(new Date(${y},${m},${i + 1}))">${i + 1}</button>`;
       },
     ).join("")}</div>`;
 }
@@ -674,7 +676,7 @@ async function weather(){
     toast("天气加载失败，请稍后再试。");
   }
 }
-$(".tools").append($(".pocket"));
+$(".pocket").onclick = () => panel("settings");
 const prefs = [
   ["motion", "界面动效", "1"],
   ["daily", "每日首次访问弹出公告", "0"],
@@ -908,7 +910,7 @@ $(".site-header .brand").onclick = () => {
 $(".nav-links a").onclick = () => {
   if (!home.hidden) scrollToY(0);
 };
-$(".pocket").title = "时间表、公告与设置";
+
 $("#clock").addEventListener("click", (e) => {
   if (e.target.matches(".cal button")) $("#drawer").scrollTop = 0;
 });
