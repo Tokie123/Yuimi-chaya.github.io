@@ -85,6 +85,8 @@ if (path.length) {
   el("start").onclick = () => visit();
   button("options", "从头开始", restart);
 }
+// Replay one early tap only after the resume path has been restored.
+if (el("start").dataset.board) el("start").onclick();
 function album() {
   el("tickets").replaceChildren();
   ends.forEach((k, i) => {

@@ -63,7 +63,14 @@ const data = {
           }
         </h1>
         <div id="prose"><p>{ride.intro}</p></div>
-        <div id="options"><button id="start">检票上车　→</button></div>
+        <div id="options">
+          <!-- The document can still be streaming when this button first paints. -->
+          <button
+            id="start"
+            onclick="this.dataset.board='1';this.textContent='正在检票…'"
+            >检票上车　→</button
+          >
+        </div>
         <noscript>请开启 JavaScript 再选择你的旅程。</noscript>
       </section>
     </main>
