@@ -110,7 +110,8 @@ function start() {
   });
   $(".mode").onclick = () =>
     changeMode(document.body.classList.contains("night") ? "day" : "night");
-  matchMedia("(max-aspect-ratio:4/5)").addEventListener("change", () => select(index));
+  for (const ratio of ["1/2","4/5"])
+    matchMedia("(max-aspect-ratio:" + ratio + ")").addEventListener("change", () => select(index));
   mobile.addEventListener("change", () => profile(shown));
   window.addEventListener("keydown", (e) => {
     if (

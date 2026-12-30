@@ -17,6 +17,8 @@ const fileBudgets = [
   ["Fuyukawa Home HTML", "index.html", 100_000],
   ["Navigation HTML with styles", "nav/index.html", 201_000],
   ["Library HTML with styles", "library/index.html", 193_000],
+  ["Tall phone wallpaper", "elysia/fast/A-phone.avif", 56000],
+  ...["B","D","E"].map(id => ["Tall phone " + id, "elysia/fast/" + id + "-phone.avif", 85000]),
   ["First mobile wallpaper", "elysia/fast/A-portrait.avif", 80000],
   ["First desktop wallpaper", "elysia/fast/A-wide.avif", 100000],
   ["Wallpaper picker strip", "elysia/picker.webp", 10_000],

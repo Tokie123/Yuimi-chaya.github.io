@@ -4,7 +4,7 @@ const bucket = "lyrain-shell-2";
 const pages = new Set(["/", "/nav/", "/library/", "/post/"]);
 const modulePath = /^\/_astro\/[\w.-]+\.(?:js|css|woff2)$/;
 const imagePath =
-  /^\/(?:brand\/ego(?:-\d+\.png|\.svg)|elysia\/(?:fast\/[A-E]-(?:wide|portrait)\.avif|[A-E]-card\.webp|picker\.webp)|themes\/fuyukawa-kagari\/assets\/profile\.webp)$/;
+  /^\/(?:brand\/ego(?:-\d+\.png|\.svg)|elysia\/(?:fast\/[A-E]-(?:wide|portrait|phone)\.avif|[A-E]-card\.webp|picker\.webp)|themes\/fuyukawa-kagari\/assets\/profile\.webp)$/;
 const staticAsset = (u) =>
   (!u.search || u.search === "?v=2") &&
   (modulePath.test(u.pathname) || imagePath.test(u.pathname));

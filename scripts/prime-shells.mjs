@@ -69,8 +69,26 @@ export async function embedStyles(html, readCss) {
   }
   return html;
 }
+// The ticket button must work on first paint, even when connections to
+// static assets stall. Only the short, self-contained story entry qualifies.
+export async function embedRide(html, readCode) {
+  const match = html.match(/<script type="module" src="\/_astro\/(Ride\.[\w.-]+\.js)"><\/script>/);
+  if (!match) throw Error("Missing Night Line entry");
+  const code = await readCode(match[1]);
+  if (Buffer.byteLength(code) > 8000 || /<\/script|\bimport\b/i.test(code))
+    throw Error("Review Night Line module before embedding");
+  return html.replace(match[0], () => '<script type="module">' + code + '</script>');
+}
+
 async function prime() {
   const names = await readdir(assets);
+  const rides = JSON.parse(await readFile(new URL("../src/station/episodes.json", root), "utf8"));
+  for (const { href } of rides) {
+    const page = new URL(href.slice(1) + "index.html", root);
+    const html = await readFile(page, "utf8");
+    const asset = name => readFile(new URL(name, assets), "utf8");
+    await writeFile(page, await embedRide(await embedStyles(html, asset), asset));
+  }
   const graph = new Map();
   async function collect(name, out) {
     if (out.has(name)) return;

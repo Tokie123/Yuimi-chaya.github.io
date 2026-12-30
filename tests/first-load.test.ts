@@ -5,6 +5,7 @@ import vm from "node:vm";
 import {
   insertHints,
   embedStyles,
+  embedRide,
   compactBootstrap,
 } from "../scripts/prime-shells.mjs";
 
@@ -222,4 +223,37 @@ test("inline only bounded, root-relative style assets", async () => {
     "x".repeat(75001),
   ])
     assert.equal(await embedStyles(html, async () => invalid), html);
+});
+
+test("the first Night Line click needs no extra module request", async () => {
+  const tag = '<script type="module" src="/_astro/Ride.test.js"></script>';
+  const data = '<script type="application/json" id="ride">{"key":"train"}</script>';
+  const code = 'document.querySelector("#start").onclick=()=>"$$";';
+  const output = await embedRide(data + tag, async (file: string) => {
+    assert.equal(file, "Ride.test.js");
+    return code;
+  });
+  assert.equal(output, data + '<script type="module">' + code + "</script>");
+  for (const invalid of ['import "./other.js"', '"</script>"', "a".repeat(8001)])
+    await assert.rejects(embedRide(tag, async () => invalid));
+});
+
+test("tall phone wallpapers reuse a fresh response without caching other URLs", async () => {
+  let count = 0;
+  const sw = simulate(async () => {
+    count++;
+    return new Response("portrait", {
+      headers: { "Content-Type": "image/avif", Date: new Date().toUTCString() },
+    });
+  });
+  for (const id of "ABDE") {
+    const file = "/elysia/fast/" + id + "-phone.avif";
+    for (let i=0;i<2;i++) {
+      const {answer,done} = sw.trigger(file);
+      assert.equal(await (await answer)?.text(), "portrait");
+      await done;
+    }
+    assert.equal(sw.trigger(file + "?q=private").answer, undefined);
+  }
+  assert.equal(count, 4);
 });

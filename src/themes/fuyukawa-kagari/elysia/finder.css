@@ -24,3 +24,50 @@ body:has(#finder[open]) { overflow:hidden }
   #finder {margin: max(10px,env(safe-area-inset-top)) auto auto;max-height:85dvh}
   .find-results {min-height:44px}
 }
+
+#finder .find-results a {color:var(--ink);text-decoration:none}
+#finder .find-results > :is(.chosen,:hover,:focus-visible) {color:var(--deep)}
+.find-results.launchpad {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;
+  gap:6px;
+  padding:6px 16px 16px;
+}
+.launchpad > :not(.shortcut) {grid-column:1/-1;min-height:40px}
+.launchpad .shortcut {
+  display:flex;
+  justify-content:flex-start;
+  min-height:52px;
+  gap:10px;
+  font-weight:600;
+  border:1px solid var(--line);
+  background:linear-gradient(115deg,var(--glass),#ca77b31c);
+}
+.launchpad .shortcut:nth-child(4n+2),.launchpad .shortcut:nth-child(4n+3) {
+  background:linear-gradient(115deg,var(--glass),#927ddd1f);
+}
+.launchpad .shortcut svg {color:var(--rose);width:20px;height:20px}
+#finder .shortcut:is(:hover,:focus-visible,.chosen) {
+  border-color:var(--rose);
+  background:var(--line);
+}
+#finder .find-results > :focus-visible {outline-offset:-3px}
+@media(max-width:420px) {
+  .find-tabs {padding:10px 12px 4px;gap:2px}
+  .find-head {padding:6px 12px;gap:8px}
+  .find-head input {width:0}
+  .find-results.launchpad {padding-inline:10px}
+  .launchpad .shortcut {font-size:13px;gap:6px;padding-inline:9px;min-height:46px}
+}
+@media(max-width:350px) {
+  .launchpad .shortcut {font-size:12px;gap:4px;padding-inline:7px}
+  .launchpad .shortcut svg {width:16px;height:16px}
+}
+@media(max-height:490px) {
+  #finder {max-height:95dvh}
+  .find-head {padding:2px 12px}
+  .find-tabs {padding:4px 12px 0}
+  .find-tabs button {padding-block:5px}
+  .find-status {padding-block:2px}
+}

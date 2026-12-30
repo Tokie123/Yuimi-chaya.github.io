@@ -4,13 +4,12 @@ import Collection from "../../features/Collection.astro";
 import { wallpapers } from "../../themes/fuyukawa-kagari/elysia/theme";
 import { shows } from "../../library/listings";
 import { workKey } from "../../library/catalog.js";
-import picks from "../../features/picks.json";
-type List = [string, string, string, [number, string, string, string][]];
-const menus = (picks as List[]).map(([slug, title, intro, entries], n) => ({
+import { labels, lists } from "../../features/menus";
+const menus = lists.map(([slug, title, intro, entries], n) => ({
   slug,
   title,
   intro,
-  label: ["夏日", "余韵", "粉发", "执念", "深夜", "怀旧", "乐队", "原著"][n],
+  label: labels[n],
   entries: entries.map(([id, name, tag, note]) => {
     const show = shows.find(
       (x: { id: number; title: string }) => x.id === id && x.title === name,
@@ -138,6 +137,12 @@ const favorites = [363957, 375817, 2585].map(
   }
 </Collection>
 <style>
+  .shelf:target, .sheet:target {
+    scroll-margin-top: 8vh;
+    outline: 2px solid var(--rose, #b94876);
+    outline-offset: 5px;
+    border-radius: 18px;
+  }
   .favorites {
     display: grid;
     grid-template-columns: 1.2fr repeat(3, 1fr);

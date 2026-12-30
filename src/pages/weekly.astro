@@ -146,11 +146,14 @@ const number = (n: number) => String(n + 1).padStart(2, "0");
       blocked = true;
     }
   }
+  let browsing = -1;
   function update(scroll = false) {
     const now = Date.now(),
       current = featuredIssue(now, cards.length);
     const index = cards.findIndex((c) => "#" + c.id === location.hash);
-    const selected = index < 0 ? current : index;
+    // Opening the table of contents must not silently switch the open issue.
+    if (location.hash !== "#archive") browsing = index;
+    const selected = browsing < 0 ? current : browsing;
     cards.forEach((card, i) => {
       card.hidden = i !== selected;
       const check = card.querySelector("button")!;
@@ -177,7 +180,9 @@ const number = (n: number) => String(n + 1).padStart(2, "0");
         ? "本周选读　/　" + weekDate(now) + " 起"
         : "自由翻阅　/　第一季";
     document.getElementById("go-current")!.hidden = selected === current;
-    if (scroll && (index >= 0 || location.hash === "#issue")) {
+    if (scroll && location.hash === "#archive") {
+      document.getElementById("archive")!.scrollIntoView();
+    } else if (scroll && (index >= 0 || location.hash === "#issue")) {
       document.getElementById("issue")!.scrollIntoView();
       cards[selected].focus({ preventScroll: true });
     }

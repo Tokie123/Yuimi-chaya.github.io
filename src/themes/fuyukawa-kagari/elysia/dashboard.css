@@ -25,7 +25,12 @@
 .day-unit small {
   color: var(--rose);
   font-weight: bold;
-  letter-spacing: 0.14em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 1;
+  font-size: 13px;
+  letter-spacing: .06em;
 }
 .day-unit span {
   display: block;
@@ -50,6 +55,7 @@
 .day-unit :is(a, button):hover {
   color: var(--rose);
 }
+.day-unit.find {color:var(--ink)}
 .day-unit.letter{background:linear-gradient(145deg,var(--glass),#e685b538)}
 .day-unit a.theme-picks{color:var(--rose);font:13px/1.8 system-ui}
 .day-unit.today {
@@ -199,4 +205,60 @@ body.midnight .stars {
     font-size: 13px;
     white-space: nowrap;
   }
+}
+.day-unit:not(.today) {position:relative}
+.day-main::after {content:"";position:absolute;inset:0;border-radius:20px}
+.day-unit a.theme-picks {position:relative;padding-inline-end:10px}
+.day-edition {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  margin-top: 14px;
+  gap: 14px;
+}
+.day-edition a {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  min-height:72px;
+  padding:10px;
+  border-radius:18px;
+  font-size:15px;
+  font-weight:600;
+  color:var(--deep);
+  background:linear-gradient(115deg,#eb90b62b,#af94e321);
+  border:1px solid var(--line);
+}
+.day-edition svg {color:var(--rose);width:20px;height:20px}
+.day-edition [data-headlines] {
+  background:linear-gradient(115deg,#742d59,#9d4675 56%,#715594);
+  justify-content:flex-start;
+  color:white;
+  padding-inline:20px;
+  text-align:left;
+  gap:16px;
+}
+.day-edition span {
+  border-right:1px dashed #ffffff8f;
+  padding-right:16px;
+  flex:none;
+  font-size:13px;
+}
+.day-edition i {display:block;font:italic 14px Georgia;letter-spacing:.08em;color:#ffdeec}
+.day-edition [data-headlines] svg {margin-left:auto;color:inherit}
+.day-edition a:is(:focus-visible,:hover),
+.day-unit:not(.today):is(:hover,:focus-within) {border-color:var(--rose);box-shadow:var(--shadow)}
+@media(max-width:760px) {
+  .day-edition {grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+  .day-edition [data-headlines] {grid-column:1/-1;gap:12px;padding-inline:14px;min-height:66px}
+  .day-edition a {min-height:48px;font-size:14px}
+  .day-edition span {padding-right:12px}
+  .day-unit small {font-size:12px;letter-spacing:0}
+}
+@media(max-width:350px) {
+  .day-edition [data-headlines] {gap:8px;padding-inline:10px}
+  .day-edition [data-headlines] svg {display:none}
+  .day-unit {padding-inline:10px}
+  .day-unit.letter small svg {display:none}
+  .day-unit.today button:first-of-type {font-size:10px}
 }

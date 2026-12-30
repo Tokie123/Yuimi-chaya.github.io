@@ -24,8 +24,19 @@ for (const path of await readdir(root, {recursive:true})) {
   }
 }
 const catalog = JSON.parse(await readFile(new URL("lab-index.json", root), "utf8"));
+const anchors = new Map();
 for (const [, name, href] of catalog) {
-  if (!/^https?:$/.test(new URL(href, site).protocol)) throw new Error("Unsupported URL for " + name);
+  const target = new URL(href, site);
+  if (target.origin === site && target.hash && target.pathname.endsWith("/")) {
+    if (!anchors.has(target.pathname)) {
+      const file = new URL("." + target.pathname + "index.html", root);
+      const html = await readFile(file, "utf8");
+      anchors.set(target.pathname, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1])));
+    }
+    if (!anchors.get(target.pathname).has(decodeURIComponent(target.hash.slice(1))))
+      errors.push("Missing search destination: " + name + " → " + href);
+  }
+  if (!/^https?:$/.test(target.protocol)) throw new Error("Unsupported URL for " + name);
   await verify(href, "/lab-index.json");
 }
 if (errors.length) throw new Error(errors.join("\n"));

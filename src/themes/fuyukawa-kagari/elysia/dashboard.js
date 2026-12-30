@@ -1,3 +1,6 @@
+// Give this tiny helper its own Vite module ID so Rollup can inline it
+// here instead of adding a shared chunk to every home visit.
+import { featuredIssue } from "../../../features/week.js?dashboard";
 import css from "./dashboard.css?inline";
 let active;
 const $ = (s) => document.querySelector(s);
@@ -42,20 +45,27 @@ export function mount(api) {
     letter: "爱莉希雅的花园",
   };
   const ids = Object.keys(labels);
+  const options = name => {
+    const value = parse("lyrain-ely3-" + name, []);
+    return Array.isArray(value) ? value : [];
+  };
   const order = [
     ...new Set([
-      ...parse("lyrain-ely3-order", []).filter((k) => ids.includes(k)),
+      ...options("order").filter((k) => ids.includes(k)),
       ...ids,
     ]),
   ];
-  const hidden = new Set(parse("lyrain-ely3-hidden", []).filter(k=>ids.includes(k)));
+  const hidden = new Set(options("hidden").filter(k=>ids.includes(k)));
   if (hidden.size===ids.length) hidden.delete("today");
   const style = document.createElement("style");
   style.textContent = css;
   $("#scene").append(style);
   const list = $("#day-items");
   const flowers = (list.dataset.flowers || "").split(",");
-  const revealCover = () => list.style.setProperty("--day-cover","url(/elysia/B-card.webp)");
+  const weekly = $(".day-edition [data-headlines]");
+  const headlines = weekly.dataset.headlines.split("|");
+  let edition;
+  const revealCover = () => list.style.setProperty("--day-cover","url(/elysia/B-card.webp?v=2)");
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(item=>item.isIntersecting)) return;
@@ -97,6 +107,12 @@ export function mount(api) {
     focus.querySelector("p").textContent = line;
     const now = $("#day-items time");
     if (now) now.textContent = d.toTimeString().slice(0, 5);
+    const current = featuredIssue(d.getTime(), headlines.length);
+    if (current !== edition) {
+      edition = current;
+      weekly.querySelector("i").textContent = "Vol. " + String(current + 1).padStart(2, "0");
+      weekly.querySelector("strong").textContent = headlines[current];
+    }
     const note = $("#day-items .letter span");
     if (note) {
       const day = Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) / 86400000;
@@ -114,6 +130,8 @@ export function mount(api) {
       item.className = "day-unit " + k;
       const h = document.createElement("small");
       h.textContent = labels[k];
+      const symbol = {book:"博客", anime:"书影", year:"shine", find:"导航", letter:"envelope"}[k];
+      if (symbol) h.insertAdjacentHTML("afterbegin", '<svg aria-hidden="true"><use href="#' + symbol + '"/></svg>');
       item.append(h);
       if (k === "today") {
         const time = document.createElement("time");
@@ -162,14 +180,23 @@ export function mount(api) {
         note.append(document.createElement("span"));
         item.append(note);
       } else if (k === "find")
-        item.append(control("找作品、文章和工具   ⌕", () => openFinder()));
+        item.append(control("找作品与工具", () => openFinder()));
       else
         item.append(
-          control("我的四季与回忆  →", async () => {
+          control("回看这一年", async () => {
             const { showYear } = await import("./year.js");
             showYear();
           }),
         );
+      if (k !== "today") {
+        const main = item.querySelector("a,button");
+        if (k === "year" || k === "find") {
+          const hint = document.createElement("span");
+          hint.textContent = k === "year" ? "四季回忆  →" : "书影与专栏  →";
+          main.append(hint);
+        }
+        main.classList.add("day-main");
+      }
       list.append(item);
     }
     tick();
@@ -178,7 +205,7 @@ export function mount(api) {
   drawer.className = "day-config";
   $("#scene").append(drawer);
   function configure() {
-    const saved = new Set(parse("lyrain-ely3-lovedWalls", []));
+    const saved = new Set(options("lovedWalls"));
     drawer.innerHTML = "<h2>布置首页</h2><p>壁纸与氛围</p>";
     const here = index();
     const fav = control(saved.has(here) ? "♥ 已收藏" : "♡ 收藏当前", () => {

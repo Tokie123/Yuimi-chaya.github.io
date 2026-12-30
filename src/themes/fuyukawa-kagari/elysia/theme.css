@@ -3109,7 +3109,13 @@ body.aurora .wash:after,body.anniversary .wash:after {
   footer {padding-bottom:calc(var(--bar) + 64px)}
   #home .picker,#home .cue {bottom:calc(var(--bar) + 6px)}
   #home .profile {bottom:calc(var(--bar) + 49px)}
-  body.inner #top,body.lower #top {bottom:calc(var(--bar) + 10px)}
+  #top {
+    top:calc(12px + env(safe-area-inset-top));
+    right:calc(4vw + 132px);
+    width:35px;
+    height:35px;
+    background:rgba(var(--veil),.95);
+  }
   #drawer {max-height:calc(100dvh - 160px - var(--safe));overflow:auto}
   body:has(dialog[open]) .nav-links {visibility:hidden}
   html {scroll-padding-bottom:140px}
@@ -3119,12 +3125,19 @@ body.aurora .wash:after,body.anniversary .wash:after {
   .site-header .nav-links svg {display:none}
   .site-header .nav-links a {min-height:34px}
 }
-@media (hover:hover) and (min-width:761px) and (max-width:965px) {
+@media (min-width:761px) and (max-width:965px) and (aspect-ratio > 4/5) {
   .site-header .nav-links a {padding-inline:5px}
 }
 
 #toast {pointer-events:none}
 @media (min-width:761px) and (aspect-ratio > 4/5) {
+  .site-header {
+    display:grid;
+    grid-template-columns:minmax(max-content,1fr) max-content minmax(max-content,1fr);
+  }
+  .site-header .brand {justify-self:start}
+  .site-header .tools {justify-self:end}
+  .site-header .nav-links {position:static;transform:none}
   .site-header .tools .pocket {display:flex;position:static;width:40px;padding:0}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5) {

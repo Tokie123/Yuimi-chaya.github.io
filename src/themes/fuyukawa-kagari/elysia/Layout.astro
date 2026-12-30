@@ -12,6 +12,7 @@ import { kagariAssets } from "../assets";
 import { getPublishedPosts } from "@/core/content/blog";
 import Social from "./Social.astro";
 import NearImage from "./NearImage.astro";
+import issues from "../../../features/issues.json";
 import { letters } from "../../../features/letters.js";
 import { wallpapers, chapters } from "./theme";
 import themeCss from "./theme.css?inline";
@@ -49,9 +50,10 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           const full = !small && (!net || !/3g/.test(net.effectiveType)) &&
             (portrait ? innerHeight > 1050 : innerWidth > 1920);
           const base = "/elysia/" + id;
-          const variant = id + (portrait ? "-portrait" : "-wide");
+          const phone = !full && id !== "C" && matchMedia("(max-aspect-ratio:1/2)").matches;
+          const variant = id + (phone ? "-phone" : portrait ? "-portrait" : "-wide");
           const fallback = base + (portrait ? "-mobile" : "") + ".webp?v=2";
-          const src = small ? fallback : "/elysia/" + (full ? "" : "fast/") + variant + ".avif";
+          const src = small && !portrait ? fallback : "/elysia/" + (full ? "" : "fast/") + variant + ".avif";
           if (selected === src) return;
           selected = src;
           const css = root.style;
@@ -249,7 +251,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
         </nav>
         <div class="tools">
           <button class="glass seek-lab" aria-label="全站搜索与足迹" aria-keyshortcuts="Control+k Meta+k"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>搜索</span></button>
-          <button class="glass notice"
+          <button class="glass notice" aria-label="今日公告"
             ><svg><use href="#envelope"></use></svg><span>今日公告</span
             ></button
           ><button class="glass mode" aria-label="切换明暗模式"><svg><use href="#moon"/></svg></button>
@@ -326,15 +328,20 @@ const recent = (await getPublishedPosts()).slice(0, 3);
         </div>
 
         <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items" data-flowers={letters.map(([name])=>name).join(",")}><a class="pill" href="/elysia/" data-astro-reload>爱莉希雅的花园</a> <a class="pill" href="/library/" data-astro-reload>花庭书影</a> <a class="pill" href="/post/" data-astro-reload>星邮局</a></div>
-          <nav aria-label="花庭专栏" style="display:flex;gap:8px;text-align:center;margin-top:12px">
-            {[[ "/collection/", "数字收藏馆" ],[ "/journal/", "月度手帐" ],[ "/weekly/", "花庭周刊" ]].map(([url,name])=>
-              <a class="pill" data-astro-reload style="flex:1;color:var(--ink);padding-inline:3px" href={url}>{name}</a>)}
+          <nav aria-label="花庭专栏" class="day-edition">
+            <a href="/weekly/" data-astro-reload data-headlines={issues.map(i=>i.title).join("|")}>
+              <span>花庭周刊 <i></i></span>
+              <strong>翻开本周选读</strong>
+              <svg aria-hidden="true"><use href="#go"/></svg>
+            </a>
+            <a href="/collection/" data-astro-reload><svg aria-hidden="true"><use href="#作品"/></svg>数字收藏馆</a>
+            <a href="/journal/" data-astro-reload><svg aria-hidden="true"><use href="#博客"/></svg>月度手帐</a>
           </nav>
         </section>
         <section class="wrap" id="chapters">
           <div class="cap">
             <div>
-              <p>A little table of contents</p><h2>故事，从哪一页开始？</h2>
+              <p>Garden stories</p><h2>从哪一页开始？</h2>
             </div><div class="meta">01 / 04</div>
           </div>
           <div class="chapters">
@@ -436,11 +443,11 @@ const recent = (await getPublishedPosts()).slice(0, 3);
       <dialog id="finder" data-books={fullTexts} aria-label="花庭检索">
         <form class="find-head" role="search">
           <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-          <input autofocus autocomplete="off" type="search" placeholder="搜索书名、作者、番剧、文章或游戏" aria-label="全站搜索" />
+          <input autofocus autocomplete="off" type="search" placeholder="搜专栏、书影、文章或网站" aria-label="全站搜索" />
           <button type="button" aria-label="关闭搜索"><svg><use href="#close"/></svg></button>
         </form>
         <div class="find-tabs">
-          {["探索","收藏","足迹","花笺"].map(label => <button>{label}</button>)}
+          {["探索","专栏","收藏","足迹","花笺"].map(label => <button>{label}</button>)}
         </div>
         <div class="find-status" role="status"></div>
         <div class="find-results"></div>
