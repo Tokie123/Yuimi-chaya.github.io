@@ -1,12 +1,16 @@
 ---
 import SiteIcons from "@/core/SiteIcons.astro";
 import "./collection.css";
-const { title, description, art, label, issue, intro, source } = Astro.props;
+const { title, description, art, label, issue, intro, source, mobileArt } =
+  Astro.props;
 const pages = [
-  ["/elysia/", "爱莉希雅"],
-  ["/library/picks/", "主题番单"],
+  ["/elysia/", "爱莉"],
+  ["/library/picks/", "番单"],
   ["/night-line/", "夜行线"],
-  ["/blog/", "手记"],
+  ["/blog/", "博客"],
+  ["/collection/", "收藏馆"],
+  ["/journal/", "手帐"],
+  ["/weekly/", "周刊"],
 ];
 ---
 
@@ -55,7 +59,9 @@ const pages = [
           pages.map(([href, name]) => (
             <a
               href={href}
-              aria-current={href === Astro.url.pathname ? "page" : undefined}
+              aria-current={
+                Astro.url.pathname.startsWith(href) ? "page" : undefined
+              }
             >
               {name}
             </a>
@@ -65,14 +71,24 @@ const pages = [
     </header>
     <main id="contents">
       <div class="folio">
-        <img
-          class="cover"
-          alt=""
-          src={art}
-          width="768"
-          height="432"
-          fetchpriority="high"
-        />
+        <picture>
+          {
+            mobileArt && (
+              <source
+                media="(max-width: 520px)"
+                srcset={"/features/" + mobileArt + ".webp"}
+              />
+            )
+          }
+          <img
+            class="cover"
+            alt=""
+            src={art}
+            width="768"
+            height="432"
+            fetchpriority="high"
+          />
+        </picture>
         <div class="lead">
           <span class="kicker">{label}</span>
           <h1>{title}</h1>
@@ -96,7 +112,8 @@ const pages = [
     </main>
     <footer>
       <a href="/">‹ 回到花庭</a><span>LYRAIN LAB　 /　{issue}</span><a
-        href="#contents">回到页首 ↑</a>
+        href="#contents">回到页首 ↑</a
+      >
     </footer>
   </body>
 </html>

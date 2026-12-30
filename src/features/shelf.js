@@ -1,0 +1,233 @@
+// One shared catalog at build time. No live metadata requests or third-party icons.
+export const sites = {
+  krita: [
+    "Krita",
+    "https://krita.org/zh-cn/",
+    "画画",
+    "在空白图层试三支笔刷，挑一支画最顺手的，给壁纸右下角画一朵小花。",
+  ],
+  obs: [
+    "OBS Studio",
+    "https://obsproject.com/zh-cn",
+    "录屏",
+    "录制一个窗口，留一段能看清鼠标位置的操作。复现网页里一闪而过的问题时很好用。",
+  ],
+  photopea: [
+    "Photopea",
+    "https://www.photopea.com/",
+    "修图",
+    "在浏览器里试一次横图转竖图。先把手机时钟的位置留空，再决定人物摆在哪一边。",
+  ],
+  squoosh: [
+    "Squoosh",
+    "https://squoosh.app/",
+    "压缩",
+    "放大到发梢和细线处，来回拖动分隔线。先找到刚能看出区别的位置，再往回调一格。",
+  ],
+  vscode: [
+    "Visual Studio Code",
+    "https://code.visualstudio.com/",
+    "编辑器",
+    "左边放手记，右边开预览。小屏幕上看不完的一大段，回到编辑器里就知道该从哪里断行。",
+  ],
+  blender: [
+    "Blender",
+    "https://www.blender.org/",
+    "三维建模",
+    "从一张长椅开始搭花庭站。把摄像机降到猫的高度，再看一次站台的大小。",
+  ],
+  unity: [
+    "Unity",
+    "https://unity.com/",
+    "游戏逻辑",
+    "给一扇门加一块感应区。走近时亮灯，离开时熄灭，这是一个房间开始回应人的第一步。",
+  ],
+  unreal: [
+    "Unreal Engine",
+    "https://www.unrealengine.com/",
+    "UE5 场景",
+    "把同一间房的光线从中午调到傍晚，观察窗框的影子什么时候刚好落在桌沿上。",
+  ],
+  godot: [
+    "Godot",
+    "https://godotengine.org/",
+    "独立游戏",
+    "从一张地图和两个选项做起，试着在一小段对话里留下能改变下一幕的选择。",
+  ],
+  astro: [
+    "Astro 文档",
+    "https://docs.astro.build/zh-cn/",
+    "静态网站",
+    "用一篇 Markdown 写内容，给它做目录和详情两种排版。花庭的文章也从这里长出来。",
+  ],
+  mdn: [
+    "MDN Web Docs",
+    "https://developer.mozilla.org/zh-CN/",
+    "网页开发",
+    "碰到看不懂的 CSS 属性，就把示例里的数字改得夸张一点。效果明显了，含义也容易记住。",
+  ],
+  museum: [
+    "Web Design Museum",
+    "https://www.webdesignmuseum.org/",
+    "网页博物馆",
+    "在不同年代的界面里找一个一直没换位置的按钮，再想想为什么大家习惯去那里找它。",
+  ],
+  wayback: [
+    "Wayback Machine",
+    "https://web.archive.org/",
+    "时光机",
+    "输入一个记得住的老网址。选两个相隔很远的年份，看看它的页头、底色和欢迎语变了多少。",
+  ],
+  zen: [
+    "CSS 禅意花园",
+    "https://csszengarden.com/",
+    "经典网页",
+    "沿着设计列表切换样式，留意同一段文字怎样从报纸变成海报。",
+  ],
+  neocities: [
+    "Neocities",
+    "https://neocities.org/",
+    "个人站",
+    "从一座喜欢的小站出发，顺着它的友链走三步。旅途通常比目的地更有趣。",
+  ],
+  legacy: [
+    "Lyrain Blog 旧站",
+    "https://github.com/Tokie123/lyrain-blog",
+    "站点档案",
+    "在旧仓库里找找多主题时代留下的痕迹，再对照现在的花庭，看哪些东西一直没变。",
+  ],
+  cyber: [
+    "赛博朋克 2077",
+    "https://www.cyberpunk.net/index.php/cn/zh-cn/cyberpunk-2077",
+    "站长常玩",
+    "把夜之城当成一本光照参考册。沿一条街走到底，观察招牌的颜色怎么落到积水里。",
+  ],
+  trust: [
+    "信任的进化",
+    "/games/?play=trust",
+    "互动叙事",
+    "试试先合作，再换一个总爱占便宜的对手。多来几轮，看看你会在什么时候改变策略。",
+  ],
+  merge: [
+    "2048",
+    "/games/?play=2048",
+    "数字益智",
+    "把最大的数留在一个角上。下一次合并以前，先看看能不能给后面的两步留一条路。",
+  ],
+  life: [
+    "人生重开模拟器",
+    "/games/?play=liferestart",
+    "文字冒险",
+    "这一次，选三个平常不会同时选的天赋。给生成的人生起一个只有四个字的书名。",
+  ],
+  itch: [
+    "itch.io 网页游戏",
+    "https://itch.io/games/html5",
+    "独立作品",
+    "挑一部只用一个按键就能玩的作品。留意作者怎样用按下与松开，做出两种完全不同的情绪。",
+  ],
+  pixiv: [
+    "pixiv",
+    "https://www.pixiv.net/",
+    "插画",
+    "从一张插画出发，沿作者页看同一主题的不同构图。",
+  ],
+  bgm: [
+    "Bangumi",
+    "https://bgm.tv/",
+    "动画",
+    "打开作品条目，找出一位让你想追着作品表看的创作者。",
+  ],
+  three: [
+    "three.js 示例",
+    "https://threejs.org/examples/",
+    "网页三维",
+    "挑一个简单场景，只看镜头移动时远近物体之间的关系。",
+  ],
+  ink: [
+    "ink",
+    "https://www.inklestudios.com/ink/",
+    "分支叙事",
+    "试着让两段分支在同一家店里相遇，但让人物带着不同的记忆进门。",
+  ],
+  kenney: [
+    "Kenney",
+    "https://www.kenney.nl/",
+    "游戏素材",
+    "挑一组画风一致的小道具，用三件物品交代房间的主人。",
+  ],
+  aozora: [
+    "青空文库",
+    "https://www.aozora.gr.jp/",
+    "日文阅读",
+    "试读一页日文短篇，圈出第一个让你脑海里浮现画面的词。",
+  ],
+  gutenberg: [
+    "Project Gutenberg",
+    "https://www.gutenberg.org/",
+    "外文阅读",
+    "找一本已经知道结局的书，只读它的第一段，试着看作者埋下了哪些伏笔。",
+  ],
+  github: [
+    "GitHub",
+    "https://github.com/",
+    "开源",
+    "打开一个好奇的项目，从 README 里找到最小的运行例子。",
+  ],
+};
+export const sections = [
+  ["walls", "壁纸", "给屏幕换一个季节", "A B C D E"],
+  [
+    "artists",
+    "画师与出处",
+    "沿着画作回到发布页",
+    "artist-b artist-d artist-c artist-e",
+  ],
+  ["apps", "常用软件", "从草图到成片", "krita obs photopea squoosh vscode"],
+  [
+    "studio",
+    "开发工具",
+    "搭一个有光的房间",
+    "blender unity unreal godot astro mdn",
+  ],
+  [
+    "web",
+    "互联网旧物",
+    "逛逛过去的网页",
+    "museum wayback zen neocities legacy",
+  ],
+  ["games", "游戏收藏", "在另一个世界散步", "cyber trust merge life itch"],
+];
+export const artNotes = [
+  [
+    "B",
+    "贰幕enmmm",
+    "星夜圆舞曲",
+    "深色背景里留一圈暖光，发梢、缎带和花瓣就有了各自的方向。",
+  ],
+  [
+    "D",
+    "丘猫猫",
+    "晴空来信",
+    "看左边白鸽的翅尖和右边扬起的发尾，视线会在两者之间绕一个圈。",
+  ],
+  [
+    "C",
+    "爱酱小跟班",
+    "米游社发布页",
+    "从左侧那朵水晶花开始看，沿手掌向上，最后才是她的目光。这里标注的是发布账号。",
+  ],
+  [
+    "E",
+    "白昼庭院",
+    "Pixiv 作品页",
+    "远景留给水面和建筑，回看裙摆才发现，倒影也在构图里占了位置。",
+  ],
+];
+export const wallTags = [
+  "春日 · 粉白",
+  "冬夜 · 深紫",
+  "花季 · 晶粉",
+  "盛夏 · 晴蓝",
+  "初秋 · 青绿",
+];

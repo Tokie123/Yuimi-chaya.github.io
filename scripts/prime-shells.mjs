@@ -3,10 +3,34 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { posix } from "node:path";
 import vm from "node:vm";
+import { transformSync } from "esbuild";
 import { pathToFileURL } from "node:url";
 
 const root = new URL("../dist/", import.meta.url);
 const assets = new URL("_astro/", root);
+
+// The first-paint scripts are inline so there is no network hop. Astro leaves
+// them verbatim. Keep data blocks, modules and marked scripts byte-for-byte.
+export function compactBootstrap(html) {
+  return html.replace(
+    /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+    (tag, attributes, source) => {
+      if (attributes.trim() || !/\}\)\(\);\s*$/.test(source)) return tag;
+      const { code } = transformSync(source, {
+        minify: true,
+        charset: "utf8",
+        target: "es2020",
+        legalComments: "inline",
+      });
+      if (
+        /<\/script/i.test(code) ||
+        Buffer.byteLength(code) >= Buffer.byteLength(source)
+      )
+        return tag;
+      return "<script>" + code.trim() + "</script>";
+    },
+  );
+}
 
 export function insertHints(html, files) {
   const unique = [...new Set(files)].filter(
@@ -65,12 +89,13 @@ async function prime() {
     ["index.html", "dashboard"],
     ["nav/index.html", "garden-mode"],
     ["library/index.html", null],
+    ["journal/index.html", null],
   ]) {
     const file = new URL(page, root);
     const html = await readFile(file, "utf8");
     const files = new Set();
     for (const [, name] of html.matchAll(
-      /<script\b[^>]*\bsrc="\/_astro\/((?:Layout|library)\.[\w.-]+\.js)"/g,
+      /<script\b[^>]*\bsrc="\/_astro\/((?:Layout|library|journal)\.[\w.-]+\.js)"/g,
     )) {
       await collect(name, files);
     }
@@ -86,7 +111,7 @@ async function prime() {
         : await embedStyles(html, (name) =>
             readFile(new URL(name, assets), "utf8"),
           );
-    await writeFile(file, insertHints(output, files));
+    await writeFile(file, insertHints(compactBootstrap(output), files));
     console.log(page, files.size, "early modules");
   }
 }

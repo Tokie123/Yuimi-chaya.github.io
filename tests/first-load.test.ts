@@ -2,7 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { insertHints, embedStyles } from "../scripts/prime-shells.mjs";
+import {
+  insertHints,
+  embedStyles,
+  compactBootstrap,
+} from "../scripts/prime-shells.mjs";
+
+test("inline startup minification preserves module, data, and marked script tags", () => {
+  const unchanged =
+    '<script type="application/json">{"title":"花庭"}</script><script src="/app.js"></script><script type="module">(()=>{  f()  })();</script>';
+  const source =
+    '<script> (function(){ // begin\n const chosenWallpaper = "爱莉"; window.wallpaper = chosenWallpaper; })(); </script>';
+  const result = compactBootstrap(unchanged + source);
+  assert.ok(result.startsWith(unchanged));
+  assert.ok(result.length < (unchanged + source).length);
+  const window = { wallpaper: "" };
+  vm.runInNewContext(result.slice(unchanged.length + 8, -9), { window });
+  assert.equal(window.wallpaper, "爱莉");
+});
 
 test("preload hints are local, unique and repeatable", () => {
   const html = "<head></head><body></body>";

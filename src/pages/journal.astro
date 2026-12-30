@@ -1,0 +1,426 @@
+---
+import Collection from "../features/Collection.astro";
+import { getPublishedPosts } from "@/core/content/blog";
+import issues from "../features/issues.json";
+import { kinds } from "../features/notebook.js";
+const posts = await getPublishedPosts();
+const calendar = new Map<string, typeof posts>();
+for (const p of posts) {
+  const month = p.data.pubDate.toISOString().slice(0, 7);
+  if (!calendar.has(month)) calendar.set(month, []);
+  calendar.get(month)!.push(p);
+}
+const memories: Record<string, string> = {
+  "2026-12":
+    "花庭的夜班车终于有了终点。列车一共停七站，黑猫站长在最后一班车上给自己留了靠窗座。",
+  "2026-09":
+    "九月写了好几篇关于对话的文章。最想留在页边的那句话是，给对方留一点接得下去的话。",
+  "2026-08":
+    "开源仓库里有种很特别的时间单位，叫做等一个人看完这次改动。等着等着，就学会把说明写清楚了。",
+  "2026-07":
+    "把工具、写作和感情摆到同一张桌子上。一个问题能让人反复打开输入框，也能让人合上电脑想很久。",
+  "2026-05":
+    "重新打开博客的时候，先给喜欢的颜色留了位置。然后是插件、教程，还有一句略显生疏的问好。",
+};
+const bits = [
+  [
+    "开发日记",
+    "手指快碰到按钮时，它却溜到下一行。给那一排常用网站提前留好座位，终于能放心点下去了。",
+    "/blog/closing-the-music-room/",
+    "一次网页减法",
+  ],
+  [
+    "花庭夜话",
+    "黑猫站长的制服叠得很整齐。要是再给它一天假，我猜它会去车站对面的屋顶，看看自己点过多少次的那盏灯。",
+    "/night-line/cat/",
+    "去第六站",
+  ],
+  [
+    "最近喜欢",
+    "最喜欢《夏日口袋》里那些可以绕远路的下午。晚一点到海边也好，路上还能多听一会儿蝉。",
+    "/library/picks/#summer",
+    "夏天的片单",
+  ],
+  [
+    "一枚书签",
+    "今天先留下一句短的。让下次打开这一页时，有个地方可以接着写。",
+    "/post/",
+    "寄给未来",
+  ],
+];
+---
+
+<Collection
+  issue="06"
+  mobileArt="post"
+  title="花庭手帐"
+  label="06　 /　 FIELD NOTES"
+  art="/post-660.webp"
+  intro="给一闪而过的小事留一行字。翻过几页，就能看见一个月的样子。"
+  description="站长的碎碎念与博客月历。写自己的私人记录，回看这台设备上的阅读和追番时光。"
+>
+  <Fragment slot="lead"
+    ><a class="primary" href="#mine">写一条 ↓</a><a href="#bits">碎碎念</a><a
+      href="#months">站点月历</a
+    ></Fragment
+  >
+  <section id="bits">
+    <span class="kicker">花庭公开手记</span><h2>站长的碎碎念</h2>
+    <div class="bits">
+      {
+        bits.map(([tag, body, url, title], i) => (
+          <article class="sheet">
+            <>
+              <small>
+                0{i + 1}　 /　 {tag}
+              </small>
+              <p>{body}</p>
+              <a class="more" href={url}>
+                {title} ↗
+              </a>
+            </>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+  <section id="mine" class="sheet" data-pagefind-ignore>
+    <div class="row">
+      <span class="kicker">我的月度手帐</span><a href="/library/" class="more"
+        >去书影 ↗</a>
+    </div>
+    <h2>留给自己的几行字</h2>
+    <p class="hint">
+      文字仅存在此浏览器，不公开、不上传。主站和镜像各自保存，清理浏览器数据前记得导出。
+    </p>
+    <noscript>请启用 JavaScript 后使用私人手帐。</noscript>
+    <div id="private-desk" hidden>
+      <div id="prompt" hidden>
+        <small>本期小事</small><p></p><a class="more">回周刊 ↗</a>
+      </div>
+      <script
+        is:inline
+        type="application/json"
+        id="prompts"
+        set:html={JSON.stringify(
+          issues.map(({ id, task }) => [id, task]),
+        ).replaceAll("<", "\\u003c")}
+      />
+      <form id="entry" autocomplete="off">
+        <div class="fields">
+          <input
+            id="day"
+            type="date"
+            required
+            min="1900-01-01"
+            aria-label="记录日期"
+          />
+          <select id="kind" aria-label="记录类别"
+            >{kinds.map((k) => <option>{k}</option>)}</select
+          >
+        </div>
+        <textarea
+          id="thought"
+          maxlength="500"
+          required
+          rows="4"
+          placeholder="今天读到了哪一页，或者终于修好了什么？"
+          aria-label="手帐正文，限 500 字"></textarea>
+        <div class="row">
+          <small>最多 500 字</small><div class="actions">
+            <button type="button" id="cancel" hidden>取消</button>
+            <button type="submit" class="primary" id="save-entry"
+              >收进手帐</button
+            >
+          </div>
+        </div>
+      </form>
+      <div class="row backups">
+        <button id="export" class="more">导出全部手帐 ↓</button>
+        <label class="more"
+          >合并导入 ↑<input
+            type="file"
+            id="import"
+            accept=".json,application/json"
+          /></label
+        >
+      </div>
+      <div id="notice" role="status"></div>
+      <div class="row period">
+        <button id="prev-month" class="soft" aria-label="上个月">‹</button>
+        <input id="month" type="month" aria-label="查看月份" min="1900-01" />
+        <button id="next-month" class="soft" aria-label="下个月">›</button>
+        <button id="this-month" class="more">本月</button>
+      </div>
+      <div class="stats">
+        <div>随手记<strong id="entry-count"></strong></div><div>
+          读书<strong id="read-time"></strong>
+        </div><div>看番<strong id="watch-time"></strong></div>
+      </div>
+      <p class="hint">
+        时长来自本站书影记录，部分外部播放器无法统计。手动笔记不计入播放或阅读时长。
+      </p>
+      <div id="activity"></div>
+      <div id="pages"></div>
+      <details>
+        <summary id="year-title"></summary><div id="year-months"></div>
+      </details>
+    </div>
+  </section>
+  <section id="months">
+    <span class="kicker">LYRAIN LAB　 /　 ARCHIVE</span><h2>站点月历</h2>
+    <div class="sheet">
+      {
+        [...calendar]
+          .sort(([a], [b]) => b.localeCompare(a))
+          .map(([month, posts], i) => (
+            <details open={i === 0}>
+              <summary>
+                {month.replace("-", " 年 ")} 月　·　{posts.length} 篇
+              </summary>
+              {memories[month] && <p>{memories[month]}</p>}
+              {posts.map((p) => (
+                <a class="archive" href={"/blog/" + p.id + "/"}>
+                  {p.data.title} ↗
+                </a>
+              ))}
+            </details>
+          ))
+      }
+    </div>
+  </section>
+</Collection>
+<script>
+  import "../features/desk.js";
+</script>
+<style>
+  .bits {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .bits article {
+    display: flex;
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bits article:nth-child(4n + 2),
+  .bits article:nth-child(4n + 3) {
+    background: linear-gradient(135deg, var(--panel), var(--tint));
+  }
+  .bits p {
+    flex: 1;
+    font: 18px/1.86 var(--serif);
+    color: var(--ink);
+  }
+  small,
+  #mine :global(small) {
+    color: var(--wine);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #mine {
+    max-width: 840px;
+    margin-inline: auto;
+    padding: clamp(18px, 4vw, 42px);
+  }
+  .hint,
+  #pages :global(.hint) {
+    color: var(--sub);
+    font-size: 14px;
+  }
+  #prompt {
+    padding: 14px 16px;
+    border-radius: 14px;
+    margin-top: 12px;
+    background: var(--tint);
+  }
+  form {
+    margin-top: 18px;
+  }
+  .fields,
+  .actions,
+  #year-months,
+  #pages :global(.actions) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  input,
+  select,
+  textarea {
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: var(--paper);
+    padding: 9px 12px;
+    border-radius: 14px;
+    font: 16px/1.55 system-ui;
+    min-width: 0;
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+    resize: vertical;
+    min-height: 110px;
+  }
+  input:focus,
+  textarea:focus,
+  select:focus,
+  .backups label:focus-within {
+    outline: 2px solid var(--wine);
+  }
+  .fields :is(input, select) {
+    flex: 1;
+    max-width: 240px;
+  }
+  :where(button):not(.soft, .primary),
+  #pages :global(button) {
+    background: none;
+    padding: 4px;
+    color: var(--wine);
+    font-size: 14px;
+  }
+  .backups {
+    margin-top: 12px;
+    justify-content: start;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .backups label {
+    position: relative;
+    cursor: pointer;
+  }
+  .backups input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    padding: 0;
+    cursor: pointer;
+  }
+  #notice {
+    min-height: 2em;
+    color: var(--wine);
+    font-size: 14px;
+    margin: 6px 0;
+  }
+  .period {
+    justify-content: center;
+    gap: 10px;
+    border-top: 1px dashed var(--line);
+    padding: 20px 0;
+  }
+  .period .soft {
+    padding: 4px 15px;
+    font-size: 21px;
+  }
+  .period button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .stats div {
+    font-size: 13px;
+    background: var(--tint);
+    color: var(--wine);
+    padding: 14px 5px;
+    border-radius: 16px;
+  }
+  .stats strong {
+    display: block;
+    font-size: 18px;
+  }
+  #pages :global(article),
+  details,
+  #activity:not(:empty),
+  #pages {
+    border-top: 1px solid var(--line);
+    padding: 16px 0;
+  }
+  #pages :global(article:first-child),
+  #months details:first-child {
+    border: none;
+    padding-top: 0;
+  }
+  #activity {
+    margin-top: 16px;
+    overflow-wrap: anywhere;
+  }
+  #activity :global(a),
+  .archive {
+    color: var(--wine);
+    font-size: 15px;
+    display: inline-block;
+    padding-block: 4px;
+    margin-right: 14px;
+  }
+  #pages {
+    margin-top: 18px;
+  }
+  #pages :global(article p) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    padding-top: 6px;
+  }
+  #months details p {
+    margin: 12px 0;
+  }
+  #months details:last-child {
+    padding-bottom: 0;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .archive {
+    display: block;
+  }
+  #year-months {
+    margin-top: 14px;
+  }
+  @media (max-width: 650px) {
+    .bits {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .bits p {
+      font-size: 16px;
+    }
+    .fields {
+      gap: 6px;
+    }
+    .fields select {
+      max-width: 99px;
+      padding-inline: 6px;
+    }
+    .fields input {
+      padding-inline: 6px;
+    }
+    .period {
+      gap: 5px;
+    }
+    .period input {
+      flex: 1;
+      max-width: 160px;
+      font-size: 14px;
+      padding: 8px 4px;
+    }
+    .period .soft {
+      padding-inline: 11px;
+    }
+    .stats strong {
+      font-size: 14px;
+    }
+  }
+</style>

@@ -1,0 +1,416 @@
+---
+import Collection from "../features/Collection.astro";
+import { wallpapers } from "../themes/fuyukawa-kagari/elysia/theme";
+import { sections, sites, artNotes, wallTags } from "../features/shelf.js";
+import { Icon } from "astro-icon/components";
+const icons = [
+  "flower",
+  "palette",
+  "palette",
+  "code",
+  "archive",
+  "device-gamepad-2",
+];
+const shelves = sections.map(([slug, name, title, ids], i) => ({
+  slug,
+  name,
+  title,
+  icon: icons[i],
+  items: ids.split(" ").map((id) => {
+    const wall = wallpapers.find(([code]) => code === id);
+    if (wall)
+      return {
+        id,
+        title: wall[1],
+        tag: wallTags[wallpapers.indexOf(wall)],
+        desc: wall[7],
+        url: "/elysia/" + id + ".webp",
+        image: id,
+        source: wall[6],
+        credit: wall[4],
+      };
+    const artist = artNotes.find(
+      ([code]) => id === "artist-" + code.toLowerCase(),
+    );
+    if (artist)
+      return {
+        id,
+        title: artist[1],
+        tag: artist[2],
+        desc: artist[3],
+        url: wallpapers.find(([code]) => code === artist[0])![6],
+        image: artist[0],
+      };
+    const [title, url, tag, desc] = sites[id as keyof typeof sites];
+    return { id, title, tag, desc, url };
+  }),
+}));
+const total = shelves.reduce((t, s) => t + s.items.length, 0);
+---
+
+<Collection
+  issue="05"
+  mobileArt="E"
+  title="数字收藏馆"
+  art="/elysia/E-card.webp"
+  source={wallpapers[4][6]}
+  label="05　 /　 CABINET"
+  intro="翻一翻画夹，借一件工具，或顺着旧网址去探望从前的互联网。"
+  description="花庭的数字收藏馆，收录壁纸与画作出处、创作软件、开发工具、互联网旧物和游戏。"
+>
+  <Fragment slot="lead"
+    ><a href="#shelves" class="primary">逛逛馆藏 ↓</a><a href="/?realm=saved"
+      >我的全站收藏 ↗</a
+    ></Fragment
+  >
+  <section id="shelves" aria-label="浏览馆藏">
+    <div class="row tools">
+      <label
+        ><Icon name="tabler:search" /><input
+          type="search"
+          placeholder="搜壁纸、画师或工具"
+          aria-label="搜索馆藏"
+          id="filter"
+          maxlength="80"
+        /></label
+      >
+      <button class="soft" id="stars" aria-pressed="false">♡ 只看喜欢</button>
+    </div>
+    <div class="filters" aria-label="馆藏分类" role="group">
+      <a href="#shelves" data-filter="all" aria-current="true">全部</a>
+      {
+        shelves.map((s) => (
+          <a href={"#" + s.slug} data-filter={s.slug}>
+            {s.name}
+          </a>
+        ))
+      }
+    </div>
+    <div class="row fine">
+      <output id="showing">{total} 件馆藏</output><span
+        >喜欢的馆藏仅保存在本机</span>
+    </div>
+    <p id="problem" role="status"></p>
+    <div id="empty" class="sheet" hidden>
+      这一格还是空的。<button id="reset" class="soft">查看全部</button>
+    </div>
+    <noscript
+      ><p>
+        按分类链接可跳到对应的展架。搜索和标记喜欢需要启用 JavaScript。
+      </p></noscript
+    >
+  </section>
+  {
+    shelves.map(({ slug, name, title, icon, items }, n) => (
+      <section class="shelf" id={slug}>
+        <div class="row">
+          <>
+            <span class="kicker">
+              0{n + 1}　 /　 {name}
+            </span>
+            <a class="more" href="#shelves">
+              分类 ↑
+            </a>
+          </>
+        </div>
+        <h2>{title}</h2>
+        <div class="drawers">
+          {items.map(
+            ({ id, title, tag, desc, url, image, source, credit }, i) => (
+              <article
+                class="sheet"
+                data-id={id}
+                data-words={[
+                  name,
+                  slug,
+                  title,
+                  tag,
+                  credit,
+                  desc,
+                  source ? "爱莉希雅 手机 桌面 竖屏 横屏" : "",
+                ].join(" ")}
+              >
+                {image && (
+                  <a
+                    class="photo"
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={
+                      source ? "查看大图 · " + title : "前往作品页 · " + title
+                    }
+                  >
+                    <img
+                      data-near={"/features/" + image + ".webp"}
+                      width="480"
+                      height="270"
+                      loading="lazy"
+                      alt={title}
+                    />
+                    <noscript>
+                      <img
+                        src={"/features/" + image + ".webp"}
+                        width="480"
+                        height="270"
+                        loading="lazy"
+                        alt={title}
+                      />
+                    </noscript>
+                  </a>
+                )}
+                <div class="body">
+                  <div class="row">
+                    <small>
+                      {!image && <Icon name={`tabler:${icon}`} />} {tag}
+                    </small>
+                    <button
+                      class="heart"
+                      aria-label={"喜欢 · " + title}
+                      aria-pressed="false"
+                      type="button"
+                    >
+                      ♡
+                    </button>
+                  </div>
+                  <h3>
+                    <a
+                      href={url}
+                      target={
+                        url.startsWith("http") || source ? "_blank" : undefined
+                      }
+                      rel="noreferrer"
+                    >
+                      {title} ↗
+                    </a>
+                  </h3>
+                  <p>{desc}</p>
+                  {source && (
+                    <div class="wall-links">
+                      <a href={url} target="_blank" rel="noreferrer">
+                        桌面横图
+                      </a>
+                      <a
+                        href={"/elysia/" + image + "-mobile.webp"}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        手机竖图
+                      </a>
+                      <a href={source} target="_blank" rel="noreferrer">
+                        {credit} ↗
+                      </a>
+                    </div>
+                  )}
+                  {!image && (
+                    <small class="serial">
+                      {slug.toUpperCase()}　/　0{i + 1}
+                    </small>
+                  )}
+                </div>
+              </article>
+            ),
+          )}
+        </div>
+        {slug === "walls" && (
+          <a href="/elysia/#album" class="more gallery">
+            去真我画廊更换首页壁纸 →
+          </a>
+        )}
+      </section>
+    ))
+  }
+  <section class="row end">
+    <a class="more" href="/nav/">完整网站导航 ↗</a><a
+      class="soft"
+      href="/weekly/">读花庭周刊 →</a>
+  </section>
+</Collection>
+<script>
+  import "../features/cabinet.js";
+</script>
+<style>
+  .tools label,
+  .filters,
+  small,
+  .wall-links,
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #shelves {
+    margin-top: 28px;
+  }
+  .tools label {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 15px;
+    border-radius: 30px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--sub);
+  }
+  .tools label:focus-within {
+    outline: 2px solid var(--wine);
+  }
+  label svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  input {
+    background: none;
+    font: inherit;
+    line-height: 1.5;
+    color: var(--ink);
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: 0;
+  }
+  input::placeholder {
+    color: var(--sub);
+  }
+  .filters {
+    gap: 7px;
+    flex-wrap: wrap;
+    margin: 16px 0;
+  }
+  .filters a {
+    padding: 6px 16px;
+    color: var(--sub);
+    border: 1px solid var(--line);
+    border-radius: 30px;
+    font-size: 14px;
+    background: var(--panel);
+  }
+  .filters a[aria-current],
+  #stars[aria-pressed="true"] {
+    background: var(--button);
+    border-color: var(--button);
+    color: white;
+  }
+  .fine {
+    font-size: 13px;
+    color: var(--sub);
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  #problem:not(:empty),
+  #empty {
+    margin-top: 16px;
+  }
+  .shelf {
+    margin-top: 30px;
+  }
+  .drawers {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  article.sheet {
+    padding: 0;
+    overflow: hidden;
+  }
+  .photo,
+  .photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+  }
+  .photo {
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--tint), var(--panel));
+  }
+  .photo img:not([src]) {
+    display: none;
+  }
+  .body {
+    padding: 14px 21px 22px;
+  }
+  small {
+    color: var(--wine);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  small svg {
+    width: 22px;
+    height: 22px;
+  }
+  .heart {
+    height: 40px;
+    width: 40px;
+    border-radius: 50%;
+    font: 25px/1 Georgia;
+    color: var(--wine);
+    background: var(--tint);
+  }
+  .heart:hover {
+    outline: 1px solid var(--wine);
+  }
+  h3 {
+    margin: 6px 0 10px;
+  }
+  .body p {
+    font-size: 15px;
+  }
+  .wall-links {
+    gap: 8px 16px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--wine);
+    font-weight: 600;
+  }
+  .wall-links a:last-child {
+    width: 100%;
+    color: var(--sub);
+    font-weight: 400;
+  }
+  .gallery,
+  .serial {
+    display: block;
+    margin-top: 16px;
+  }
+  .serial {
+    letter-spacing: 0.16em;
+    font-size: 10px;
+    color: var(--sub);
+  }
+  @media (max-width: 920px) {
+    .drawers {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 610px) {
+    .drawers {
+      grid-template-columns: 1fr;
+    }
+    .filters a {
+      font-size: 13px;
+      padding: 6px 11px;
+    }
+    .tools label {
+      padding-inline: 8px;
+      gap: 4px;
+    }
+    #stars {
+      padding: 10px;
+      font-size: 13px;
+    }
+    .tools {
+      gap: 6px;
+    }
+    .fine {
+      font-size: 12px;
+    }
+    h2 {
+      font-size: 23px;
+    }
+    input::placeholder {
+      font-size: 13px;
+    }
+  }
+</style>

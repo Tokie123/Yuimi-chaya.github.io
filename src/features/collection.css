@@ -67,6 +67,9 @@ summary:focus-visible {
   outline: 3px solid var(--wine);
   outline-offset: 4px;
 }
+[hidden] {
+  display: none !important;
+}
 .skip {
   position: absolute;
   top: -100px;
@@ -106,7 +109,7 @@ header {
   gap: 9px;
 }
 nav {
-  gap: clamp(12px, 3vw, 36px);
+  gap: clamp(12px, 2.3vw, 32px);
   font-size: 15px;
 }
 nav a {
@@ -257,8 +260,10 @@ footer {
     display: none;
   }
   nav {
-    gap: 4vw;
-    font-size: 14px;
+    flex: 1;
+    justify-content: space-between;
+    gap: 3px;
+    font-size: clamp(12px, 3.4vw, 15px);
   }
   .folio {
     border-radius: 20px;
@@ -309,8 +314,8 @@ footer {
 }
 @media (max-width: 360px) {
   nav {
-    font-size: 13px;
-    gap: 3vw;
+    font-size: 12px;
+    gap: 2px;
   }
   .lead-links {
     gap: 10px;

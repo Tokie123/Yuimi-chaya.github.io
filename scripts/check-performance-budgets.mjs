@@ -6,6 +6,10 @@ const astroDir = new URL("_astro/", distDir);
 const failures = [];
 
 const fileBudgets = [
+  ["Cabinet HTML", "collection/index.html", 78_000],
+  ["Monthly notebook HTML", "journal/index.html", 45_000],
+  ["Weekly edition HTML", "weekly/index.html", 68_000],
+  ...["A","B","C","D","E","post"].map(id=>["Handheld art "+id,"features/"+id+".webp",39_000]),
   ["Fuyukawa Blog HTML", "blog/index.html", 155_000],
   ["Fuyukawa Games HTML", "games/index.html", 166_000],
   ["Fuyukawa Works HTML", "projects/index.html", 198_000],
@@ -96,7 +100,7 @@ try {
     if (!page.includes('href="https://pan.lyrain.cn/"')) failures.push("Missing drive link");
   }
   // Verify the initial graph after Astro has named the final chunks.
-  for (const [route, budget] of [["", 50_000], ["nav/", 61_000], ["library/", 132_000]]) {
+  for (const [route, budget] of [["", 50_000], ["nav/", 61_000], ["library/", 132_000], ["journal/", 16_000]]) {
     const html = await readFile(new URL(route+"index.html",distDir),"utf8");
     const hints = [...html.matchAll(/rel="modulepreload" href="\/_astro\/([\w.-]+\.js)"/g)].map(m=>m[1]);
     if (!hints.length || hints.length!==new Set(hints).size) failures.push("No usable module hints on /"+route);

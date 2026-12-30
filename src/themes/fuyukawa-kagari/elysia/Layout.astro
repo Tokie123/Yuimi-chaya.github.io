@@ -325,7 +325,12 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           </section>
         </div>
 
-        <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items" data-flowers={letters.map(([name])=>name).join(",")}><a class="pill" href="/elysia/" data-astro-reload>爱莉希雅的花园</a> <a class="pill" href="/library/" data-astro-reload>花庭书影</a> <a class="pill" href="/post/" data-astro-reload>星邮局</a></div></section>
+        <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items" data-flowers={letters.map(([name])=>name).join(",")}><a class="pill" href="/elysia/" data-astro-reload>爱莉希雅的花园</a> <a class="pill" href="/library/" data-astro-reload>花庭书影</a> <a class="pill" href="/post/" data-astro-reload>星邮局</a></div>
+          <nav aria-label="花庭专栏" style="display:flex;gap:8px;text-align:center;margin-top:12px">
+            {[[ "/collection/", "数字收藏馆" ],[ "/journal/", "月度手帐" ],[ "/weekly/", "花庭周刊" ]].map(([url,name])=>
+              <a class="pill" data-astro-reload style="flex:1;color:var(--ink);padding-inline:3px" href={url}>{name}</a>)}
+          </nav>
+        </section>
         <section class="wrap" id="chapters">
           <div class="cap">
             <div>
