@@ -50,6 +50,8 @@
 .day-unit :is(a, button):hover {
   color: var(--rose);
 }
+.day-unit.letter{background:linear-gradient(145deg,var(--glass),#e685b538)}
+.day-unit a.theme-picks{color:var(--rose);font:13px/1.8 system-ui}
 .day-unit.today {
   position: relative;
   background:

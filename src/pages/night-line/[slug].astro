@@ -1,0 +1,11 @@
+---
+import episodes from "../../station/episodes.json";
+import Ride from "../../station/Ride.astro";
+export function getStaticPaths() {
+  return episodes
+    .slice(1)
+    .map(({ slug }, i) => ({ params: { slug }, props: { index: i + 1 } }));
+}
+---
+
+<Ride index={Astro.props.index} />

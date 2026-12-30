@@ -60,6 +60,9 @@
   color: #7a2851;
   font-weight: 600;
 }
+.quick-links a.watchlist{border-radius:99px;font-size:13px;font-weight:600;color:#72294c;background:#fff9fded;padding:6px 13px;display:flex;align-items:center;min-height:36px;text-decoration:none}
+@media(max-width:700px){.quick-links a.watchlist{font-size:12px;padding:5px 9px;min-height:34px}}
+@media(max-width:415px){.welcome-art .quick-links button svg{display:none}}
 .quick-links svg {
   width: 17px;
   height: 17px;

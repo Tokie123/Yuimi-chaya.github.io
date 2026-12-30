@@ -1,0 +1,302 @@
+---
+import { existsSync } from "node:fs";
+import Collection from "../../features/Collection.astro";
+import { wallpapers } from "../../themes/fuyukawa-kagari/elysia/theme";
+import { shows } from "../../library/listings";
+import { workKey } from "../../library/catalog.js";
+import picks from "../../features/picks.json";
+type List = [string, string, string, [number, string, string, string][]];
+const menus = (picks as List[]).map(([slug, title, intro, entries], n) => ({
+  slug,
+  title,
+  intro,
+  label: ["夏日", "余韵", "粉发", "执念", "深夜", "怀旧", "乐队", "原著"][n],
+  entries: entries.map(([id, name, tag, note]) => {
+    const show = shows.find(
+      (x: { id: number; title: string }) => x.id === id && x.title === name,
+    );
+    if (!show) throw new Error("Missing pick " + name);
+    return {
+      id,
+      name,
+      tag,
+      note,
+      year: show.year,
+      hasArt: existsSync("public/library/posters/" + id + ".webp"),
+      link:
+        "/library/#read=" +
+        encodeURIComponent(workKey("anime", name, show.year)),
+    };
+  }),
+}));
+const favorites = [363957, 375817, 2585].map(
+  (id) => menus.flatMap((x) => x.entries).find((x) => x.id === id)!,
+);
+---
+
+<Collection
+  issue="02"
+  label="花庭书影　 /　 WATCHLIST"
+  title="主题番单"
+  description="从夏日海岛到少女乐队，八份无剧透主题番单，二十四部动画和站长的口袋名单。"
+  intro="今晚想听见海，还是想去一场放学后的演出？"
+  art="/elysia/D-card.webp"
+  source={wallpapers[3][6]}
+>
+  <Fragment slot="lead"
+    ><a class="primary" href="#shelves">按心情选片 ↓</a><a href="/library/"
+      >打开书影库 ↗</a
+    ></Fragment
+  >
+  <section class="favorites sheet">
+    <div>
+      <span class="kicker">EDITOR’S PICK</span><h2>站长推荐</h2><a
+        class="more"
+        href="/about/">更多喜欢的故事 ↗</a>
+    </div>
+    {
+      favorites.map(({ id, name, tag }, i) => (
+        <a href={"#work-" + id}>
+          <>
+            <small>
+              0{i + 1}　{tag}
+            </small>
+            <h3>{name}</h3>
+          </>
+        </a>
+      ))
+    }
+  </section>
+  <section id="shelves">
+    <span class="kicker">08　 /　 MOODS</span><h2>选一个今晚的心情</h2>
+    <div class="chooser">
+      {
+        menus.map(({ slug, label }) => (
+          <a href={"#" + slug} class="soft">
+            {label}
+          </a>
+        ))
+      }
+    </div>
+  </section>
+  {
+    menus.map(({ title, slug, intro, entries }, i) => (
+      <section id={slug} class="shelf" style={"--hue:" + (185 + i * 38)}>
+        <div class="row">
+          <>
+            <span class="kicker">LIST　0{i + 1}</span>
+            <a href="#shelves" class="more">
+              重选心情 ↑
+            </a>
+          </>
+        </div>
+        <>
+          <h2>{title}</h2>
+          <p>{intro}</p>
+        </>
+        <div class="works">
+          {entries.map(({ id, name, tag, note, hasArt, year, link }, n) => (
+            <article class="sheet" id={"work-" + id}>
+              <a class="item" href={link}>
+                {hasArt ? (
+                  <img
+                    width="120"
+                    height="168"
+                    loading="lazy"
+                    alt=""
+                    src={"/library/thumbs/s/" + id + ".webp"}
+                  />
+                ) : (
+                  <span class="jacket" aria-hidden="true">
+                    <b>✧</b>
+                    <em>
+                      0{i + 1} / 0{n + 1}
+                    </em>
+                  </span>
+                )}
+                <div>
+                  <small>
+                    {year}　 /　 {tag}
+                  </small>
+                  <h3>{name}</h3>
+                </div>
+              </a>
+              <p>{note}</p>
+              <a href={link} class="more" aria-label={"在书影打开" + name}>
+                去书影打开 ↗
+              </a>
+            </article>
+          ))}
+        </div>
+        {i === 0 && (
+          <a class="more aside" href="/blog/summer-after-credits/">
+            延伸阅读　为什么夏天总在片尾曲之后才结束？ →
+          </a>
+        )}
+      </section>
+    ))
+  }
+</Collection>
+<style>
+  .favorites {
+    display: grid;
+    grid-template-columns: 1.2fr repeat(3, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin-top: 24px;
+  }
+  .favorites h2 {
+    margin-bottom: 4px;
+  }
+  .favorites > a {
+    padding: 12px 0 12px 18px;
+    border-left: 1px solid var(--line);
+  }
+  small {
+    font-size: 13px;
+    color: var(--wine);
+  }
+  h3 {
+    margin-top: 6px;
+    font-size: 20px;
+  }
+  .chooser {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .shelf {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .shelf h2 {
+    margin-bottom: 8px;
+  }
+  .works {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+  article.sheet {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  .item {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .item > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .item img,
+  .jacket {
+    flex: none;
+    width: 80px;
+    height: 112px;
+    border-radius: 7px;
+    object-fit: cover;
+    box-shadow: 0 4px 12px #280d2d1a;
+  }
+  .jacket {
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(circle at 65% 30%, #ffffff38 20%, transparent 21%),
+      linear-gradient(
+        35deg,
+        hsl(var(--hue) 40% 25%),
+        hsl(calc(var(--hue) + 45) 70% 74%)
+      );
+    color: #fff;
+    font: 12px var(--serif);
+    outline: 1px solid #fff7;
+    outline-offset: -6px;
+  }
+  .jacket b {
+    font: 34px var(--serif);
+  }
+  .jacket em {
+    letter-spacing: 0.1em;
+  }
+  .works p {
+    margin: 14px 0;
+    flex: 1;
+    font-size: 15px;
+  }
+  article:target,
+  .chooser a:hover {
+    outline: 2px solid var(--wine);
+    outline-offset: 2px;
+  }
+  .aside {
+    display: inline-block;
+    margin-top: 16px;
+  }
+  @media (max-width: 940px) {
+    .works {
+      grid-template-columns: 1fr;
+    }
+    article.sheet {
+      display: block;
+    }
+    article .item {
+      display: block;
+    }
+    article .item :is(img, .jacket) {
+      float: left;
+      margin: 0 16px 6px 0;
+    }
+    article .item > div {
+      display: inline;
+    }
+    .works p {
+      margin: 8px 0;
+    }
+    .favorites {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .favorites {
+      gap: 8px;
+    }
+    .favorites h3 {
+      font-size: 16px;
+      text-wrap: balance;
+    }
+    .favorites h2 {
+      font-size: 21px;
+    }
+    .favorites small {
+      font-size: 11px;
+    }
+    .favorites > a {
+      padding: 9px 0 9px 8px;
+    }
+    .favorites .more {
+      font-size: 12px;
+    }
+    .chooser {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .chooser a {
+      padding: 8px 0;
+    }
+    article.sheet {
+      padding: 16px;
+    }
+    .item h3 {
+      font-size: 18px;
+    }
+    .item img,
+    .jacket {
+      width: 70px;
+      height: 98px;
+    }
+  }
+</style>

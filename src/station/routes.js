@@ -1,3 +1,4 @@
+import { restoreRide } from "./restore.js";
 export const scenes = {
   gate: [
     "花庭站",
@@ -54,22 +55,4 @@ export const scenes = {
 export const ends = Object.keys(scenes).filter(
   (k) => typeof scenes[k][3] === "string",
 );
-export function restore(value) {
-  const path = [];
-  for (const key of Array.isArray(value?.path) ? value.path : []) {
-    const actions = scenes[path.at(-1)]?.[3];
-    if (
-      path.length === 0
-        ? key !== "gate"
-        : !Array.isArray(actions) || !actions.some((a) => a[1] === key)
-    )
-      break;
-    path.push(key);
-  }
-  return {
-    path,
-    found: ends.filter(
-      (k) => Array.isArray(value?.found) && value.found.includes(k),
-    ),
-  };
-}
+export const restore = value => restoreRide(value, scenes, ends);

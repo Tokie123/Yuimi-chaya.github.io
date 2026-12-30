@@ -1,0 +1,172 @@
+---
+import Collection from "../../features/Collection.astro";
+import episodes from "../../station/episodes.json";
+import { ends } from "../../station/routes.js";
+---
+
+<Collection
+  issue="03"
+  label="花庭站　 /　 NIGHT LINE"
+  title="花庭夜行线"
+  intro="黑猫站长最后一个夏天的值班簿。沿着海边走过七站，把一粒沙送回它的故乡。"
+  description="七章原创互动短篇，二十八种结局。凭一张没有日期的车票，搭乘花庭最后一班列车。"
+  art="/station-1080.webp"
+>
+  <Fragment slot="lead"
+    ><a class="primary" href="/last-train/">从第一章出发 →</a><a href="/post/"
+      >花庭星邮局 ↗</a
+    ></Fragment
+  >
+  <section>
+    <span class="kicker">07　 /　 STOPS</span>
+    <div class="row">
+      <h2>沿途停靠</h2><output id="total">共 28 张车票</output>
+    </div>
+    <p id="hint">
+      每章有四个结局。抵达终点后可以保存车票，集齐一章还能拆开站长的信。进度留在当前浏览器。
+    </p>
+    <div class="rail">
+      {
+        episodes.map(({ title, href, intro, key, time }, i) => (
+          <a
+            class="stop sheet"
+            href={href}
+            data-key={key}
+            data-ends={(i ? ["a", "b", "c", "d"] : ends).join(",")}
+          >
+            <div class="serial">
+              <>
+                <b>0{i + 1}</b>
+                <small>{time}</small>
+              </>
+            </div>
+            <div class="info">
+              <>
+                <h3>{title}</h3>
+                <p>{intro}</p>
+              </>
+            </div>
+            <span class="read">上车 →</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+  <div class="row foot">
+    <a href="/library/?type=book" class="more">‹ 回到书库</a><a
+      href="/post/"
+      class="soft">写一封未来来信 ↗</a>
+  </div>
+</Collection>
+<script>
+  function stamps() {
+    let total = 0;
+    try {
+      for (const node of document.querySelectorAll<HTMLElement>(".stop")) {
+        let data;
+        const raw = localStorage.getItem(node.dataset.key!);
+        try {
+          data = JSON.parse(raw || "null");
+        } catch {}
+        const count = node.dataset
+          .ends!.split(",")
+          .filter(
+            (x) => Array.isArray(data?.found) && data.found.includes(x),
+          ).length;
+        total += count;
+        node.querySelector(".read")!.textContent =
+          (count ? count + " / 4　" : "") +
+          (count === 4
+            ? "重温"
+            : data?.path?.[0] === "gate"
+              ? "续读"
+              : "上车") +
+          " →";
+      }
+      document.getElementById("total")!.textContent =
+        "车票　" + total + " / 28";
+    } catch {
+      document.getElementById("hint")!.textContent =
+        "当前浏览器无法保存进度。你仍可读完每章，手动保存车票。";
+    }
+  }
+  window.addEventListener("pageshow", stamps);
+  window.addEventListener("storage", stamps);
+  stamps();
+</script>
+<style>
+  .rail {
+    display: grid;
+    gap: 14px;
+    position: relative;
+    margin: 25px 0;
+  }
+  .stop {
+    display: flex;
+    gap: 25px;
+    align-items: center;
+    position: relative;
+    padding-block: 24px;
+  }
+  .stop:hover {
+    border-color: var(--wine);
+    text-decoration: none;
+  }
+  .serial {
+    text-align: center;
+    width: 68px;
+    flex: none;
+    border-right: 1px dashed var(--wine);
+    padding-right: 24px;
+  }
+  .serial b {
+    display: block;
+    font: italic 32px var(--serif);
+    color: var(--wine);
+  }
+  .read,
+  output {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--wine);
+  }
+  .read {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .info p {
+    margin-top: 6px;
+    font-size: 15px;
+  }
+  .info h3 {
+    text-wrap: balance;
+  }
+  .foot {
+    margin-top: 32px;
+  }
+  @media (max-width: 600px) {
+    .stop {
+      gap: 8px 14px;
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      padding: 18px;
+    }
+    .serial {
+      grid-row: span 2;
+      padding-right: 12px;
+      width: auto;
+    }
+    .serial small {
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .read {
+      margin: 0;
+      grid-column: 2;
+      font-size: 13px;
+    }
+    .info h3 {
+      font-size: 19px;
+    }
+  }
+</style>

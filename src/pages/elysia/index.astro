@@ -1,0 +1,365 @@
+---
+import Collection from "../../features/Collection.astro";
+import { wallpapers } from "../../themes/fuyukawa-kagari/elysia/theme";
+import { letters } from "../../features/letters.js";
+const [flower, meaning, letter] = letters[0];
+---
+
+<Collection
+  issue="01"
+  label="ELYSIA　 /　 秘密花园"
+  title="爱莉希雅的花园"
+  art="/elysia/C-card.webp"
+  source={wallpapers[2][6]}
+  description="花庭的爱莉希雅主题馆。翻阅真我档案、五幅壁纸和一封每天更换的原创来信。"
+  intro="收下她递来的花，再沿着花瓣走回这座庭院。"
+>
+  <Fragment slot="lead"
+    ><a class="primary" href="#letter">拆开来信 ↓</a><a href="#album"
+      >真我画廊</a
+    ><a href="/realm/">往世乐土 ↗</a></Fragment
+  >
+  <section id="letter" class="sheet">
+    <div class="stamp">
+      <img src="/brand/ego.svg" width="58" height="58" alt="" />
+      <small id="date">花庭邮戳</small>
+    </div>
+    <div class="paper">
+      <span class="kicker" id="ordinal">花庭来信</span>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="flower">{flower} · {meaning}</h2>
+        <p id="letter-body">{letter}</p>
+      </div>
+      <div class="row">
+        <small>花庭原创短笺与花语</small>
+        <div class="buttons" hidden>
+          <button class="soft" id="prev" aria-label="上一封">←</button>
+          <button class="soft" id="today">今日</button>
+          <button class="soft" id="next" aria-label="下一封">→</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="archive">
+    <span class="kicker">01　 /　 角色手记</span><h2>真我档案</h2>
+    <div class="duo">
+      <article class="sheet">
+        <h3>从一声招呼开始</h3>
+        <p>
+          《崩坏3》的往世乐土里，芽衣遇见了前文明留下的逐火十三英桀。爱莉希雅是其中一员。她喜欢凑近一点说话，喜欢让人猜，也很在意别人怎样称呼她。
+        </p>
+        <p>
+          初见时，可以留意她把话题交还给芽衣的那些瞬间。在一个装满了往事的地方，她仍然对眼前的人感到好奇。那是这座花园想留下的感觉。
+        </p>
+        <a class="more" href="/blog/elysia-at-the-door/"
+          >读随笔《她在门口多等了一秒》 →</a
+        >
+      </article>
+      <article class="sheet">
+        <h3>回忆长廊</h3>
+        <p>
+          <a
+            class="more"
+            href="https://bh3.mihoyo.com/m/news/695/120855"
+            target="_blank"
+            rel="noopener noreferrer">2021.08　无瑕乐土 ↗</a
+          ><br
+          />「粉色妖精小姐♪」登场，弓箭在无瑕穹顶中弹射。初见她时，最抢眼的也许是粉色，细看会发现动作里许多轻巧的弧线。
+        </p>
+        <details>
+          <summary>继续走到 6.0　·　含角色身份剧透</summary>
+          <p>
+            <a
+              class="more"
+              href="https://bh3.mihoyo.com/m/news/695/120155"
+              target="_blank"
+              rel="noopener noreferrer">2022.08　光辉矢愿 ↗</a
+            ><br
+            />「真我·人之律者」带来往世星海。再回头读那个带着音符的自称，会觉得她把最想让人记住的自己，一开始就介绍给了我们。
+          </p>
+        </details>
+      </article>
+    </div>
+  </section>
+  <section id="album">
+    <span class="kicker">02　 /　 WALLPAPERS</span><h2>真我画廊</h2>
+    <p>点击画面看大图。设为首页壁纸会同时关闭自动轮换。</p>
+    <div class="gallery">
+      {
+        wallpapers.map(([id, name, , size, source, , url, note], i) => (
+          <article class="sheet frame">
+            <a
+              href={"/elysia/" + id + ".webp"}
+              target="_blank"
+              rel="noopener"
+              aria-label={"查看大图 · " + name}
+            >
+              <img
+                src={"/elysia/" + id + "-card.webp"}
+                alt={name}
+                loading="lazy"
+                width="768"
+                height="432"
+              />
+            </a>
+            <div>
+              <>
+                <h3>{name}</h3>
+                <p>{note}</p>
+              </>
+              <a
+                class="more"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {source} ↗
+              </a>
+              <div class="row">
+                <>
+                  <small>{size}</small>
+                  <button hidden class="soft" data-wall={i}>
+                    设为首页
+                  </button>
+                </>
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+    <div class="saved" role="status" hidden>
+      <span></span>
+      <a href="/">回首页查看 ↗</a>
+    </div>
+  </section>
+  <p class="footnote">
+    《崩坏3》爱莉希雅非官方主题馆。版本资料见回忆长廊中的官方公告，壁纸沿用本站已有插画与来源标注。
+  </p>
+</Collection>
+<script>
+  import { letters, localDay } from "../../features/letters.js";
+  const el = (id: string) => document.getElementById(id)!;
+  let offset = 0;
+  function display() {
+    const now = new Date();
+    const index = (localDay(now) + offset) % letters.length;
+    const [flower, meaning, body] = letters[index];
+    el("flower").textContent = flower + " · " + meaning;
+    el("letter-body").textContent = body;
+    el("date").textContent = now.toLocaleDateString("zh-CN", {
+      month: "long",
+      day: "numeric",
+    });
+    el("ordinal").textContent =
+      (offset ? "花庭来信" : "今日来信") +
+      "　 /　" +
+      String(index + 1).padStart(2, "0");
+  }
+  function turn(delta: number) {
+    offset = (offset + letters.length + delta) % letters.length;
+    display();
+  }
+  el("prev").onclick = () => turn(-1);
+  el("next").onclick = () => turn(1);
+  el("today").onclick = () => turn(-offset);
+  display();
+  window.addEventListener("pageshow", display);
+  function scheduleDay() {
+    const tomorrow = new Date();
+    tomorrow.setHours(24, 0, 0, 0);
+    setTimeout(
+      () => {
+        if (!offset) display();
+        scheduleDay();
+      },
+      tomorrow.getTime() - Date.now() + 250,
+    );
+  }
+  scheduleDay();
+  document.querySelector<HTMLElement>(".buttons")!.hidden = false;
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) display();
+  });
+  const note = document.querySelector<HTMLElement>(".saved")!;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    "[data-wall]",
+  )) {
+    btn.hidden = false;
+    btn.onclick = () => {
+      note.hidden = false;
+      try {
+        localStorage.setItem("lyrain-ely3-wall", btn.dataset.wall!);
+        localStorage.setItem("lyrain-ely3-cycle", "0");
+        localStorage.setItem("lyrain-ely3-dailyWall", "0");
+        note.querySelector("span")!.textContent =
+          "已换上「" +
+          btn.closest("article")!.querySelector("h3")!.textContent +
+          "」";
+      } catch {
+        note.querySelector("span")!.textContent = "浏览器不允许保存壁纸设置。";
+      }
+    };
+  }
+</script>
+<style>
+  #letter {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 5%;
+    padding: clamp(20px, 4vw, 46px) 5%;
+    margin-top: 24px;
+  }
+  #letter:before {
+    content: "";
+    position: absolute;
+    inset: 0 4% auto;
+    height: 4px;
+    background: repeating-linear-gradient(
+      120deg,
+      #d78daacc 0 14px,
+      transparent 14px 27px,
+      #9186c5a8 27px 41px,
+      transparent 41px 54px
+    );
+  }
+  .stamp {
+    flex: none;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    transform: rotate(-6deg);
+    color: var(--wine);
+    background: var(--tint);
+    border: 1px dashed currentColor;
+    outline: 5px solid var(--tint);
+    padding: 21px 20px;
+  }
+  .paper {
+    flex: 1;
+  }
+  .paper p {
+    color: var(--ink);
+    font: clamp(17px, 2vw, 20px) / 1.9 var(--serif);
+    min-height: 3.8em;
+  }
+  .paper .row,
+  .frame .row {
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .buttons:not([hidden]) {
+    display: flex;
+    gap: 6px;
+  }
+  .buttons button {
+    min-width: 40px;
+    padding: 8px 12px;
+  }
+  small,
+  .footnote {
+    color: var(--sub);
+    font-size: 13px;
+  }
+  .duo,
+  .gallery {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  article p {
+    margin: 12px 0;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--wine);
+  }
+  .gallery {
+    margin-top: 18px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .frame {
+    overflow: hidden;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .frame img {
+    width: 100%;
+    height: auto;
+    display: block;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+  }
+  .frame > div {
+    padding: 20px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .frame p {
+    font-size: 15px;
+    flex: 1;
+  }
+  .frame .soft {
+    padding: 7px 14px;
+  }
+  .footnote {
+    margin: 24px 0;
+  }
+  .saved {
+    position: sticky;
+    bottom: 12px;
+    background: var(--ink);
+    border-radius: 22px;
+    width: fit-content;
+    color: var(--paper);
+    margin: 12px auto;
+    padding: 10px 18px;
+    font-size: 14px;
+  }
+  .saved a {
+    text-decoration: underline;
+  }
+  @media (max-width: 880px) {
+    .gallery {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 690px) {
+    .duo,
+    .gallery {
+      grid-template-columns: 1fr;
+    }
+    .stamp {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      padding: 6px;
+      gap: 1px;
+    }
+    .stamp img {
+      width: 29px;
+      height: 29px;
+    }
+    .stamp small {
+      font-size: 11px;
+    }
+    .paper h2 {
+      padding-right: 75px;
+      font-size: 22px;
+    }
+    .paper p {
+      font-size: 16px;
+      padding-top: 7px;
+    }
+    .paper small {
+      font-size: 11px;
+    }
+    .buttons button {
+      padding: 8px;
+      min-width: 35px;
+    }
+  }
+</style>

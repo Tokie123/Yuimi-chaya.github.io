@@ -1,11 +1,15 @@
-import { scenes, ends, restore } from "./routes.js";
+import { restoreRide } from "./restore.js";
 const el = (id) => document.getElementById(id);
-const key = "lyrain-nightline-v1";
+const ride = JSON.parse(el("ride").textContent);
+const { key, scenes } = ride;
+const ends = Object.keys(scenes).filter(
+  (k) => typeof scenes[k][3] === "string",
+);
 let data;
 try {
   data = JSON.parse(localStorage.getItem(key));
 } catch {}
-const { path, found } = restore(data);
+const { path, found } = restoreRide(data, scenes, ends);
 const save = () => {
   try {
     localStorage.setItem(key, JSON.stringify({ path, found }));
@@ -44,6 +48,10 @@ function visit(id) {
     for (const [label, next] of choices)
       button("options", label, () => visit(next));
   else {
+    const next = document.createElement("a");
+    next.href = ride.next || "/post/";
+    next.textContent = ride.next ? "下一章 →" : "去星邮局寄信 →";
+    el("options").append(next);
     button("options", "保存纪念车票 ↓", () => ticket(current));
     button("options", "再坐一程", restart);
     if (found.length === 4) button("options", "拆开站长的信", album);
@@ -88,9 +96,7 @@ function album() {
     );
     b.disabled = !unlocked;
   });
-  if (found.length === 4)
-    el("after").textContent =
-      "致集齐四张票的旅客：你找的夏天，我一直替你压在长椅底下。今天把它寄回去了。拆信时掉出来的那粒沙，请替我放回海边。　——黑猫站长";
+  if (found.length === 4) el("after").textContent = ride.letter;
   el("book-title").textContent = "我的车票";
   el("album").blur();
   document.querySelector("dialog").showModal();
@@ -107,7 +113,9 @@ async function ticket(k) {
   const image = el("land");
   try {
     await image.decode();
+    g.filter = getComputedStyle(image).filter;
     g.drawImage(image, 0, 0, 1200, 675);
+    g.filter = "none";
   } catch {
     g.fillStyle = "#0c2348";
     g.fillRect(0, 0, 1200, 675);
@@ -121,7 +129,7 @@ async function ticket(k) {
   g.font = "bold 64px serif";
   g.fillText("花庭站   →   " + title, 64, 566);
   g.font = "30px serif";
-  g.fillText(line, 66, 631);
+  g.fillText(line, 66, 631, 1060);
   g.strokeStyle = "#9f907b";
   g.setLineDash([8, 10]);
   g.beginPath();
@@ -130,9 +138,13 @@ async function ticket(k) {
   g.stroke();
   g.fillStyle = "#0a2950";
   g.font = "bold 40px serif";
-  g.fillText("雨停以前，末班车", 62, 776);
+  g.fillText("0" + ride.number + "　" + ride.title, 62, 776, 785);
   g.font = "23px monospace";
-  g.fillText("LYRAIN.CN   /   NIGHT LINE    •    23:57   →   " + time, 64, 838);
+  g.fillText(
+    "LYRAIN.CN   /   NIGHT LINE    •    " + ride.time + "   →   " + time,
+    64,
+    838,
+  );
   g.fillStyle = "#b44436";
   g.font = "bold 50px monospace";
   g.fillText("NO. 0" + (1 + ends.indexOf(k)), 950, 790);

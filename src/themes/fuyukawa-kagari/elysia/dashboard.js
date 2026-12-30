@@ -13,7 +13,7 @@ function control(text, action, kind = "button") {
   el.textContent = text;
   if (kind === "a") {
     el.href = action;
-    if (action.includes("library") || action.includes("post"))
+    if (action.includes("library") || action.includes("post") || action.startsWith("/elysia/"))
       el.setAttribute("data-astro-reload", "");
   } else el.onclick = action;
   return el;
@@ -39,6 +39,7 @@ export function mount(api) {
     anime: "接着追番",
     year: "花庭足迹",
     find: "搜索全站",
+    letter: "爱莉希雅的花园",
   };
   const ids = Object.keys(labels);
   const order = [
@@ -53,6 +54,7 @@ export function mount(api) {
   style.textContent = css;
   $("#scene").append(style);
   const list = $("#day-items");
+  const flowers = (list.dataset.flowers || "").split(",");
   const revealCover = () => list.style.setProperty("--day-cover","url(/elysia/B-card.webp)");
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(entries => {
@@ -95,6 +97,11 @@ export function mount(api) {
     focus.querySelector("p").textContent = line;
     const now = $("#day-items time");
     if (now) now.textContent = d.toTimeString().slice(0, 5);
+    const note = $("#day-items .letter span");
+    if (note) {
+      const day = Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) / 86400000;
+      note.textContent = (flowers[day % flowers.length] || "今日花语") + "　→";
+    }
   }
   function render() {
     const history = Object.entries(parse("lyrain-library-history", {}))
@@ -142,8 +149,18 @@ export function mount(api) {
                 : Math.floor(row[1].pos / 60) + " 分钟",
             ].join(" · ")
           : "浏览书影  →";
-        a.append(sub);
-        item.append(a);
+        if (!row && k === "anime") {
+          const picks = control("主题番单 →", "/library/picks/", "a");
+          picks.className = "theme-picks";
+          item.append(a,picks);
+        } else {
+          a.append(sub);
+          item.append(a);
+        }
+      } else if (k === "letter") {
+        const note = control("拆开今日来信", "/elysia/", "a");
+        note.append(document.createElement("span"));
+        item.append(note);
       } else if (k === "find")
         item.append(control("找作品、文章和工具   ⌕", () => openFinder()));
       else

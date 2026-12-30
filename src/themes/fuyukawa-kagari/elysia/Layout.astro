@@ -12,6 +12,7 @@ import { kagariAssets } from "../assets";
 import { getPublishedPosts } from "@/core/content/blog";
 import Social from "./Social.astro";
 import NearImage from "./NearImage.astro";
+import { letters } from "../../../features/letters.js";
 import { wallpapers, chapters } from "./theme";
 import themeCss from "./theme.css?inline";
 import themeHref from "./theme.css?url";
@@ -324,7 +325,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
           </section>
         </div>
 
-        <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items"><a class="pill" href="/library/" data-astro-reload>花庭书影</a> <a class="pill" href="/post/" data-astro-reload>星邮局</a></div></section>
+        <section class="wrap" id="my-day"><div class="cap"><div><p>MY LITTLE GARDEN</p><h2>今天的花庭</h2></div><button id="edit-day" class="pill">布置首页</button></div><div id="day-items" data-flowers={letters.map(([name])=>name).join(",")}><a class="pill" href="/elysia/" data-astro-reload>爱莉希雅的花园</a> <a class="pill" href="/library/" data-astro-reload>花庭书影</a> <a class="pill" href="/post/" data-astro-reload>星邮局</a></div></section>
         <section class="wrap" id="chapters">
           <div class="cap">
             <div>
@@ -361,9 +362,9 @@ const recent = (await getPublishedPosts()).slice(0, 3);
             <span><small>✧　 /　 星光投递</small><strong>花庭星邮局</strong><em>写一封信，给未来的自己</em></span>
             <b>去寄信　→</b>
           </a>
-          <a class="night-line" href="/last-train/" data-astro-reload>
+          <a class="night-line" href="/night-line/" data-astro-reload>
             <NearImage src="/station-1080.webp" alt="" width="1080" height="608" />
-            <span><small>23:57　 /　 花庭夜行线</small><strong>雨停以前，末班车</strong><em>互动短篇　·　四个结局</em></span>
+            <span><small>23:57　 /　 海边始发</small><strong>花庭夜行线</strong><em>七章互动故事　·　收集 28 张车票</em></span>
             <b>上车　→</b>
           </a>
           <div class="cap">

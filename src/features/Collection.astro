@@ -1,0 +1,102 @@
+---
+import SiteIcons from "@/core/SiteIcons.astro";
+import "./collection.css";
+const { title, description, art, label, issue, intro, source } = Astro.props;
+const pages = [
+  ["/elysia/", "爱莉希雅"],
+  ["/library/picks/", "主题番单"],
+  ["/night-line/", "夜行线"],
+  ["/blog/", "手记"],
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>{title} · Lyrain Lab</title>
+    <meta name="description" content={description} />
+    <link
+      rel="canonical"
+      href={new URL(Astro.url.pathname, "https://lyrain.cn")}
+    />
+    <meta property="og:image" content={new URL(art, "https://lyrain.cn")} />
+    <SiteIcons />
+    <script is:inline>
+      (() => {
+        try {
+          const get = (k) => localStorage.getItem("lyrain-ely3-" + k);
+          const hour = new Date().getHours();
+          const dark =
+            get("cycle") === "1"
+              ? hour < 6 || hour >= 19
+              : get("scheme") === "night" ||
+                (get("scheme") === "system" &&
+                  matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("night", dark);
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body data-issue={issue}>
+    <a class="skip" href="#contents">跳至正文</a>
+    <header>
+      <a class="brand" href="/" aria-label="Lyrain Lab 首页"
+        ><img alt="" src="/brand/ego.svg" width="30" height="30" /><span
+          >Lyrain Lab</span
+        ></a
+      >
+      <nav aria-label="花庭专栏">
+        {
+          pages.map(([href, name]) => (
+            <a
+              href={href}
+              aria-current={href === Astro.url.pathname ? "page" : undefined}
+            >
+              {name}
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+    <main id="contents">
+      <div class="folio">
+        <img
+          class="cover"
+          alt=""
+          src={art}
+          width="768"
+          height="432"
+          fetchpriority="high"
+        />
+        <div class="lead">
+          <span class="kicker">{label}</span>
+          <h1>{title}</h1>
+          <p>{intro}</p>
+          <div class="lead-links"><slot name="lead" /></div>
+        </div>
+        {
+          source && (
+            <a
+              class="credit"
+              href={source}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              插画出处 ↗
+            </a>
+          )
+        }
+      </div>
+      <slot />
+    </main>
+    <footer>
+      <a href="/">‹ 回到花庭</a><span>LYRAIN LAB　 /　{issue}</span><a
+        href="#contents">回到页首 ↑</a>
+    </footer>
+  </body>
+</html>

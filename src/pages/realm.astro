@@ -83,7 +83,7 @@ const spots = [
     <title>往世乐土 · Lyrain Lab</title>
     <meta
       name="description"
-      content="穿过七座岛屿，探索 Lyrain 的手记、游戏、音乐和收藏，找到花园里的秘密。"
+      content="穿过七座岛屿，探索 Lyrain 的手记、游戏、花园和收藏，找到花园里的秘密。"
     />
     <link rel="canonical" href="https://lyrain.cn/realm/" />
     <meta name="theme-color" content="#fff6fa" />
@@ -92,6 +92,7 @@ const spots = [
     <header>
       <a href="/" aria-label="返回首页">‹ <span>首页</span></a>
       <h1><small>ELYSIAN REALM</small>往世乐土</h1>
+      <a href="/elysia/">爱莉花园</a>
       <button id="light" aria-label="切换昼夜" aria-pressed="false"
         >☾ <span>夜景</span></button
       >
@@ -676,6 +677,7 @@ const spots = [
       padding: 0 12px;
     }
   }
+  @media (max-width: 460px) {header :global(span), header h1 small {display:none}header h1{font-size:16px;letter-spacing:.08em}header>*{flex-shrink:0;white-space:nowrap}}
   @media (max-height: 490px) {
     header,
     footer {
