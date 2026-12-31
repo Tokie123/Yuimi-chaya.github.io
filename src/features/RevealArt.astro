@@ -1,0 +1,31 @@
+<!-- Scope the observer to the two editorial pages. Reserve the intrinsic
+     image boxes and leave the plain image fallback to NearImage. -->
+<noscript
+  ><style is:inline>
+    img[data-near] {
+      display: none !important;
+    }
+  </style></noscript
+>
+<script is:inline>
+  (() => {
+    const show = (img) => {
+      img.src = img.dataset.near;
+      img.removeAttribute("data-near");
+    };
+    const observer =
+      window.IntersectionObserver &&
+      new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries)
+            if (entry.isIntersecting) {
+              observer.unobserve(entry.target);
+              show(entry.target);
+            }
+        },
+        { rootMargin: "96px 0px" },
+      );
+    for (const img of document.querySelectorAll("main img[data-near]"))
+      observer ? observer.observe(img) : show(img);
+  })();
+</script>

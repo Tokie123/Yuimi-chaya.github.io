@@ -1,8 +1,17 @@
 ---
 import SiteIcons from "@/core/SiteIcons.astro";
 import "./collection.css";
-const { title, description, art, label, issue, intro, source, mobileArt } =
-  Astro.props;
+const {
+  title,
+  description,
+  art,
+  label,
+  issue,
+  intro,
+  source,
+  mobileArt,
+  responsiveCover,
+} = Astro.props;
 const pages = [
   ["/elysia/", "爱莉"],
   ["/library/picks/", "番单"],
@@ -76,7 +85,12 @@ const pages = [
             mobileArt && (
               <source
                 media="(max-width: 520px)"
-                srcset={"/features/" + mobileArt + ".webp"}
+                srcset={
+                  responsiveCover
+                    ? "/features/" + mobileArt + ".webp 480w, " + art + " 768w"
+                    : "/features/" + mobileArt + ".webp"
+                }
+                sizes={responsiveCover ? "92vw" : undefined}
               />
             )
           }

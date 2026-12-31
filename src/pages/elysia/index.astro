@@ -1,4 +1,6 @@
 ---
+import NearImage from "../../themes/fuyukawa-kagari/elysia/NearImage.astro";
+import RevealArt from "../../features/RevealArt.astro";
 import Collection from "../../features/Collection.astro";
 import { wallpapers } from "../../themes/fuyukawa-kagari/elysia/theme";
 import { letters } from "../../features/letters.js";
@@ -7,6 +9,8 @@ const [flower, meaning, letter] = letters[0];
 
 <Collection
   issue="01"
+  responsiveCover
+  mobileArt="C"
   label="ELYSIA　 /　 秘密花园"
   title="爱莉希雅的花园"
   art="/elysia/C-card.webp"
@@ -31,15 +35,111 @@ const [flower, meaning, letter] = letters[0];
         <p id="letter-body">{letter}</p>
       </div>
       <div class="row">
-        <small>花庭原创短笺与花语</small>
         <div class="buttons" hidden>
           <button class="soft" id="prev" aria-label="上一封">←</button>
           <button class="soft" id="today">今日</button>
           <button class="soft" id="next" aria-label="下一封">→</button>
         </div>
+        <small>花庭原创短笺与花语</small>
       </div>
+      <div class="keepsakes" hidden>
+        <button id="keep" aria-pressed="false"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"
+            ><path d="M12 21L3.8 13.2C-2 7 6 0 12 6.4C18 0 26 7 20.2 13.2Z"
+            ></path></svg
+          ><span>收藏</span></button
+        >
+        <button id="booklet"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"
+            ><path d="M12 6Q7 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q17 3 12 6V20"
+            ></path></svg
+          >花笺册</button
+        >
+        <button id="make-card"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"
+            ><rect x="2" y="4" width="20" height="16" rx="3"></rect><path
+              d="M3 6L12 13L21 6"></path></svg
+          >做明信片</button
+        >
+      </div>
+      <p class="hint" role="status" id="letter-tip" hidden></p>
     </div>
   </section>
+  <dialog id="letters" aria-labelledby="letters-title">
+    <div class="row">
+      <h2 id="letters-title">花笺册</h2>
+      <form method="dialog">
+        <button class="soft dismiss" aria-label="合上花笺册">×</button>
+      </form>
+    </div>
+    <div class="letter-filters">
+      <input
+        type="search"
+        id="letter-search"
+        autocomplete="off"
+        aria-label="搜索花名、花语或正文"
+        placeholder="搜花名、花语或正文"
+      />
+      <button id="mine" aria-pressed="false" class="soft">我的收藏</button>
+    </div>
+    <small id="letter-count" role="status"></small>
+    <div id="letter-list"></div>
+    <p class="hint">收藏只保留在本浏览器的当前站点。</p>
+  </dialog>
+  <dialog id="postcard" aria-labelledby="card-title">
+    <div class="row">
+      <h2 id="card-title">花庭明信片</h2>
+      <form method="dialog">
+        <button class="soft dismiss" aria-label="关闭明信片">×</button>
+      </form>
+    </div>
+    <div class="card-preview"></div>
+    <div class="card-tools">
+      <label
+        >寄给<input
+          id="recipient"
+          type="text"
+          maxlength="10"
+          autocomplete="off"
+          placeholder="可选，仅显示在图片上"
+        /></label
+      >
+      <div class="swatches" role="group" aria-label="信纸配色">
+        <button data-tone="0" aria-pressed="true">绯樱</button>
+        <button data-tone="1" aria-pressed="false">晴空</button>
+        <button data-tone="2" aria-pressed="false">星夜</button>
+      </div>
+      <div class="row">
+        <button class="soft" id="copy-letter">复制原信链接</button>
+        <button class="primary" id="save-card">保存图片 ↓</button>
+      </div>
+      <div class="hint" role="status" id="card-tip">
+        链接只包含原信，称呼只在本机生成图片时使用。
+      </div>
+      <input readonly hidden id="manual-link" aria-label="原信链接" />
+    </div>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="view-name">
+    <div class="row">
+      <h2 id="view-name">真我画廊</h2>
+      <form method="dialog">
+        <button class="soft dismiss" aria-label="关闭画廊">×</button>
+      </form>
+    </div>
+    <div id="frame"></div>
+    <div class="row view-tools">
+      <button class="soft" id="back-art" aria-label="上一幅">←</button>
+      <button class="soft" id="orient">竖版</button>
+      <button class="primary" id="use-art">设为首页</button>
+      <button class="soft" id="next-art" aria-label="下一幅">→</button>
+    </div>
+    <div class="row">
+      <small id="image-state" role="status"></small>
+      <a class="more" id="view-source" target="_blank" rel="noopener"
+        >在新页打开 ↗</a
+      >
+    </div>
+  </dialog>
   <section id="archive">
     <span class="kicker">01　 /　 角色手记</span><h2>真我档案</h2>
     <div class="duo">
@@ -83,7 +183,7 @@ const [flower, meaning, letter] = letters[0];
   </section>
   <section id="album">
     <span class="kicker">02　 /　 WALLPAPERS</span><h2>真我画廊</h2>
-    <p>点击画面看大图。设为首页壁纸会同时关闭自动轮换。</p>
+    <p>点开画面可切换横竖版，左右滑动翻页。设为首页后会关闭自动轮换。</p>
     <div class="gallery">
       {
         wallpapers.map(([id, name, , size, source, , url, note], i) => (
@@ -94,10 +194,9 @@ const [flower, meaning, letter] = letters[0];
               rel="noopener"
               aria-label={"查看大图 · " + name}
             >
-              <img
+              <NearImage
                 src={"/elysia/" + id + "-card.webp"}
                 alt={name}
-                loading="lazy"
                 width="768"
                 height="432"
               />
@@ -136,71 +235,10 @@ const [flower, meaning, letter] = letters[0];
   <p class="footnote">
     《崩坏3》爱莉希雅非官方主题馆。版本资料见回忆长廊中的官方公告，壁纸沿用本站已有插画与来源标注。
   </p>
+  <RevealArt />
 </Collection>
 <script>
-  import { letters, localDay } from "../../features/letters.js";
-  const el = (id: string) => document.getElementById(id)!;
-  let offset = 0;
-  function display() {
-    const now = new Date();
-    const index = (localDay(now) + offset) % letters.length;
-    const [flower, meaning, body] = letters[index];
-    el("flower").textContent = flower + " · " + meaning;
-    el("letter-body").textContent = body;
-    el("date").textContent = now.toLocaleDateString("zh-CN", {
-      month: "long",
-      day: "numeric",
-    });
-    el("ordinal").textContent =
-      (offset ? "花庭来信" : "今日来信") +
-      "　 /　" +
-      String(index + 1).padStart(2, "0");
-  }
-  function turn(delta: number) {
-    offset = (offset + letters.length + delta) % letters.length;
-    display();
-  }
-  el("prev").onclick = () => turn(-1);
-  el("next").onclick = () => turn(1);
-  el("today").onclick = () => turn(-offset);
-  display();
-  window.addEventListener("pageshow", display);
-  function scheduleDay() {
-    const tomorrow = new Date();
-    tomorrow.setHours(24, 0, 0, 0);
-    setTimeout(
-      () => {
-        if (!offset) display();
-        scheduleDay();
-      },
-      tomorrow.getTime() - Date.now() + 250,
-    );
-  }
-  scheduleDay();
-  document.querySelector<HTMLElement>(".buttons")!.hidden = false;
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) display();
-  });
-  const note = document.querySelector<HTMLElement>(".saved")!;
-  for (const btn of document.querySelectorAll<HTMLButtonElement>(
-    "[data-wall]",
-  )) {
-    btn.hidden = false;
-    btn.onclick = () => {
-      note.hidden = false;
-      try {
-        localStorage.setItem("lyrain-ely3-wall", btn.dataset.wall!);
-        localStorage.setItem("lyrain-ely3-cycle", "0");
-        localStorage.setItem("lyrain-ely3-dailyWall", "0");
-        note.querySelector("span")!.textContent =
-          "已换上「" +
-          btn.closest("article")!.querySelector("h3")!.textContent +
-          "」";
-      } catch {
-        note.querySelector("span")!.textContent = "浏览器不允许保存壁纸设置。";
-      }
-    };
-  }
+  import "../../features/garden-letters.js";
 </script>
 <style>
   #letter {
@@ -360,6 +398,333 @@ const [flower, meaning, letter] = letters[0];
     .buttons button {
       padding: 8px;
       min-width: 35px;
+    }
+  }
+  #letter {
+    background:
+      radial-gradient(ellipse at top right, #e681ad19, transparent 65%),
+      var(--panel);
+    box-shadow: 0 12px 40px #7b164c08;
+  }
+  .paper {
+    min-width: 0;
+  }
+  .paper .row {
+    min-height: 40px;
+  }
+  .paper:has(.keepsakes[hidden]) {
+    padding-bottom: 67px;
+  }
+  .keepsakes button[aria-busy="true"] {
+    opacity: 0.55;
+    cursor: progress;
+  }
+  .paper #letter-body {
+    background: repeating-linear-gradient(
+      transparent 0 calc(1.9em - 1px),
+      #b98da326 calc(1.9em - 1px) 1.9em
+    );
+    background-origin: content-box;
+    min-height: 5.7em;
+    text-wrap: pretty;
+  }
+  .paper .row {
+    margin-top: 12px;
+  }
+  .keepsakes,
+  .swatches,
+  .letter-filters,
+  .card-tools label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .keepsakes {
+    margin-top: 12px;
+    border-top: 1px dashed var(--line);
+    padding-top: 12px;
+  }
+  .keepsakes button,
+  .swatches button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--wine);
+    background: transparent;
+    padding: 8px 14px;
+    min-height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .keepsakes svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+    fill: none;
+  }
+  #make-card {
+    margin-left: auto;
+  }
+  #keep[aria-pressed="true"] svg {
+    fill: currentColor;
+  }
+  #keep[aria-pressed="true"],
+  .keepsakes button:hover,
+  .swatches button:hover {
+    background: var(--tint);
+  }
+  .keepsakes button:disabled {
+    opacity: 0.65;
+  }
+  #mine[aria-pressed="true"],
+  .swatches button[aria-pressed="true"] {
+    background: var(--button);
+    color: white;
+  }
+  .hint,
+  #letter .hint {
+    color: var(--sub);
+    font: 13px/1.6 system-ui;
+    min-height: 0;
+    padding: 8px 0 0;
+  }
+  :global(body:has(dialog[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    color: var(--ink);
+    padding: clamp(14px, 3vw, 25px);
+    width: min(94vw, 560px);
+    max-width: 96vw;
+    max-height: 92dvh;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--paper);
+    box-shadow: 0 20px 80px #260e2a35;
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: #190d2bb3;
+  }
+  dialog h2 {
+    margin: 0;
+    font-size: 23px;
+  }
+  dialog .dismiss {
+    height: 38px;
+    width: 38px;
+    padding: 0;
+    font-size: 20px;
+  }
+  dialog input {
+    background: var(--panel);
+    color: var(--ink);
+    font: 16px/1.4 system-ui;
+    padding: 10px 13px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    min-width: 0;
+    flex: 1;
+  }
+  dialog input::placeholder {
+    color: var(--sub);
+  }
+  dialog input:focus-visible {
+    outline: 2px solid var(--wine);
+  }
+  .letter-filters {
+    margin: 18px 0 8px;
+  }
+  #mine {
+    padding: 10px 13px;
+  }
+  #letter-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: 50dvh;
+    overflow: auto;
+    margin-top: 8px;
+    padding: 3px;
+    overscroll-behavior: contain;
+  }
+  #letter-list :global(button) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1px 10px;
+    text-align: left;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 10px;
+    border-radius: 14px;
+    align-items: center;
+    min-width: 0;
+  }
+  #letter-list :global(button:is(:hover, [aria-current="true"])) {
+    background: var(--tint);
+    border-color: var(--wine);
+  }
+  #letter-list :global(button:focus-visible) {
+    outline-offset: -3px;
+  }
+  #letter-list :global(i) {
+    font: italic 17px Georgia;
+    color: var(--wine);
+    grid-row: span 2;
+  }
+  #letter-list :global(strong) {
+    font-size: 15px;
+  }
+  #letter-list :global(small) {
+    color: var(--sub);
+    font-size: 13px;
+  }
+  #postcard {
+    width: min(94vw, 475px);
+  }
+  .card-preview {
+    margin: 12px auto 18px;
+    width: min(100%, 35dvh);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 22px #46234122;
+  }
+  .card-preview :global(canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .card-tools {
+    font-size: 14px;
+  }
+  .swatches {
+    margin: 12px 0;
+  }
+  .swatches button {
+    flex: 1;
+  }
+  .card-tools .row > * {
+    flex: 1;
+    padding: 11px 0;
+  }
+  #manual-link {
+    width: 100%;
+    margin-top: 8px;
+  }
+  #viewer {
+    width: min(96vw, 1150px);
+  }
+  #frame {
+    display: grid;
+    place-items: center;
+    margin: 14px 0;
+    min-height: 130px;
+    touch-action: pan-y pinch-zoom;
+    background: var(--tint);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  #frame :global(img) {
+    display: block;
+    object-fit: contain;
+    max-height: min(60dvh, 780px);
+    max-width: 100%;
+  }
+  .view-tools {
+    justify-content: center;
+    margin-bottom: 12px;
+    gap: 9px;
+  }
+  .view-tools button {
+    min-width: 42px;
+    padding: 10px 15px;
+  }
+  #viewer a {
+    white-space: nowrap;
+  }
+  .frame img[data-near] {
+    background: var(--tint);
+  }
+  @media (min-width: 781px) and (min-height: 500px) {
+    #postcard[open] {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 24px;
+      align-items: center;
+      width: min(90vw, 800px);
+    }
+    #postcard > .row {
+      grid-column: 1/-1;
+    }
+    .card-preview {
+      margin: 0 auto;
+      width: min(100%, 50dvh);
+    }
+  }
+  @media (max-width: 500px) {
+    .keepsakes {
+      gap: 6px;
+    }
+    .keepsakes button {
+      padding: 8px 10px;
+      font-size: 13px;
+      flex: auto;
+      gap: 4px;
+    }
+    .paper #letter-body {
+      min-height: calc(5.7em + 7px);
+    }
+    .paper .row {
+      gap: 6px;
+    }
+    .paper .buttons button {
+      min-width: 40px;
+    }
+    .paper #flower {
+      min-height: 32px;
+    }
+    .stamp {
+      max-width: 70px;
+    }
+    .stamp small {
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 365px) {
+    .keepsakes button {
+      font-size: 12px;
+      padding-inline: 4px;
+    }
+    .paper .row small {
+      display: none;
+    }
+    .buttons {
+      flex: 1;
+      justify-content: space-between;
+    }
+    .view-tools {
+      gap: 6px;
+    }
+    .view-tools button {
+      padding-inline: 9px;
+    }
+    #letter-list :global(button) {
+      gap: 0 5px;
+      padding: 7px;
+    }
+    #letter-list :global(strong) {
+      font-size: 13px;
+    }
+    #letter-list :global(small) {
+      font-size: 12px;
+    }
+    #letter-list :global(i) {
+      font-size: 14px;
     }
   }
 </style>

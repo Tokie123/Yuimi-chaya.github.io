@@ -108,12 +108,14 @@ async function prime() {
     ["nav/index.html", "garden-mode"],
     ["library/index.html", null],
     ["journal/index.html", null],
+    ["elysia/index.html", null],
+    ["library/picks/index.html", null],
   ]) {
     const file = new URL(page, root);
     const html = await readFile(file, "utf8");
     const files = new Set();
     for (const [, name] of html.matchAll(
-      /<script\b[^>]*\bsrc="\/_astro\/((?:Layout|library|journal)\.[\w.-]+\.js)"/g,
+      /<script\b[^>]*\bsrc="\/_astro\/((?:Layout|library|journal|index|picks)\.[\w.-]+\.js)"/g,
     )) {
       await collect(name, files);
     }

@@ -4616,6 +4616,29 @@ async function bootLibrary() {
 }
 const startup = bootLibrary();
 
+// A theme list in another tab can change a bookmark while this page is
+// playing a show or sitting in the browser's back/forward cache.
+function refreshBookmarks() {
+  const latest = read("history", {});
+  let changed = false;
+  for (const [key, row] of Object.entries(latest)) {
+    if (!key.startsWith("anime:") || typeof row?.saved !== "boolean") continue;
+    const prior = historyMap[key];
+    if (!Number.isFinite(row.changed) || row.changed <= (prior?.changed ?? prior?.at ?? -1)) continue;
+    historyMap[key] = row;
+    if (row.saved !== prior?.saved || row.status !== prior?.status) changed = true;
+  }
+  if (!changed) return;
+  if (current) $("#save").textContent = record(current).saved ? "已收藏" : "收藏";
+  if (home || tab === "shelf") search();
+}
+window.addEventListener("storage", e => {
+  if (e.key === "lyrain-library-history") refreshBookmarks();
+});
+window.addEventListener("pageshow", e => {
+  if (e.persisted) refreshBookmarks();
+});
+
 async function openLinkedBook() {
   const hash = location.hash;
   const requested = new URLSearchParams(hash.slice(1)).get("read");

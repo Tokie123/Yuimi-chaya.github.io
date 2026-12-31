@@ -6,6 +6,8 @@ const astroDir = new URL("_astro/", distDir);
 const failures = [];
 
 const fileBudgets = [
+  ["Flower letters HTML", "elysia/index.html", 45000],
+  ["Themed watchlists HTML", "library/picks/index.html", 65000],
   ["Cabinet HTML", "collection/index.html", 78_000],
   ["Monthly notebook HTML", "journal/index.html", 45_000],
   ["Weekly edition HTML", "weekly/index.html", 68_000],
@@ -102,7 +104,7 @@ try {
     if (!page.includes('href="https://pan.lyrain.cn/"')) failures.push("Missing drive link");
   }
   // Verify the initial graph after Astro has named the final chunks.
-  for (const [route, budget] of [["", 50_000], ["nav/", 61_000], ["library/", 132_000], ["journal/", 16_000]]) {
+  for (const [route, budget] of [["", 50_000], ["nav/", 61_000], ["library/", 132_000], ["journal/", 16_000], ["elysia/", 15_000]]) {
     const html = await readFile(new URL(route+"index.html",distDir),"utf8");
     const hints = [...html.matchAll(/rel="modulepreload" href="\/_astro\/([\w.-]+\.js)"/g)].map(m=>m[1]);
     if (!hints.length || hints.length!==new Set(hints).size) failures.push("No usable module hints on /"+route);
@@ -110,6 +112,13 @@ try {
     recordBudget("Preloaded modules on /"+route, sizes.reduce((n,f)=>n+f.size,0), budget);
     if (route && (!html.includes("<style data-page-theme>") || html.includes('rel="stylesheet"')))
       failures.push("Review render-blocking styles on /"+route);
+  }
+  for (const route of ["elysia/","library/picks/"]) {
+    const html = await readFile(new URL(route+"index.html",distDir),"utf8");
+    if (/rel="stylesheet"|rel="modulepreload" href="[^"]*postcard/.test(html))
+      failures.push("Keep styles inline and postcard export on demand on /"+route);
+    if (!html.includes("data-near=") || !html.includes('srcset="/features/'))
+      failures.push("Missing deferred images or responsive header on /"+route);
   }
   const covers = JSON.parse(await readFile(new URL("../src/core/content/responsive-covers.json", import.meta.url), "utf8"));
   let bytes = 0;

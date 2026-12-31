@@ -1,5 +1,7 @@
 ---
 import { existsSync } from "node:fs";
+import NearImage from "../../themes/fuyukawa-kagari/elysia/NearImage.astro";
+import RevealArt from "../../features/RevealArt.astro";
 import Collection from "../../features/Collection.astro";
 import { wallpapers } from "../../themes/fuyukawa-kagari/elysia/theme";
 import { shows } from "../../library/listings";
@@ -35,6 +37,8 @@ const favorites = [363957, 375817, 2585].map(
 
 <Collection
   issue="02"
+  responsiveCover
+  mobileArt="D"
   label="花庭书影　 /　 WATCHLIST"
   title="主题番单"
   description="从夏日海岛到少女乐队，八份无剧透主题番单，二十四部动画和站长的口袋名单。"
@@ -51,7 +55,8 @@ const favorites = [363957, 375817, 2585].map(
     <div>
       <span class="kicker">EDITOR’S PICK</span><h2>站长推荐</h2><a
         class="more"
-        href="/about/">更多喜欢的故事 ↗</a>
+        href="/about/">更多喜欢的故事 ↗</a
+      >
     </div>
     {
       favorites.map(({ id, name, tag }, i) => (
@@ -77,10 +82,30 @@ const favorites = [363957, 375817, 2585].map(
         ))
       }
     </div>
+    <div id="filters" hidden>
+      <div class="pick-query">
+        <input
+          type="search"
+          id="pick-search"
+          aria-label="搜索片名、年份或心情"
+          autocomplete="off"
+          placeholder="搜片名、年份或心情"
+        />
+        <button id="only-saved" class="soft" aria-pressed="false"
+          >只看收藏</button
+        >
+      </div>
+      <div class="row">
+        <output id="pick-count"></output>
+        <button id="clear-picks" class="more" hidden>清除筛选</button>
+        <a class="more" href="/library/?type=shelf">书影收藏 ↗</a>
+      </div>
+      <p role="status" id="pick-tip" hidden></p>
+    </div>
   </section>
   {
     menus.map(({ title, slug, intro, entries }, i) => (
-      <section id={slug} class="shelf" style={"--hue:" + (185 + i * 38)}>
+      <section id={slug} class="shelf">
         <div class="row">
           <>
             <span class="kicker">LIST　0{i + 1}</span>
@@ -98,10 +123,9 @@ const favorites = [363957, 375817, 2585].map(
             <article class="sheet" id={"work-" + id}>
               <a class="item" href={link}>
                 {hasArt ? (
-                  <img
+                  <NearImage
                     width="120"
                     height="168"
-                    loading="lazy"
                     alt=""
                     src={"/library/thumbs/s/" + id + ".webp"}
                   />
@@ -121,9 +145,14 @@ const favorites = [363957, 375817, 2585].map(
                 </div>
               </a>
               <p>{note}</p>
-              <a href={link} class="more" aria-label={"在书影打开" + name}>
-                去书影打开 ↗
-              </a>
+              <div class="row work-buttons">
+                <a href={link} class="more" aria-label={"在书影打开" + name}>
+                  去书影打开 ↗
+                </a>
+                <button class="soft" hidden>
+                  ♡ 收藏
+                </button>
+              </div>
             </article>
           ))}
         </div>
@@ -135,9 +164,90 @@ const favorites = [363957, 375817, 2585].map(
       </section>
     ))
   }
+  <RevealArt />
 </Collection>
+<script>
+  import "../../features/watchlist.js";
+</script>
 <style>
-  .shelf:target, .sheet:target {
+  #filters {
+    margin-top: 16px;
+  }
+  .pick-query {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  #pick-search {
+    font: 16px/1.5 system-ui;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--panel);
+    padding: 10px 14px;
+    flex: 1;
+    min-width: 0;
+    color: var(--ink);
+  }
+  #pick-search::placeholder {
+    color: var(--sub);
+  }
+  #pick-search:focus-visible {
+    outline: 2px solid var(--wine);
+  }
+  #only-saved {
+    min-height: 44px;
+    border-radius: 15px;
+    padding-inline: 16px;
+  }
+  #filters .row {
+    margin-top: 10px;
+    font-size: 13px;
+    justify-content: flex-start;
+    color: var(--sub);
+  }
+  #clear-picks {
+    background: none;
+  }
+  #filters .row a {
+    margin-left: auto;
+  }
+  #pick-tip {
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .work-buttons {
+    clear: both;
+    gap: 6px;
+  }
+  .work-buttons button {
+    padding: 8px 14px;
+  }
+  #filters [aria-pressed="true"],
+  .work-buttons [aria-pressed="true"] {
+    background: var(--button);
+    color: white;
+  }
+  .item img[data-near] {
+    background: var(--tint);
+  }
+  @media (max-width: 400px) {
+    #filters .row {
+      gap: 6px;
+      font-size: 12px;
+    }
+    #filters .more {
+      font-size: 12px;
+    }
+    #only-saved {
+      padding-inline: 10px;
+      font-size: 13px;
+    }
+    .work-buttons button {
+      padding: 9px 12px;
+    }
+  }
+  .shelf:target,
+  .sheet:target {
     scroll-margin-top: 8vh;
     outline: 2px solid var(--rose, #b94876);
     outline-offset: 5px;
@@ -207,25 +317,94 @@ const favorites = [363957, 375817, 2585].map(
     box-shadow: 0 4px 12px #280d2d1a;
   }
   .jacket {
+    --sky: 208;
+    --horizon: 15;
+    color: white;
+    position: relative;
+    overflow: hidden;
     display: grid;
-    place-items: center;
+    align-items: end;
+    text-align: center;
+    padding-bottom: 10px;
+    font:
+      italic 11px Georgia,
+      serif;
     background:
-      radial-gradient(circle at 65% 30%, #ffffff38 20%, transparent 21%),
+      radial-gradient(
+        circle at 68% 33%,
+        #fff6d3 0 10%,
+        #ffe6b794 11%,
+        transparent 30%
+      ),
       linear-gradient(
-        35deg,
-        hsl(var(--hue) 40% 25%),
-        hsl(calc(var(--hue) + 45) 70% 74%)
+        175deg,
+        hsl(var(--sky) 55% 38%),
+        hsl(var(--sky) 77% 70%) 35%,
+        hsl(var(--horizon) 89% 84%) 57%,
+        hsl(var(--sky) 60% 48%) 58%,
+        hsl(var(--sky) 59% 18%) 92%
       );
-    color: #fff;
-    font: 12px var(--serif);
     outline: 1px solid #fff7;
-    outline-offset: -6px;
+    outline-offset: -5px;
+  }
+  .jacket::before,
+  .jacket::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 38%;
+    top: 37%;
+    background: hsl(var(--sky) 50% 31% / 0.78);
+    clip-path: polygon(
+      0 3%,
+      11% 24%,
+      16% 22%,
+      25% 34%,
+      27% 33%,
+      42% 46%,
+      54% 52%,
+      0 61%
+    );
+  }
+  .jacket::after {
+    transform: scaleX(-1);
+    top: 43%;
+    background: hsl(var(--sky) 50% 25% / 0.94);
+    clip-path: polygon(0 0, 17% 30%, 30% 31%, 37% 48%, 65% 58%, 0 76%);
   }
   .jacket b {
-    font: 34px var(--serif);
+    position: absolute;
+    left: 23%;
+    top: 15%;
+    font-size: 15px;
+    text-shadow:
+      21px -8px #fff8,
+      10px 9px #fff6;
   }
   .jacket em {
-    letter-spacing: 0.1em;
+    position: relative;
+    z-index: 1;
+    letter-spacing: 0.08em;
+  }
+  #work-114685 .jacket {
+    --sky: 235;
+    --horizon: 345;
+  }
+  #work-329906 .jacket {
+    --sky: 338;
+    --horizon: 32;
+  }
+  #work-375817 .jacket {
+    --sky: 272;
+    --horizon: 10;
+  }
+  #work-16235 .jacket {
+    --sky: 223;
+    --horizon: 338;
+  }
+  #work-282 .jacket {
+    --sky: 23;
+    --horizon: 46;
   }
   .works p {
     margin: 14px 0;
