@@ -43,7 +43,8 @@ self.addEventListener("fetch", (e) => {
     (r.mode === "navigate" || r.headers.get("accept")?.includes("text/html"));
   if (!shell && !staticAsset(u)) return;
   const key = shell ? u.pathname : r;
-  const reload = r.cache === "reload" || r.cache === "no-cache";
+  const reload = r.cache === "reload" || r.cache === "no-cache" ||
+    (shell && u.searchParams.has("_ui_retry"));
   const storage = caches.open(bucket).catch(() => null);
   const prior = storage.then((cache) => cache?.match(key)).catch(() => null);
   let write;

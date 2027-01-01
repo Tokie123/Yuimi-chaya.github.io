@@ -32,6 +32,52 @@ export function compactBootstrap(html) {
   );
 }
 
+// A cached document can outlive its hashed module on Pages. Check only a
+// failed, local startup resource. A slow/offline request must never reload.
+export function recoverStartup() {
+  const page = new URL(location.href);
+  const flag = "_ui_retry";
+  const retried = page.searchParams.has(flag);
+  if (retried) {
+    page.searchParams.delete(flag);
+    history.replaceState(history.state, "", page);
+  }
+  let checking = false;
+  let edited = false;
+  const protect = () => { edited = true; };
+  const failed = async ({ target }) => {
+    if (checking || !target?.matches?.(
+      'script[type="module"][src^="/_astro/"],link[rel="modulepreload"][href^="/_astro/"]'
+    )) return;
+    const file = new URL(target.src || target.href);
+    if (file.origin !== page.origin) return;
+    checking = true;
+    try {
+      const response = await fetch(file, {method:"HEAD", cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"});
+      if (![404,410].includes(response.status) || page.href !== location.href) return;
+      if (!retried && !edited) {
+        page.searchParams.set(flag, "1");
+        location.replace(page.href);
+        return;
+      }
+      const notify = () => {
+        const a = document.createElement("a");
+        a.textContent = "页面已更新，点此重新打开";
+        a.href = page.href;
+        a.style.cssText = "position:fixed;inset:10px 12px auto;z-index:99999;background:#81345b;color:white;text-align:center;padding:12px;border-radius:14px";
+        document.body.prepend(a);
+      };
+      if (document.body) notify();
+      else addEventListener("DOMContentLoaded",notify,{once:true});
+    } catch {
+      // Connection failures and offline visits keep the original page intact.
+    }
+  };
+  addEventListener("input",protect,{once:true,capture:true});
+  addEventListener("error",failed,true);
+  addEventListener("load",()=>removeEventListener("error",failed,true),{once:true});
+}
+
 export function insertHints(html, files) {
   const unique = [...new Set(files)].filter(
     (file) =>
@@ -131,7 +177,11 @@ async function prime() {
         : await embedStyles(html, (name) =>
             readFile(new URL(name, assets), "utf8"),
           );
-    await writeFile(file, insertHints(compactBootstrap(output), files));
+    const guarded = output.replace(/<meta charset="utf-8"\s*\/?>/i, (tag) =>
+      tag + "<script>(" + recoverStartup.toString() + ")();</script>"
+    );
+    if (guarded === output) throw Error("Missing early charset in " + page);
+    await writeFile(file, insertHints(compactBootstrap(guarded), files));
     console.log(page, files.size, "early modules");
   }
 }

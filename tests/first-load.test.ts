@@ -7,6 +7,7 @@ import {
   embedStyles,
   embedRide,
   compactBootstrap,
+  recoverStartup,
 } from "../scripts/prime-shells.mjs";
 
 test("inline startup minification preserves module, data, and marked script tags", () => {
@@ -283,4 +284,68 @@ test("visited feature pages are available offline without caching queries or arb
   }
   assert.equal(sw.trigger("/features/private.webp").answer, undefined);
   assert.equal(sw.trigger("/journal/private/").answer, undefined);
+});
+
+test("stale entry recovery preserves deep links and only reloads once on a confirmed removal", async () => {
+  const script = compactBootstrap(
+    "<script>(" + recoverStartup.toString() + ")();</script>",
+  ).slice(8, -9);
+  const original = origin + "/library/?type=recent&q=%E6%98%9F#read=book";
+  async function run(status: number, edited = false, previous = false) {
+    const page = new URL(original);
+    if (previous) page.searchParams.set("_ui_retry", "1");
+    const requests: string[] = [],
+      actions: string[] = [],
+      handlers: Record<string, Function> = {};
+    const location = {
+      href: page.href,
+      replace: (url: string) => actions.push(url),
+    };
+    const context = {
+      URL,
+      location,
+      history: {
+        state: null,
+        replaceState: (_: unknown, _title: string, url: URL) => {
+          location.href = url.href;
+        },
+      },
+      addEventListener: (key: string, fn: Function) => {
+        handlers[key] = fn;
+      },
+      document: {
+        body: { prepend: () => actions.push("prompt") },
+        createElement: () => ({ style: {} }),
+      },
+      fetch: async (url: URL) => {
+        requests.push(url.href);
+        return { status };
+      },
+    };
+    vm.runInNewContext(script, context);
+    assert.deepEqual(requests, []);
+    if (edited) handlers.input();
+    await handlers.error({
+      target: { matches: () => false, src: origin + "/image.png" },
+    });
+    await handlers.error({
+      target: {
+        matches: () => true,
+        src: "https://third-party.test/_astro/old.js",
+      },
+    });
+    assert.deepEqual(requests, []);
+    for (let i = 0; i < 2; i++)
+      await handlers.error({
+        target: { matches: () => true, src: origin + "/_astro/old.js" },
+      });
+    assert.equal(requests.length, 1);
+    assert.equal(location.href, original);
+    return actions;
+  }
+  assert.deepEqual(await run(404), [original.replace("#", "&_ui_retry=1#")]);
+  assert.deepEqual(await run(410, false, true), ["prompt"]);
+  assert.deepEqual(await run(404, true), ["prompt"]);
+  for (const status of [200, 403, 500, 503])
+    assert.deepEqual(await run(status), []);
 });
