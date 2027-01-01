@@ -31,7 +31,7 @@ import {
   showReviews,
   subjectInfo,
 } from "./subject";
-import { catalogParts, inCatalogOrder, partCount, unpackCatalog } from "./catalog-parts.js";
+import { catalogParts, inCatalogOrder, unpackCatalog } from "./catalog-parts.js";
 import { createWatch } from "./watch.js";
 import {
   roadsFor,
@@ -689,7 +689,9 @@ function search() {
   $("#cards").replaceChildren();
   if (personalTab() && shelfView) {
     const any = Object.values(historyMap).some(r => tab === "shelf" ? r?.saved : r?.at);
-    results = shelfView.prepare(results, tab === "recent", any, !!loadingShelf);
+    results = shelfView.prepare(
+      results, tab === "recent", any, !!loadingShelf, !!missingParts.size || !!errors.length,
+    );
   }
   $("#shuffle").disabled = !results.length;
   if (home) return drawHome();
@@ -1030,8 +1032,9 @@ function bookRow(item) {
   };
 }
 const shards = new Map(),
-  inFlight = new Map();
-async function readShard(i) {
+  inFlight = new Map(),
+  missingParts = new Set();
+async function readShard(i, targeted) {
   const version = initial.partVersions?.[i] || edition;
   const prefix = initial.partVersions
     ? "/library/catalog-v2-"
@@ -1066,17 +1069,16 @@ async function readShard(i) {
     try {
       const response = await resource(
         path,
-        AbortSignal.timeout(saved ? 2600 : 6000),
+        AbortSignal.timeout(saved ? 2600 : targeted ? 18000 : 10000),
       );
       stored = response.clone();
       list = await decode(response);
     } catch {
       stored = null;
-      list = await decode(
-        saved || (await cache?.match("/library/catalog-" + i + ".bin")),
-      );
+      list = await decode(saved);
     }
   }
+  missingParts.delete(i);
   shards.set(i, list);
   if (cache && stored)
     void cache
@@ -1098,8 +1100,8 @@ async function readCatalog(ids) {
       if (!inFlight.has(i))
         inFlight.set(
           i,
-          readShard(i)
-            .catch(() => {})
+          readShard(i, !!ids)
+            .catch(() => missingParts.add(i))
             .finally(() => inFlight.delete(i)),
         );
       await inFlight.get(i);
@@ -1110,19 +1112,19 @@ async function readCatalog(ids) {
       Array.from({ length: Math.min(3, queue.length) }, worker),
     );
   const rows = inCatalogOrder(needed.map((i) => shards.get(i) || []));
-  const keys =
-    ids && new Set(rows.map((s) => workKey("anime", s.title, s.year)));
-  // An old mirror may still serve the previous sequential layout. If a
-  // requested title is missing, use the complete directory before giving up.
-  if (ids && needed.length < partCount && ids.some((k) => !keys.has(k)))
-    return readCatalog();
+  // A failed personal lookup must not fan out to the other five files or
+  // the full JSON catalog. Keep successful rows and offer a targeted retry.
+  if (ids && window.DecompressionStream) return rows;
   if (needed.some((i) => !shards.has(i))) {
     try {
       const list = await json(
         "/library/shows.json?v=" + edition,
         AbortSignal.timeout(5500),
       );
-      if (Array.isArray(list) && list.length) return list;
+      if (Array.isArray(list) && list.length) {
+        missingParts.clear();
+        return list;
+      }
     } catch {}
     if (!errors.includes("番剧完整目录")) errors.push("番剧完整目录");
   }
@@ -1131,6 +1133,13 @@ async function readCatalog(ids) {
 function retryMissing() {
   const target = $("#retry");
   target.replaceChildren();
+  if (missingParts.size && (personalTab() || home) && !pending.has("anime")) {
+    target.append(button("部分记录尚未载入 · 重试", async (e) => {
+      e.currentTarget.disabled = true;
+      if (personalTab()) await openShelf();
+      else await bootLibrary();
+    }));
+  }
   if (!errors.length) return;
   target.append(
     button("重新加载缺失目录", async (e) => {

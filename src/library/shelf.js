@@ -193,7 +193,7 @@ export function createShelf(api) {
     }
     tools.append(bar);
   }
-  function prepare(items, isRecent, hasRecords, loading) {
+  function prepare(items, isRecent, hasRecords, loading, unavailable) {
     recent = isRecent;
     lastDay = "";
     const { folders, pinned, list } = settings;
@@ -266,42 +266,50 @@ export function createShelf(api) {
       recent,
     );
     cards.dataset.shelf = list ? "list" : "grid";
-    if (!rows.length) empty(canFilter, loading);
+    const delayed =
+      unavailable && hasRecords && !api.filtered() && !filter && !group;
+    if (!rows.length) empty(canFilter, loading, delayed);
     const label = rows.length
       ? rows.length + " 部作品"
       : loading
         ? "正在查找记录…"
-        : canFilter
-          ? "没有匹配的作品"
-          : "仅保存在此浏览器";
+        : delayed
+          ? "部分目录暂不可用"
+          : canFilter
+            ? "没有匹配的作品"
+            : "仅保存在此浏览器";
     $("#stats").textContent = label;
     $(".options").hidden = !canFilter;
     $("#genre-choice").hidden = !canFilter;
     return rows.map((r) => r.item);
   }
-  function empty(filtered, loading) {
+  function empty(filtered, loading, delayed) {
     const el = make("div");
     el.className = "shelf-empty";
     const heading = loading
       ? "正在整理书架…"
-      : filtered
-        ? "这里暂时没有匹配的作品"
-        : recent
-          ? "从一章或一集开始"
-          : "留一格给喜欢的故事";
+      : delayed
+        ? "记录仍在本机"
+        : filtered
+          ? "这里暂时没有匹配的作品"
+          : recent
+            ? "从一章或一集开始"
+            : "留一格给喜欢的故事";
     const text = loading
       ? "正在查找已保存的作品。"
-      : filtered
-        ? "可重置筛选，或在管理源中检查作品来源。"
-        : recent
-          ? "在站内阅读或播放后，下次从上次停下的地方继续。"
-          : "在番剧详情或小说阅读器中点「收藏」，就能在这里分组、置顶和查看进度。";
+      : delayed
+        ? "作品目录暂时没能载入。可点上方重试，或等网络恢复后再来。"
+        : filtered
+          ? "可重置筛选，或在管理源中检查作品来源。"
+          : recent
+            ? "在站内阅读或播放后，下次从上次停下的地方继续。"
+            : "在番剧详情或小说阅读器中点「收藏」，就能在这里分组、置顶和查看进度。";
     el.append(make("h2", heading), make("p", text));
     if (!loading) {
       const actions = make("div");
       const pick = make("a", "挑选番单 ↗");
       pick.href = "/library/picks/";
-      if (filtered)
+      if (filtered && !delayed)
         actions.append(
           button("重置筛选", () => {
             reset();
