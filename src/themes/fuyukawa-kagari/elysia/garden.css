@@ -1198,3 +1198,86 @@ html:has(#g-dialog[open]) {
   .garden-personal #g-add {padding-inline:9px}
   .garden-personal #g-add svg {display:none}
 }
+
+/* Links stay in normal flow, so the touch keyboard cannot cover a popup. */
+.g-quick {
+  margin: 12px 0 18px;
+  padding: 10px 14px 12px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+}
+.g-quick header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--deep);
+}
+.g-quick header button {
+  margin-left: auto;
+  min-height: 32px;
+  color: var(--rose);
+}
+.g-quick > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.g-quick a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 13px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--rose) 5%, transparent);
+}
+.g-quick a:hover,
+.g-quick a:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--rose) 11%, transparent);
+}
+.g-quick .garden-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+.g-quick a > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.g-quick a :is(strong, small) {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.g-quick small {
+  font-size: 12px;
+  color: var(--deep);
+}
+.g-quick a > small {
+  color: var(--rose);
+}
+@media (max-width: 850px) {
+  .g-quick {
+    padding: 5px 10px 9px;
+  }
+  .g-quick header {
+    padding-inline: 4px;
+  }
+  .g-quick header small {
+    display: none;
+  }
+  .g-quick > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .g-quick a {
+    padding: 5px 10px;
+  }
+}

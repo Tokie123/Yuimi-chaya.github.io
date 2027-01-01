@@ -5,15 +5,52 @@ const keys = ["custom", "favorites", "recent", "pins"];
 const gardenKey = (field) => "lyrain-garden-" + field;
 const libraryKey = "lyrain-library-history";
 const format = "lyrain-personal-1";
-export function snapshot(storage) {
+const shelfKey = "lyrain-library-shelves-v1";
+// Local grouping is included only in an explicit file export. Existing cloud
+// profiles and history-only transfers keep their previous scope.
+function validateShelves(input) {
+  const ids = (rows) => {
+    if (
+      !Array.isArray(rows) ||
+      !rows.every((k) => typeof k === "string" && /^(anime|book):/.test(k))
+    )
+      throw Error("书架作品编号无效");
+    return distinct(rows);
+  };
+  if (
+    !input ||
+    typeof input.list !== "boolean" ||
+    !Array.isArray(input.folders)
+  )
+    throw Error("书架设置无效");
+  const folders = new Map();
+  for (const pair of input.folders) {
+    if (
+      !Array.isArray(pair) ||
+      typeof pair[0] !== "string" ||
+      !pair[0].trim() ||
+      pair[0].length > 24
+    )
+      throw Error("分组名称无效");
+    const name = pair[0].trim();
+    folders.set(
+      name,
+      distinct([...(folders.get(name) || []), ...ids(pair[1])]),
+    );
+  }
+  return { folders: [...folders], pinned: ids(input.pinned), list: input.list };
+}
+export function snapshot(storage, includeShelves = false) {
   const garden = {};
   for (const k of keys) {
     const value = storage.getItem(gardenKey(k));
     if (value !== null) garden[k] = JSON.parse(value);
   }
+  const shelves = includeShelves && storage.getItem(shelfKey);
   return {
     format,
     garden,
+    ...(shelves ? { shelves: validateShelves(JSON.parse(shelves)) } : {}),
     history: JSON.parse(storage.getItem(libraryKey) || "{}"),
   };
 }
@@ -65,6 +102,9 @@ export function normalizeBackup(data) {
   return {
     format,
     garden,
+    ...(!legacy && Object.hasOwn(data, "shelves")
+      ? { shelves: validateShelves(data.shelves) }
+      : {}),
     history: mergeRecords(
       {},
       { format: "lyrain-history-1", history: data.history },
@@ -73,7 +113,7 @@ export function normalizeBackup(data) {
 }
 export function restoreBackup(storage, data) {
   const incoming = normalizeBackup(data),
-    local = snapshot(storage);
+    local = snapshot(storage, !!incoming.shelves);
   const writes = new Map();
   for (const k of keys) {
     const source = incoming.garden[k];
@@ -102,6 +142,16 @@ export function restoreBackup(storage, data) {
         }),
       ),
     );
+  if (incoming.shelves) {
+    const current = local.shelves,
+      next = incoming.shelves;
+    const merged = validateShelves({
+      list: current?.list ?? next.list,
+      folders: [...(current?.folders || []), ...next.folders],
+      pinned: [...(current?.pinned || []), ...next.pinned],
+    });
+    writes.set(shelfKey, JSON.stringify(merged));
+  }
   const previous = [];
   try {
     for (const [key, value] of writes) {
@@ -116,7 +166,7 @@ export function restoreBackup(storage, data) {
     throw Error("浏览器存储空间不足或不允许写入");
   }
 }
-function counts({ garden: g, history }) {
+function counts({ garden: g, history, shelves }) {
   const list = Object.values(history);
   return (
     "导航收藏 " +
@@ -132,7 +182,13 @@ function counts({ garden: g, history }) {
     " · 足迹 " +
     list.filter((r) => r.at).length +
     " · 书签 " +
-    list.reduce((n, r) => n + (r.notes?.length || 0), 0)
+    list.reduce((n, r) => n + (r.notes?.length || 0), 0) +
+    (shelves
+      ? "\n书架分组 " +
+        shelves.folders.length +
+        " · 置顶 " +
+        shelves.pinned.length
+      : "")
   );
 }
 export function openBackup() {
@@ -141,7 +197,7 @@ export function openBackup() {
   dialog.setAttribute("aria-label", "导航与书影备份");
   dialog.innerHTML = `<header><h2>导航与书影备份</h2><button aria-label="关闭">×</button></header>
     <p class="summary"></p>
-    <p>包含网址、访问记录、书架、进度与笔记。备份是明文文件，请妥善保管。不会导出密码、本地书籍或影音文件。</p>
+    <p>包含网址、访问记录、书架分组、进度与笔记。备份是明文文件，请妥善保管。不会导出密码、本地书籍或影音文件。</p>
     <button class="center">个人数据中心 · 云同步与历史版本</button><div><button class="download">导出备份</button><button class="choose">选择备份文件</button>
     <input type="file" accept=".json,application/json" hidden></div>
     <p role="status"></p><button class="apply" hidden>确认合并并刷新</button>`;
@@ -150,7 +206,7 @@ export function openBackup() {
   const file = find("input"),
     msg = find('[role="status"]'),
     apply = find(".apply");
-  const get = () => normalizeBackup(snapshot(localStorage));
+  const get = () => normalizeBackup(snapshot(localStorage, true));
   dialog.onclose = () => dialog.remove();
   find("header button").onclick = () => dialog.close();
   try {

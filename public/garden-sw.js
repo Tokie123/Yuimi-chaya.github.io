@@ -1,10 +1,13 @@
 // Cache only shared, same-origin UI resources. Never persist query strings
 // from searches, private API results, reader content or audio/video here.
 const bucket = "lyrain-shell-2";
-const pages = new Set(["/", "/nav/", "/library/", "/post/"]);
+const pages = new Set([
+  "/", "/nav/", "/library/", "/post/", "/elysia/", "/weekly/",
+  "/library/picks/", "/journal/", "/collection/", "/night-line/",
+]);
 const modulePath = /^\/_astro\/[\w.-]+\.(?:js|css|woff2)$/;
 const imagePath =
-  /^\/(?:brand\/ego(?:-\d+\.png|\.svg)|elysia\/(?:fast\/[A-E]-(?:wide|portrait|phone)\.avif|[A-E]-card\.webp|picker\.webp)|themes\/fuyukawa-kagari\/assets\/profile\.webp)$/;
+  /^\/(?:brand\/ego(?:-\d+\.png|\.svg)|features\/(?:[A-E]|post)\.webp|elysia\/(?:fast\/[A-E]-(?:wide|portrait|phone)\.avif|[A-E]-card\.webp|picker\.webp)|themes\/fuyukawa-kagari\/assets\/profile\.webp)$/;
 const staticAsset = (u) =>
   (!u.search || u.search === "?v=2") &&
   (modulePath.test(u.pathname) || imagePath.test(u.pathname));

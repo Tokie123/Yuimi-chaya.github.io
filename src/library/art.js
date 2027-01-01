@@ -23,6 +23,7 @@ export function loadArt(img, src, fallback, deferred = false, book = false) {
   img.onerror = () => {
     if (!retried && path.startsWith(base)) {
       retried = true;
+      img.removeAttribute("src");
       setTimeout(() => {
         if (img.isConnected) img.src = path;
       }, 450);
@@ -56,11 +57,12 @@ export function loadCover(img, source, fallback, book = false) {
   const local = source?.startsWith(location.origin + "/")
     ? source.slice(location.origin.length)
     : source;
-  const compact = globalThis.matchMedia?.("(max-width: 600px)")?.matches ||
-    globalThis.navigator?.connection?.saveData;
+  const compact = globalThis.matchMedia?.("(max-width: 600px)")?.matches;
+  const tiny = globalThis.navigator?.connection?.saveData ||
+    (compact && globalThis.matchMedia?.("(max-resolution: 1.2dppx)")?.matches);
   const path = local?.replace(
     /^\/library\/posters\/(\d+\.webp)$/,
-    compact ? "/library/thumbs/s/$1" : "/library/thumbs/$1",
+    tiny ? "/library/thumbs/xs/$1" : compact ? "/library/thumbs/s/$1" : "/library/thumbs/$1",
   );
   loadArt(
     img,

@@ -257,3 +257,30 @@ test("tall phone wallpapers reuse a fresh response without caching other URLs", 
   }
   assert.equal(count, 4);
 });
+
+test("visited feature pages are available offline without caching queries or arbitrary paths", async () => {
+  let online = true;
+  const sw = simulate(async () => {
+    if (!online) throw Error("offline");
+    return page("feature");
+  });
+  for (const path of [
+    "/library/picks/",
+    "/elysia/",
+    "/weekly/",
+    "/journal/",
+    "/night-line/",
+    "/collection/",
+  ]) {
+    online = true;
+    await sw.trigger(path + "?q=private").done;
+    assert.ok(!sw.entries.has(path));
+    await sw.trigger(path).done;
+    online = false;
+    const { answer, done } = sw.trigger(path);
+    assert.equal(await (await answer)?.text(), "feature");
+    await done;
+  }
+  assert.equal(sw.trigger("/features/private.webp").answer, undefined);
+  assert.equal(sw.trigger("/journal/private/").answer, undefined);
+});

@@ -31,6 +31,7 @@ import {
   showReviews,
   subjectInfo,
 } from "./subject";
+import { catalogParts, inCatalogOrder, partCount, unpackCatalog } from "./catalog-parts.js";
 import { createWatch } from "./watch.js";
 import {
   roadsFor,
@@ -252,7 +253,87 @@ airSeason.onchange = async () => {
   }
   search();
 };
+const personalTab = () => tab === "shelf" || tab === "recent";
+let shelfView,
+  shelfModule,
+  loadingShelf = 0;
+function startShelf() {
+  if (shelfModule) return;
+  shelfModule = import("./shelf.js")
+    .then(({ createShelf }) => {
+      shelfView = createShelf({
+        $,
+        read,
+        make,
+        button,
+        go,
+        openWork,
+        record,
+        sheet,
+        search,
+        drawCard,
+        episodeKey,
+        identity,
+        filtered: () => !!($("#q").value || genre || filterSource.value),
+        reset() {
+          $("#q").value = "";
+          resetFilters();
+          updateList();
+        },
+        playable: (i) =>
+          i.official?.length ||
+          i.sources.some((n) => !off.has(n)) ||
+          (i.sites?.DM84 && !off.has("DM84")),
+      });
+      if (personalTab()) search();
+    })
+    .catch(() => {
+      // The original gallery is a working fallback if this optional chunk is unavailable.
+      shelfModule = null;
+      if (personalTab()) updateList();
+    });
+}
+
+async function loadRecordedWorks(wanted) {
+  const known = new Set(catalog.map(identity));
+  const missing = wanted.filter((k) => !known.has(k));
+  await Promise.all(
+    ["anime", "book"].map((kind) => {
+      const ids = missing.filter((k) => k.startsWith(kind + ":"));
+      if (!ids.length) return;
+      if (kind !== "anime" || pending.has(kind)) return init(kind);
+      return loadCatalog(kind, false, false, ids);
+    }),
+  );
+}
+
+// Seed entries and local imports can satisfy a visit without either full catalog.
+async function openShelf() {
+  const section = tab;
+  const wanted = Object.keys(historyMap).filter((k) =>
+    section === "shelf" ? historyMap[k]?.saved : historyMap[k]?.at,
+  );
+  loadingShelf++;
+  startShelf();
+  try {
+    updateList();
+    if (!wanted.length) return;
+    await Promise.all([
+      loadCatalog("anime", true, true),
+      loadCatalog("book", true, true),
+    ]);
+    if (section !== tab) return;
+    await merge();
+    if (section !== tab) return;
+    await loadRecordedWorks(wanted);
+  } finally {
+    loadingShelf--;
+    if (personalTab() && !results.length) search();
+  }
+}
 function go(destination, explore = false, full = false) {
+  if (personalTab() || ["recent", "shelf"].includes(destination)) $("#q").value = "";
+  shelfView?.reset();
   tab = destination;
   shelfFilter = "";
   browsing = explore;
@@ -268,6 +349,7 @@ function go(destination, explore = false, full = false) {
       ? location.pathname
       : "?type=" + tab + (full ? "&full=1" : ""),
   );
+  if (personalTab()) return void openShelf();
   updateList();
   if (home) void bootLibrary();
   else if (full) void loadCatalog("book", true);
@@ -424,6 +506,7 @@ function search() {
   if (mixed && !pending.has("book")) void init("book");
   $("#welcome").hidden = !home;
   $("#cards").classList.toggle("hub", home);
+  delete $("#cards").dataset.shelf;
   $(".toolbar").hidden = home;
   $("#refine").hidden = tab !== "anime" || home || (mixed && scope !== "anime");
   $("#season-note").hidden = !airSeason.value;
@@ -432,6 +515,15 @@ function search() {
     $("#library-title").textContent =
       genre || (mixed ? "搜索结果" : "全部番剧");
   $("#moods").replaceChildren();
+  if (personalTab() && shelfModule && !shelfView) {
+    $(".options").hidden = $("#genre-choice").hidden = true;
+    $("#train").hidden = $("#more").hidden = true;
+    $("#shuffle").disabled = true;
+    $("#cards").replaceChildren();
+    $("#cards").setAttribute("aria-busy", "true");
+    $("#stats").textContent = "正在打开…";
+    return;
+  }
   $("#train").hidden =
     tab !== "book" || !!term || !!filterSource.value || !!genre;
   if (tab === "calendar") {
@@ -490,7 +582,7 @@ function search() {
     full.setAttribute("aria-pressed", String(!!genre));
     $("#moods").append(full);
   }
-  if (tab === "shelf") {
+  if (tab === "shelf" && !shelfView) {
     for (const state of ["", ...new Set([...states, ...reading])]) {
       if (
         state &&
@@ -550,7 +642,7 @@ function search() {
       (enabled(i).length ||
         ((i.official || (tab === "shelf" && i.id)) && !filterSource.value)),
   );
-  if (tab === "shelf" && shelfFilter)
+  if (tab === "shelf" && !shelfView && shelfFilter)
     results = results.filter((i) => record(i).status === shelfFilter);
   if (mixed || tab === "book") results = uniqueWorks(results);
   if (mixed) {
@@ -593,9 +685,13 @@ function search() {
     }
   }
   $("#cards").removeAttribute("aria-busy");
-  $("#shuffle").disabled = !results.length;
   shown = 24;
   $("#cards").replaceChildren();
+  if (personalTab() && shelfView) {
+    const any = Object.values(historyMap).some(r => tab === "shelf" ? r?.saved : r?.at);
+    results = shelfView.prepare(results, tab === "recent", any, !!loadingShelf);
+  }
+  $("#shuffle").disabled = !results.length;
   if (home) return drawHome();
   if (tab === "shelf") drawReminders();
   paint(0);
@@ -774,6 +870,11 @@ function drawHome() {
 }
 function paint(start) {
   retryMissing();
+  if (personalTab() && shelfView) {
+    shelfView.paint(start, shown);
+    $("#more").hidden = shown >= results.length;
+    return;
+  }
   $("#stats").textContent =
     (errors.length ? "部分目录暂不可用 · " : "") +
     results.length +
@@ -870,7 +971,8 @@ function drawCard(i, target) {
       ),
     );
   target.append(card);
-  if (i.id && !i.score && navigator.onLine) rateCard(i, card);
+  if (!personalTab() && i.id && !i.score && navigator.onLine) rateCard(i, card);
+  return card;
 }
 $("#more").onclick = () => {
   let n = shown;
@@ -927,68 +1029,94 @@ function bookRow(item) {
     sources: [item.name],
   };
 }
-const shards = new Map();
-async function readCatalog() {
-  const queue = Array.from({ length: 6 }, (_, i) => i).filter(
-    (i) => !shards.has(i),
-  );
+const shards = new Map(),
+  inFlight = new Map();
+async function readShard(i) {
+  const version = initial.partVersions?.[i] || edition;
+  const prefix = initial.partVersions
+    ? "/library/catalog-v2-"
+    : "/library/catalog-";
+  const path = prefix + i + ".bin?v=" + version;
+  const cache = await window.caches
+    ?.open("lyrain-catalog-v8")
+    .catch(() => null);
+  const key = path.split("?")[0];
+  const saved = await cache?.match(key).catch(() => null);
+  const decode = async (response) => {
+    if (!response?.ok) throw Error();
+    const rows = unpackCatalog(
+      await new Response(
+        response.body.pipeThrough(new DecompressionStream("gzip")),
+      ).json(),
+    );
+    if (
+      !Array.isArray(rows) ||
+      !rows.length ||
+      !rows.every(
+        (item) => typeof item.title === "string" && Array.isArray(item.sources),
+      )
+    )
+      throw Error();
+    return rows;
+  };
+  let list, stored;
+  if (saved?.headers.get("x-catalog-edition") === version)
+    list = await decode(saved.clone()).catch(() => null);
+  if (!list) {
+    try {
+      const response = await resource(
+        path,
+        AbortSignal.timeout(saved ? 2600 : 6000),
+      );
+      stored = response.clone();
+      list = await decode(response);
+    } catch {
+      stored = null;
+      list = await decode(
+        saved || (await cache?.match("/library/catalog-" + i + ".bin")),
+      );
+    }
+  }
+  shards.set(i, list);
+  if (cache && stored)
+    void cache
+      .put(
+        key,
+        new Response(stored.body, {
+          headers: { "x-catalog-edition": version },
+        }),
+      )
+      .catch(() => {});
+}
+async function readCatalog(ids) {
+  const needed = catalogParts(initial.partVersions, ids);
+  const queue = needed.filter((i) => !shards.has(i));
   async function worker() {
     while (queue.length) {
       const i = queue.shift();
-      try {
-        const path = "/library/catalog-" + i + ".bin?v=" + edition;
-        const cache = await window.caches
-          ?.open("lyrain-catalog-v8")
-          .catch(() => null);
-        const key = path.split("?")[0];
-        const saved = await cache?.match(key).catch(() => null);
-        const decode = async (response) => {
-          if (!response?.ok) throw Error();
-          return new Response(
-            response.body.pipeThrough(new DecompressionStream("gzip")),
-          ).json();
-        };
-        let list, stored;
-        if (saved?.headers.get("x-catalog-edition") === edition)
-          list = await decode(saved.clone()).catch(() => null);
-        if (!list) {
-          try {
-            const response = await resource(
-              path,
-              AbortSignal.timeout(saved ? 2600 : 6000),
-            );
-            stored = response.clone();
-            list = await decode(response);
-          } catch {
-            stored = null;
-            list = await decode(saved);
-          }
-        }
-        if (
-          Array.isArray(list) &&
-          list.length &&
-          list.every(
-            (item) =>
-              typeof item.title === "string" && Array.isArray(item.sources),
-          )
-        ) {
-          shards.set(i, list);
-          if (cache && stored)
-            void cache
-              .put(
-                key,
-                new Response(stored.body, {
-                  headers: { "x-catalog-edition": edition },
-                }),
-              )
-              .catch(() => {});
-        }
-      } catch {}
+      if (shards.has(i)) continue;
+      if (!inFlight.has(i))
+        inFlight.set(
+          i,
+          readShard(i)
+            .catch(() => {})
+            .finally(() => inFlight.delete(i)),
+        );
+      await inFlight.get(i);
     }
   }
   if (window.DecompressionStream)
-    await Promise.all(Array.from({ length: 3 }, worker));
-  if (shards.size < 6) {
+    await Promise.all(
+      Array.from({ length: Math.min(3, queue.length) }, worker),
+    );
+  const rows = inCatalogOrder(needed.map((i) => shards.get(i) || []));
+  const keys =
+    ids && new Set(rows.map((s) => workKey("anime", s.title, s.year)));
+  // An old mirror may still serve the previous sequential layout. If a
+  // requested title is missing, use the complete directory before giving up.
+  if (ids && needed.length < partCount && ids.some((k) => !keys.has(k)))
+    return readCatalog();
+  if (needed.some((i) => !shards.has(i))) {
     try {
       const list = await json(
         "/library/shows.json?v=" + edition,
@@ -996,9 +1124,9 @@ async function readCatalog() {
       );
       if (Array.isArray(list) && list.length) return list;
     } catch {}
-    errors.push("番剧完整目录");
+    if (!errors.includes("番剧完整目录")) errors.push("番剧完整目录");
   }
-  return Array.from({ length: 6 }, (_, i) => shards.get(i) || []).flat();
+  return rows;
 }
 function retryMissing() {
   const target = $("#retry");
@@ -1053,7 +1181,7 @@ async function bookListing(name) {
   }
   return json(base + ".json?v=7", AbortSignal.timeout(12000));
 }
-async function loadCatalog(kind, seedOnly = false, batch = false) {
+async function loadCatalog(kind, seedOnly = false, batch = false, idsWanted) {
   const anime = kind === "anime";
   const completeBooks = anime
     ? []
@@ -1101,7 +1229,9 @@ async function loadCatalog(kind, seedOnly = false, batch = false) {
   if (seedOnly) return;
   const rows = [...completeBooks];
   if (anime) {
-    for (const s of await readCatalog()) {
+    const wanted = idsWanted && new Set(idsWanted);
+    for (const s of await readCatalog(idsWanted)) {
+      if (wanted && !wanted.has(workKey("anime", s.title, s.year))) continue;
       const sources = s.sources.filter((n) => routeNames.includes(n));
       if (
         sources.length ||
@@ -1182,6 +1312,13 @@ async function loadCatalog(kind, seedOnly = false, batch = false) {
         });
   }
   const existing = core.filter((i) => i.kind === kind);
+  // A full search may have finished while a single shelf request was in flight.
+  if (idsWanted && pending.has(kind)) return pending.get(kind);
+  if (idsWanted) {
+    const have = new Set(existing.map(identity));
+    core.push(...rows.filter(i => !have.has(identity(i))));
+    return merge(false);
+  }
   const ids = new Set(rows.map(identity));
   core = core
     .filter((i) => i.kind !== kind)
@@ -4591,28 +4728,31 @@ if (params.get("q") && !$("#q").value) {
   linePrefs.sourceMode = "";
 }
 async function bootLibrary() {
+  if (personalTab()) return openShelf();
   if (tab !== "anime")
     return tab === "book" && genre === "站内全文"
       ? loadCatalog("book", true)
       : init();
-  // Draw from local data first. Fetch full catalogs only for missing history or active searches.
+  // Draw from local data first. Reserve both full catalogs for an active search.
   // A single merge avoids rebuilding the same rows for each half of the seed.
   const previous = core.length;
-  await Promise.all([loadCatalog("anime", true, true), loadCatalog("book", true, true)]);
+  await Promise.all([
+    loadCatalog("anime", true, true),
+    loadCatalog("book", true, true),
+  ]);
   if (core.length !== previous) await merge(false);
-  const known = new Set(catalog.map(identity));
-  const missing = Object.keys(historyMap).filter((k) => !known.has(k));
-  const needs = ["anime", "book"].filter(
-    (kind) => $("#q").value || missing.some((k) => k.startsWith(kind + ":")),
-  );
-  if (needs.length) await Promise.all(needs.map((kind) => init(kind)));
-  else if (!pending.size) {
+  if ($("#q").value) return init("all");
+  if (!pending.size) {
     const local = await database("get").catch(() => []);
     if (local.length && !pending.size) {
       added = local;
       await merge(false);
     }
   }
+  const active = Object.keys(historyMap).filter(
+    (k) => historyMap[k]?.saved || historyMap[k]?.at,
+  );
+  if (active.length) await loadRecordedWorks(active);
 }
 const startup = bootLibrary();
 
@@ -4622,15 +4762,21 @@ function refreshBookmarks() {
   const latest = read("history", {});
   let changed = false;
   for (const [key, row] of Object.entries(latest)) {
-    if (!key.startsWith("anime:") || typeof row?.saved !== "boolean") continue;
+    if (!/^(anime|book):/.test(key) || !row || (typeof row.saved !== "boolean" && !row.at)) continue;
     const prior = historyMap[key];
     if (!Number.isFinite(row.changed) || row.changed <= (prior?.changed ?? prior?.at ?? -1)) continue;
     historyMap[key] = row;
-    if (row.saved !== prior?.saved || row.status !== prior?.status) changed = true;
+    if (row.saved !== prior?.saved || row.status !== prior?.status ||
+        (personalTab() && !work.open && (row.at !== prior?.at || row.pos !== prior?.pos))) changed = true;
   }
   if (!changed) return;
   if (current) $("#save").textContent = record(current).saved ? "已收藏" : "收藏";
-  if (home || tab === "shelf") search();
+  if (personalTab()) {
+    const known = new Set(catalog.map(identity));
+    if (Object.keys(latest).some(k => !known.has(k) && (tab === "shelf" ? latest[k]?.saved : latest[k]?.at)))
+      void openShelf();
+    else search();
+  } else if (home) search();
 }
 window.addEventListener("storage", e => {
   if (e.key === "lyrain-library-history") refreshBookmarks();

@@ -1,3 +1,8 @@
+#cards[aria-busy="true"]:not(.hub) {
+  min-height: min(340px, 45vh);
+  border-radius: 22px;
+  background: linear-gradient(125deg, var(--mist), transparent);
+}
 /* Reserve the first shelf until the initial rows replace the loading state. */
 #cards.hub[aria-busy="true"] {
   min-height: 70vh;
@@ -21,7 +26,7 @@
       #fbebf3de 46%,
       #ffedf000 70%
     ),
-    url("/elysia/A-card.webp") right 33% / 62% auto no-repeat #fae1ee;
+    var(--library-banner, url("/elysia/A-card.webp")) right 33% / 62% auto no-repeat #fae1ee;
 }
 #today-label {
   color: #8b3a65;
@@ -363,7 +368,7 @@
     margin-top: 12px;
     background:
       linear-gradient(96deg, #fae1ee 0%, #fce6f0f5 24%, #fce6f000 70%),
-      url("/elysia/A-card.webp") right top / auto 112% no-repeat #fae1ee;
+      var(--library-banner, url("/elysia/A-card.webp")) right top / auto 112% no-repeat #fae1ee;
   }
   #today-label {
     font-size: 11px;
@@ -440,4 +445,8 @@
     padding-inline: 5px;
     font-size: 12px;
   }
+}
+
+@media (max-width: 600px) and (max-resolution: 2dppx) {
+  .welcome-art { --library-banner: url("/features/A.webp"); }
 }

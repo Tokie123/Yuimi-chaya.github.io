@@ -89,7 +89,7 @@ html.night .welcome-art {
       #452a51df 46%,
       #24152c22 78%
     ),
-    url("/elysia/A-card.webp");
+    var(--library-banner, url("/elysia/A-card.webp"));
   background-color: #402142;
 }
 html.night .welcome-art h1 {
@@ -146,7 +146,7 @@ html.night
   html.night .welcome-art {
     background-image:
       linear-gradient(95deg, #412348, #422246ce 33%, #28152c22 79%),
-      url("/elysia/A-card.webp");
+      var(--library-banner, url("/elysia/A-card.webp"));
   }
   /* Keep the dock clear of the on-screen keyboard. */
   body.typing:has(#q:focus) .dock {

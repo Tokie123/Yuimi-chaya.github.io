@@ -1,6 +1,14 @@
 import { indexPrograms, recentListings } from "./airing.mjs";
 // Refresh public listings in the Pages artifact. Never delete an existing chapter.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import {
+  partCount,
+  splitCatalog,
+  packCatalog,
+  unpackCatalog,
+} from "../src/library/catalog-parts.js";
 import { calendarRows } from "../src/library/catalog.js";
 const root = process.argv[2] || "dist/library";
 const read = (n) => JSON.parse(fs.readFileSync(root + "/" + n + ".json"));
@@ -76,14 +84,40 @@ console.log("Updated listings:", total);
 import { gzipSync } from "node:zlib";
 for (const name of ["extra-books", "editions"]) {
   const original = fs.readFileSync(root + "/" + name + ".json");
-  fs.writeFileSync(root + "/" + name + ".bin", gzipSync(original, { level: 9 }));
+  fs.writeFileSync(
+    root + "/" + name + ".bin",
+    gzipSync(original, { level: 9 }),
+  );
 }
-for (let i = 0; i < 6; i++) {
-  const stride = Math.ceil(shows.length / 6);
+// Keep serving the sequential layout to tabs running the previous bundle.
+const stride = Math.ceil(shows.length / partCount);
+const versions = splitCatalog(shows).map((rows, i) => {
+  const legacy = shows.slice(stride * i, stride * (i + 1));
   fs.writeFileSync(
     root + "/catalog-" + i + ".bin",
-    gzipSync(JSON.stringify(shows.slice(stride * i, stride * (i + 1))), {
-      level: 9,
-    }),
+    gzipSync(JSON.stringify(legacy), { level: 9 }),
   );
+  // Validate against the same public JSON a legacy client would see.
+  // If upstream adds nullable fields, keep the original rows for this part.
+  const source = JSON.stringify(rows);
+  const published = JSON.parse(source);
+  let packed = JSON.stringify(packCatalog(published));
+  if (!isDeepStrictEqual(unpackCatalog(JSON.parse(packed)), published)) {
+    console.warn("Preserving original fields for catalog part " + i);
+    packed = source;
+  }
+  const bytes = gzipSync(packed, { level: 9 });
+  fs.writeFileSync(root + "/catalog-v2-" + i + ".bin", bytes);
+  return createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+});
+// The HTML is built before the listings refresh. Bind it to the final bytes
+// so a design-only redeploy doesn't invalidate every cached catalog file.
+const htmlPath = root + "/index.html";
+if (fs.existsSync(htmlPath)) {
+  const html = fs.readFileSync(htmlPath, "utf8");
+  const next = html.replace(
+    /"partVersions":(?:null|\[[\da-f",]*\])/,
+    '"partVersions":' + JSON.stringify(versions),
+  );
+  fs.writeFileSync(htmlPath, next);
 }

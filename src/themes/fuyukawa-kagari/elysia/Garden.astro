@@ -55,7 +55,7 @@ const defaults = ["pixiv", "哔哩哔哩番剧", "GitHub", "网易云音乐"]
         // If the application cannot load, leave the static directory usable.
         setTimeout(() => {delete root.dataset.start; delete root.dataset.filtered},6000);
         const id = window.lyrainAppearance?.().id || "A";
-        root.style.setProperty("--garden-picture","url(/elysia/"+id+"-card.webp?v=2)");
+        root.style.setProperty("--garden-picture","url(" + window.lyrainBanner(id) + ")");
       })();
     </script>
     <section class="garden-cover">

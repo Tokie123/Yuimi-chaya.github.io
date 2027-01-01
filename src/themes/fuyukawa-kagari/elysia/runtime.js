@@ -59,7 +59,7 @@ function select(i, manual = false) {
   if (manual) { set("dailyWall",0); set("wall", i); }
   const [id, name, key, size, who, pop, url] = data[i];
   document.body.dataset.v = id;
-  $("#garden")?.style.setProperty("--garden-picture", "url(/elysia/" + id + "-card.webp?v=2)");
+  $("#garden")?.style.setProperty("--garden-picture", "url(" + window.lyrainBanner(id) + ")");
   if (!$("#home").hidden) window.lyrainWall(id);
   $(".art-title").innerHTML =
     "<span>0" + (i + 1) + "  /  05</span>" + id + " · " + name + "  ↗";

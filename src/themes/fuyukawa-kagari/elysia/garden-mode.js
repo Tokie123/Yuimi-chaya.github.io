@@ -1,5 +1,6 @@
 import {
   searchKey,
+  quickMatches,
   words,
   siteUrl,
   movePin,
@@ -67,7 +68,7 @@ export function mountGarden(root, wall) {
     if (/^[ABCDE]$/.test(id))
       root.style.setProperty(
         "--garden-picture",
-        "url(/elysia/" + id + "-card.webp?v=2)",
+        "url(" + window.lyrainBanner(id) + ")",
       );
   }
   wallpaper(wall);
@@ -518,6 +519,87 @@ export function mountGarden(root, wall) {
     track();
   };
   if (!box.value) box.value = params.get("q") || "";
+  const hitPanel = element("section", "g-quick");
+  const summary = element("strong");
+  const shortcuts = element("div");
+  const more = element("button", "", "全部结果 ↓");
+  const line = element("header");
+  line.append(summary, element("small", "", "↑ ↓ 选择　回车打开"), more);
+  summary.setAttribute("role", "status");
+  hitPanel.setAttribute("aria-label", "匹配的站点");
+  hitPanel.id = "garden-hits";
+  box.setAttribute("aria-controls", hitPanel.id);
+  hitPanel.append(line, shortcuts);
+  one(".garden-cover").after(hitPanel);
+  more.onclick = () => {
+    box.blur();
+    top();
+    one(".garden-group:not([hidden]) .g-toggle")?.focus({ preventScroll: true });
+  };
+  function showMatches(terms, count) {
+    hitPanel.hidden = !terms.length;
+    if (hitPanel.hidden) return;
+    const hits = quickMatches(
+      groups.flatMap((g) => g.matches),
+      terms,
+      pins,
+      favorites,
+    );
+    more.hidden = !count;
+    line.querySelector("small").hidden = !count;
+    summary.textContent = count
+      ? "快速打开　·　共 " + count + " 站"
+      : only
+        ? "收藏中没有匹配，试试全部站点"
+        : "没有匹配，试试「听歌」或「画师」";
+    shortcuts.replaceChildren(
+      ...hits.map((s) => {
+        const link = anchor(s);
+        const host = new URL(s.url, location.href).hostname.replace(/^www\./, "");
+        const note =
+          s.alert?.label ||
+          (pins.includes(s.url) ? "常用" : favorites.has(s.url) ? "收藏" : "");
+        const text = element("span");
+        text.append(element("strong", "", s.name), element("small", "", host));
+        link.append(text, element("small", "", note + " ↗"));
+        link.setAttribute(
+          "aria-label",
+          [s.name, host, note].filter(Boolean).join("，"),
+        );
+        return link;
+      }),
+    );
+  }
+  function steer(e) {
+    if (
+      e.isComposing ||
+      e.keyCode === 229 ||
+      hitPanel.hidden ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.shiftKey
+    )
+      return;
+    const links = [...shortcuts.children];
+    if (e.key === "Escape") {
+      e.preventDefault();
+      box.value = "";
+      box.focus();
+      render();
+    } else if (links.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const index = links.indexOf(e.target);
+      const next =
+        e.key === "ArrowDown"
+          ? index + 1
+          : index === -1
+            ? links.length - 1
+            : index - 1;
+      (links[next] || box).focus();
+    }
+  }
+  box.onkeydown = shortcuts.onkeydown = steer;
   let previous;
   function render() {
     const q = engine.value ? "" : box.value.trim();
@@ -549,6 +631,7 @@ export function mountGarden(root, wall) {
       fold(g);
       count += n;
     }
+    showMatches(terms, count);
     foldLabel();
     saved.querySelector("small").textContent = total;
     saved.setAttribute("aria-pressed", String(only));
@@ -698,7 +781,9 @@ export function mountGarden(root, wall) {
       );
     else {
       render();
-      top();
+      box.blur();
+      if (hitPanel.hidden) top();
+      else hitPanel.scrollIntoView({block:"nearest"});
     }
   };
   const menu = one(".garden-menu"),

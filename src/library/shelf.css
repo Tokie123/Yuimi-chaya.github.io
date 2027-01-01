@@ -1,0 +1,295 @@
+/* This stylesheet is loaded with the two personal tabs only. */
+.shelf-controls,
+.shelf-states,
+.shelf-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.shelf-controls {
+  margin-left: auto;
+  max-width: 100%;
+}
+.shelf-controls select {
+  min-height: 38px;
+  max-width: 10em;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 7px;
+}
+.shelf-groups button {
+  overflow-wrap: anywhere;
+}
+.shelf-form {
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.shelf-form small {
+  grid-column: 1/-1;
+  color: var(--rose);
+}
+.shelf-form button {
+  min-height: 43px;
+}
+#cards[data-shelf] {
+  align-items: stretch;
+  gap: 16px;
+}
+#cards[data-shelf="list"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+}
+.shelf-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface, #fff);
+  box-shadow: 0 6px 24px #67214106;
+}
+.shelf-entry:hover {
+  border-color: color-mix(in srgb, var(--rose) 45%, transparent);
+}
+#cards .shelf-entry > button {
+  width: 100%;
+  display: grid;
+  gap: 7px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--ink);
+}
+#cards[data-shelf="list"] .shelf-entry {
+  flex-direction: row;
+  align-items: center;
+}
+#cards[data-shelf="list"] .shelf-entry > button {
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 12px;
+  align-self: center;
+}
+#cards[data-shelf="list"] .shelf-entry .cover {
+  width: 66px;
+  aspect-ratio: 0.74;
+  border-radius: 12px;
+}
+#cards[data-shelf="list"] .shelf-entry .cover :is(b, small, .version-count) {
+  display: none;
+}
+#cards[data-shelf="list"] .shelf-entry .cover:not(.bound) > span {
+  font-size: 11px;
+}
+.shelf-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  margin-inline: 3px;
+}
+#cards .shelf-copy strong {
+  font-size: 15px;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.shelf-copy :is(small, span) {
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--soft);
+}
+.shelf-copy small {
+  color: var(--rose);
+  font-weight: 600;
+}
+.shelf-copy progress {
+  position: static;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--mist);
+  margin-top: 5px;
+}
+.shelf-copy progress::-webkit-progress-bar {
+  background: var(--mist);
+}
+.shelf-copy progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #f191bc, var(--rose));
+  border-radius: 8px;
+}
+.shelf-copy progress::-moz-progress-bar {
+  background: var(--rose);
+}
+.shelf-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+[data-shelf="list"] .shelf-actions {
+  margin-block: auto;
+  flex-direction: column;
+  flex: none;
+}
+#cards .shelf-actions button {
+  align-self: stretch;
+  text-align: center;
+  min-width: 53px;
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--rose);
+  font-weight: 600;
+  flex: 1;
+  background: var(--mist);
+  border-radius: 12px;
+}
+#cards .shelf-actions button + button {
+  background: none;
+  color: var(--soft);
+}
+#cards .shelf-actions button:hover,
+#cards .shelf-empty :is(button, a):hover {
+  background: var(--rose);
+  color: var(--surface, #fff);
+}
+#cards .shelf-date {
+  grid-column: 1/-1;
+  font-size: 16px;
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shelf-date::before {
+  content: "";
+  width: 5px;
+  height: 1.1em;
+  border-radius: 6px;
+  background: linear-gradient(#fcafcf, #b83b77);
+}
+.shelf-date::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.shelf-empty {
+  grid-column: 1/-1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 80% 80%, #be9af629, transparent 65%),
+    linear-gradient(140deg, #ffabca27, var(--surface, #fff));
+  padding: clamp(32px, 6vw, 70px) 18px;
+  border-radius: 24px;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.shelf-empty::before {
+  content: "";
+  display: block;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 18px;
+  background: var(--surface, #fff) url("/brand/ego.svg") center/68% no-repeat;
+  border: 1px solid var(--line);
+  border-radius: 22px 22px 22px 7px;
+  box-shadow: 4px 6px 0 #e397c837;
+}
+#cards .shelf-empty h2 {
+  font:
+    600 clamp(20px, 4vw, 28px) / 1.5 Georgia,
+    "Songti SC",
+    "SimSun",
+    serif;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+.shelf-empty p {
+  font-size: 14px;
+  margin: 10px auto 18px;
+  max-width: 24em;
+  color: var(--soft);
+  line-height: 1.9;
+  text-wrap: pretty;
+}
+#cards .shelf-empty :is(button, a) {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  min-height: 42px;
+  padding: 5px 14px;
+  margin: 4px;
+  font-weight: 600;
+  color: var(--rose);
+  background: var(--surface, #fff);
+  border-radius: 26px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  text-decoration: none;
+}
+.shelf-empty > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+#cards .shelf-empty div > :first-child {
+  background: var(--rose);
+  color: var(--surface, #fff);
+}
+@media (max-width: 850px) {
+  .shelf-controls {
+    margin: 2px 0 0;
+    width: 100%;
+  }
+  .shelf-controls:has(.shelf-layout:only-child) {
+    width: auto;
+    margin: 0 0 0 auto;
+  }
+  .shelf-controls select {
+    max-width: unset;
+    flex: 1;
+    width: 0;
+    min-width: 82px;
+    padding-inline: 4px;
+  }
+  .shelf-controls .shelf-layout {
+    margin-left: auto;
+  }
+  #moods .shelf-controls button,
+  #moods .shelf-states button {
+    padding-inline: 9px;
+  }
+  #cards[data-shelf="grid"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 134px), 1fr));
+    gap: 10px;
+  }
+  #cards .shelf-copy strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 375px) {
+  #cards[data-shelf="list"] .shelf-entry > button {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 7px;
+  }
+  #cards[data-shelf="list"] .shelf-entry .cover {
+    width: 54px;
+  }
+}

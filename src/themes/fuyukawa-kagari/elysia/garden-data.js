@@ -27,6 +27,43 @@ export function searchKey(name, extra, url) {
 export function words(text) {
   return text.trim().split(/\s+/).map(clean).filter(Boolean);
 }
+// Only rank the short list. Keep each directory in its author's order.
+export function quickMatches(matches, terms, pins, favorites) {
+  if (!terms.length) return [];
+  const query = terms.join("");
+  const seen = new Set();
+  const ranked = [];
+  for (const site of matches) {
+    if (seen.has(site.url)) continue;
+    seen.add(site.url);
+    const [name, , , alias] = site.text.split("|");
+    const host = clean(
+      new URL(site.url, "https://lyrain.cn").hostname.replace(/^www\./, ""),
+    );
+    const score =
+      name === query || host === query
+        ? 100
+        : name.startsWith(query)
+          ? 80
+          : alias.includes(query)
+            ? 70
+            : host.startsWith(query) || name.includes(query)
+              ? 60
+              : 0;
+    ranked.push({
+      site,
+      score:
+        score +
+        (pins.includes(site.url) ? 5 : 0) +
+        (favorites.has(site.url) ? 3 : 0) -
+        (site.alert ? 12 : 0),
+    });
+  }
+  return ranked
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((row) => row.site);
+}
 export function siteUrl(value) {
   const raw = String(value || "").trim();
   if (!raw || raw.length > 2048 || /[\u0000-\u001f\\]/.test(raw)) return "";

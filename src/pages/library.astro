@@ -25,6 +25,7 @@ const dates = Object.assign({}, ...Array.from({ length: 12 }, (_, i) => {
 }));
 const initial = JSON.stringify({
   edition: Date.now().toString(36),
+  partVersions: null,
   counts,
   complete,
   dates,
@@ -80,6 +81,10 @@ const initial = JSON.stringify({
         });
       })();
     </script>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <script is:inline>
       (() => {
         const params=new URLSearchParams(location.search);
@@ -87,15 +92,12 @@ const initial = JSON.stringify({
         const link = document.createElement("link");
         link.rel = "preload";
         link.as = "image";
-        link.href = "/elysia/A-card.webp";
+        link.href = matchMedia("(max-width: 600px) and (max-resolution: 2dppx)").matches
+          ? "/features/A.webp" : "/elysia/A-card.webp";
         document.head.append(link);
       })();
     </script>
     <SiteIcons />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
     <meta name="referrer" content="no-referrer" /><meta
       name="theme-color"
       content="#faf5f5"
@@ -228,6 +230,16 @@ const initial = JSON.stringify({
         // Paint the recommendation header while the larger catalog is still in transit.
         (() => {
           const params = new URLSearchParams(location.search);
+          const section = params.get("type");
+          if (section === "shelf" || section === "recent") {
+            document.querySelector("#library-title").textContent = section === "shelf" ? "我的收藏" : "最近浏览";
+            document.querySelector(".options").hidden = true;
+            document.querySelector("#genre-choice").hidden = true;
+            document.querySelector("#refine").hidden = true;
+            document.querySelector("#cards").setAttribute("aria-busy", "true");
+            document.querySelector('[data-tab="' + section + '"]').setAttribute("aria-pressed","true");
+            return;
+          }
           if ((params.get("type") || "anime") !== "anime" || params.get("q")?.trim()) return;
           const now = new Date(Date.now() + 8 * 3600000);
           document.querySelector("#today-label").textContent =

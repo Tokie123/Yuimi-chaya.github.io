@@ -101,6 +101,10 @@ const recent = (await getPublishedPosts()).slice(0, 3);
         } catch {}
         return {id,night};
       };
+      window.lyrainBanner = (id) =>
+        matchMedia("(max-width: 600px) and (max-resolution: 2dppx)").matches
+          ? "/features/" + id + ".webp"
+          : "/elysia/" + id + "-card.webp?v=2";
       const appearance = window.lyrainAppearance();
       if (appearance.night) document.querySelector('meta[name="theme-color"]').content = "#1b112e";
       if (isHome) window.lyrainWall(appearance.id);
@@ -108,7 +112,7 @@ const recent = (await getPublishedPosts()).slice(0, 3);
         const link = document.createElement("link");
         link.rel = "preload";
         link.as = "image";
-        link.href = "/elysia/" + appearance.id + "-card.webp?v=2";
+        link.href = window.lyrainBanner(appearance.id);
         document.head.append(link);
       }
     </script>

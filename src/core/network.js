@@ -12,7 +12,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
             .filter(entry => entry.decodedBodySize > 0)
             .map(entry => new URL(entry.name))
             .filter(u => u.origin === location.origin &&
-              /^\/(?:_astro|elysia|brand|themes\/fuyukawa-kagari\/assets)\//.test(u.pathname))
+              /^\/(?:_astro|elysia|features|brand|themes\/fuyukawa-kagari\/assets)\//.test(u.pathname))
             .map(u => u.pathname + u.search);
           ready.active?.postMessage({ type: "warm", files });
         }
